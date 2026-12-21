@@ -1331,7 +1331,6 @@ const AttendanceDaily = () => {
             standard_lunch: existing.standard_lunch,
             waste_time: existing.waste_time,
             punch_log: existing.punch_log || item.PunchLog,
-            punch_log_status: existing.punch_log_status || item.PunchLogStatus,
             punch_miss: existing.punch_miss,
             punch_miss_msg: existing.punch_miss_msg,
             manual_punches: existing.manual_punches,
@@ -1380,7 +1379,6 @@ const AttendanceDaily = () => {
           standard_lunch: item.StandardLunch,
           waste_time: item.WasteTime,
           punch_log: item.PunchLog,
-          punch_log_status: item.PunchLogStatus,
           punch_miss: item.PunchMiss,
           punch_miss_msg: item.PunchMissMsg,
           manual_punches: apiManualPunches,
@@ -1836,12 +1834,7 @@ const AttendanceDaily = () => {
 
     if (activeTimes.length === 0) {
       return {
-        in_time: null,
-        out_time: null,
         punch_log: "-",
-        punch_log_status: "Bahar",
-        punch_miss: "No",
-        punch_miss_msg: "",
         working_hour: "00:00:00",
         late_minute: 0,
         status: null
@@ -1982,12 +1975,7 @@ const AttendanceDaily = () => {
     const status = late_minute > 0 ? "Late" : "Present";
 
     return {
-      in_time,
-      out_time,
       punch_log,
-      punch_log_status,
-      punch_miss,
-      punch_miss_msg,
       working_hour,
       late_minute,
       standard_lunch,
@@ -2013,13 +2001,8 @@ const AttendanceDaily = () => {
 
       if (isOffOrLeave || manualPunches?.absent) {
         updateData.status = (newStatus === 'On Leave' || newStatus === 'Weekly Off' || newStatus === 'Day Off') ? newStatus : 'Absent';
-        updateData.in_time = null;
-        updateData.out_time = null;
         updateData.working_hour = "00:00:00";
         updateData.late_minute = 0;
-        updateData.is_late = false;
-        updateData.punch_miss = false;
-        updateData.punch_miss_msg = null;
         updateData.punch_log = "-";
         updateData.manual_punches = { manual: {}, is_manual: true, manual_override: true, absent: true };
       } else if (manualPunches) {
@@ -2084,7 +2067,6 @@ const AttendanceDaily = () => {
 
         if (!existingRecord) {
           updateData.punch_log = "-";
-          updateData.punch_log_status = "Bahar";
         }
       } else {
         const clampedIn = inTime && inTime !== '-' ? (isBefore9AM(inTime) ? null : inTime) : null;

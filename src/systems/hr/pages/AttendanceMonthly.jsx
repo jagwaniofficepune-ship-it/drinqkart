@@ -376,16 +376,39 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                         rShiftLower === 'dayoff'
                     );
 
+                    const isBefore6AM = (tStr) => {
+                        if (!tStr || tStr === '-') return false;
+                        const s = String(tStr).trim().toUpperCase();
+                        const timePart = s.includes('T') ? s.split('T')[1] : s;
+                        const isPM = timePart.endsWith('PM');
+                        const isAM = timePart.endsWith('AM');
+                        const clean = (isPM || isAM) ? timePart.slice(0, -2).trim() : timePart;
+                        const [hStr] = clean.split(':');
+                        let h = parseInt(hStr, 10);
+                        if (isNaN(h)) return false;
+                        if (isPM && h < 12) h += 12;
+                        if (isAM && h === 12) h = 0;
+                        return h < 6;
+                    };
+
                     let inTime = att?.in_time;
                     let outTime = att?.out_time;
+                    let noValidPunch = false;
 
                     if (att?.punch_log && att.punch_log !== '-') {
                         const rawList = att.punch_log.split(/\s*\|\s*/).filter(Boolean).map(p => p.trim());
-                        if (rawList.length > 0) {
-                            inTime = rawList[0];
-                            if (rawList.length > 1) {
-                                outTime = rawList[rawList.length - 1];
+                        const validList = rawList.filter(p => !isBefore6AM(p));
+                        if (validList.length > 0) {
+                            inTime = validList[0];
+                            if (validList.length > 1) {
+                                outTime = validList[validList.length - 1];
+                            } else {
+                                outTime = '-';
                             }
+                        } else if (rawList.length > 0) {
+                            inTime = '-';
+                            outTime = '-';
+                            noValidPunch = true;
                         }
                     } else if (att?.manual_punches && (att.manual_punches.is_manual || att.manual_punches.manual_override)) {
                         const mPunches = att.manual_punches.manual || att.manual_punches;
@@ -400,7 +423,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                         }
                     }
 
-                    let status = att?.status;
+                    let status = noValidPunch ? 'Absent' : att?.status;
                     const statusLower = String(status || '').toLowerCase().trim();
                     const isExplicitHalfDay = (
                         statusLower === 'half day' || 

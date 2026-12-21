@@ -938,8 +938,14 @@ Deno.serve(async (req: Request) => {
 
     const filteredLogs = rawLogsData.filter((log) => {
       if (!log.LogDate) return false;
-      const logDateStr = log.LogDate.split(" ")[0];
-      return logDateStr >= fromDate! && logDateStr <= toDate!;
+      const [logDateStr, timePart] = log.LogDate.split(" ");
+      if (logDateStr < fromDate! || logDateStr > toDate!) return false;
+      // Ignore invalid punches between 00:00 and 05:59 AM
+      if (timePart) {
+        const hour = parseInt(timePart.split(":")[0], 10);
+        if (!isNaN(hour) && hour < 6) return false;
+      }
+      return true;
     });
 
     // Aggregate using native Supabase employee & shop data
