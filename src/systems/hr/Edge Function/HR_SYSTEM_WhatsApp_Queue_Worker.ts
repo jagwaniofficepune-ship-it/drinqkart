@@ -133,22 +133,13 @@ Deno.serve(async (req: Request) => {
     // Look up employee phone number
     const { data: emp, error: empError } = await supabase
       .from("hr_management_employees")
-      .select("employee_id, mobile_no, HR_SYSTEM_employee_data")
+      .select("employee_id, mobile_no")
       .eq("employee_id", record.employee_id)
       .maybeSingle();
 
     if (empError) throw empError;
 
-    const meta = (emp?.HR_SYSTEM_employee_data as Record<string, any>) || {};
-    const rawPhone =
-      emp?.mobile_no ||
-      meta.mobile_no ||
-      meta.whatsapp_number ||
-      meta.mobile_number ||
-      meta.phone_number ||
-      meta.phone ||
-      meta.contact_number ||
-      "";
+    const rawPhone = emp?.mobile_no || "";
 
     if (!rawPhone) {
       await supabase

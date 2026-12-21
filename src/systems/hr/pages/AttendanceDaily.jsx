@@ -1631,8 +1631,8 @@ const AttendanceDaily = () => {
 
       while (hasMore) {
         const { data, error } = await supabase
-          .from('hr_management_attendance_logs')
-          .select('employee_id, employee_name, designation, store_name')
+          .from('hr_attendance')
+          .select('employee_id')
           .not('employee_id', 'is', null)
           .order('id', { ascending: true })
           .range(page * pageSize, (page + 1) * pageSize - 1);
