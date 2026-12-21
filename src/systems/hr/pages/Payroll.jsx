@@ -566,6 +566,7 @@ const Payroll = () => {
             // Compute automatic weekend (Fri/Sat/Sun) uninformed absence + late-minute penalty per employee
             try {
                 const logsByEmpDate = new Map();
+                const lateMinsByEmpDate = new Map();
                 (dbLogs || []).forEach(l => {
                     const eId = (l.employee_id || '').toString().trim().toLowerCase();
                     const eName = (l.employee_name || '').toString().trim().toLowerCase();
@@ -585,6 +586,7 @@ const Payroll = () => {
                         const t = (rawT && isValidPunchAfter6AM(rawT)) ? rawT : '';
                         const dbLate = Number(l.late_minute ?? l.late_minutes ?? 0);
                         const st = String(l.status || '').trim().toUpperCase();
+                        const lateVal = Number(l.late_minute) || 0;
                         const isPresentOrOff = st === 'PRESENT' || st === 'P' || st === 'L' || st === 'LATE' || st === 'HD' || st === 'HALF DAY' || st === 'WO' || st.includes('WEEK') || st.includes('OFF');
                         if ((t || isPresentOrOff) && st !== 'A' && st !== 'ABSENT') {
                             [eId, eName].filter(Boolean).forEach(key => {
@@ -626,6 +628,9 @@ const Payroll = () => {
                     const n = (emp.name_as_per_aadhar || '').toString().trim().toLowerCase();
                     const empLogs = (k && logsByEmpDate.get(k)?.size ? logsByEmpDate.get(k) : null)
                         || (n && logsByEmpDate.get(n)?.size ? logsByEmpDate.get(n) : null)
+                        || new Map();
+                    const empLateMins = (k && lateMinsByEmpDate.get(k)?.size ? lateMinsByEmpDate.get(k) : null)
+                        || (n && lateMinsByEmpDate.get(n)?.size ? lateMinsByEmpDate.get(n) : null)
                         || new Map();
                     let totalLateMins = 0;
                     let weekendPenalty = 0;
@@ -1151,15 +1156,17 @@ const Payroll = () => {
                 const penaltyDays = (savedPayroll && savedPayroll.penalty_days !== null && savedPayroll.penalty_days !== undefined)
                     ? Number(savedPayroll.penalty_days) || 0
                     : 0;
+                const autoPenalty = present > 0 ? (autoPenaltyMap[matchedKey] || autoPenaltyMap[empIdLower] || 0) : 0;
                 const hasSavedDeduction =
                     savedPayroll &&
                     savedPayroll.deduction_days !== null &&
-                    savedPayroll.deduction_days !== undefined;
+                    savedPayroll.deduction_days !== undefined &&
+                    Number(savedPayroll.deduction_days) > 0;
                 const deductionDays = isPaidRecord
                     ? (Number(savedPayroll?.deduction_days) || 0)
                     : (hasSavedDeduction
                         ? Number(savedPayroll.deduction_days)
-                        : (present > 0 ? (autoPenaltyMap[matchedKey] || autoPenaltyMap[empIdLower] || 0) : 0));
+                        : autoPenalty);
 
                 const dailyRate = totalDays > 0 ? salary / totalDays : 0;
                 const calculatedProrated = Math.round(dailyRate * Math.max(0, present + extraDays));

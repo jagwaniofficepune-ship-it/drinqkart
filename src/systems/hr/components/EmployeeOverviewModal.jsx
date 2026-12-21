@@ -1589,7 +1589,32 @@ export default function EmployeeOverviewModal({
                 </table>
               </div>
             </div>
-          ) : activeTab === 'deduction' ? (
+          ) : activeTab === 'deduction' ? (() => {
+            const deductionRows = (dayRows || []).filter((r) => {
+              const st = String(r.status || '').trim().toUpperCase();
+              const dy = String(r.day || r.dayName || '').trim().slice(0, 3);
+              return (r.lateMins || 0) > 10 || ((st === 'A' || st === 'ABSENT') && ['Fri', 'Sat', 'Sun'].includes(dy));
+            });
+            let runningLateMins = 0;
+            let completedBlocks = 0;
+            const enrichedRows = deductionRows.map((r) => {
+              const st = String(r.status || '').trim().toUpperCase();
+              const dy = String(r.day || r.dayName || '').trim().slice(0, 3);
+              const isWeekendAbs = (st === 'A' || st === 'ABSENT') && ['Fri', 'Sat', 'Sun'].includes(dy);
+              const lateAfterGrace = isWeekendAbs ? 0 : Math.max(0, (r.lateMins || 0) - 10);
+              let blocksReachedToday = 0;
+              if (!isWeekendAbs && lateAfterGrace > 0) {
+                runningLateMins += lateAfterGrace;
+                const newBlocks = Math.floor(runningLateMins / 240);
+                blocksReachedToday = newBlocks - completedBlocks;
+                completedBlocks = newBlocks;
+              }
+              return { ...r, isWeekendAbs, dy, lateAfterGrace, cumulativeLate: runningLateMins, blocksReachedToday };
+            });
+            const totalLateDedDays = completedBlocks * 0.5;
+            const remainingMins = runningLateMins % 240;
+
+            return (
             <div className="p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1618,6 +1643,7 @@ export default function EmployeeOverviewModal({
                       <th className="py-2.5 px-3">Date</th>
                       <th className="py-2.5 px-3">Category / Type</th>
                       <th className="py-2.5 px-3">Deduction / Value</th>
+                      <th className="py-2.5 px-3">Cumulative / 240m Milestone</th>
                       <th className="py-2.5 px-3">Reason / Details</th>
                     </tr>
                   </thead>
@@ -1673,7 +1699,8 @@ export default function EmployeeOverviewModal({
                 </table>
               </div>
             </div>
-          ) : activeTab === 'timeline' ? (
+            );
+          })() : activeTab === 'timeline' ? (
             <div className="space-y-3">
               {dayRows.map((row) => {
                 const isWeekendDay = ['Fri', 'Sat', 'Sun'].includes(row.dayName);
