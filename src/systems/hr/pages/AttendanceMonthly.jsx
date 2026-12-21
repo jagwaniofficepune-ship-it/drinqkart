@@ -434,7 +434,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                         statusLower.includes('half') ||
                         Boolean(att?.half_day)
                     );
-                    const hasPunches = Boolean(inTime || outTime || (att?.punch_log && att.punch_log !== '-'));
+                    const hasPunches = !noValidPunch && Boolean((inTime && inTime !== '-') || (outTime && outTime !== '-') || (att?.punch_log && att.punch_log !== '-'));
                     const isLate = Boolean((att?.late_minutes && att.late_minutes > 0) || (att?.late_minute && att.late_minute > 0) || status === 'Late');
                     const isHoliday = Boolean(holidayMap[dateStr]);
 
