@@ -5,8 +5,10 @@ const useCompanyStore = create((set, get) => ({
   companySettings: null,
   companies: [],
   loading: false,
+  loaded: false,
 
-  fetchCompanies: async () => {
+  fetchCompanies: async (force = false) => {
+    if (get().loading || (!force && get().loaded)) return;
     set({ loading: true });
     const { data, error } = await supabase
       .from('purchase_company_settings')
@@ -21,7 +23,7 @@ const useCompanyStore = create((set, get) => ({
           (c.bank_details && typeof c.bank_details === 'object' ? c.bank_details.district : '') ||
           ''
       }));
-      set({ companies: normalized });
+      set({ companies: normalized, loaded: true });
       // If we don't have an active company selected yet, default to the first one
       if (normalized.length > 0) {
         set({ companySettings: normalized[0] });
