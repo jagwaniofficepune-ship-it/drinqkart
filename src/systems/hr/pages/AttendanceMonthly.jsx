@@ -1,3 +1,4 @@
+import { attendanceId, attendanceName, indexAttendanceEmployees } from '../utils/attendanceEmployees'
 import React, { useEffect, useState } from 'react';
 import EmployeeOverviewModal from '../components/EmployeeOverviewModal';
 import { Search, Download, Filter, RefreshCw, Loader2, Database, Calendar, Users, Clock, TrendingUp, User, ChevronDown } from 'lucide-react';
@@ -43,6 +44,7 @@ const AttendanceMonthly = () => {
     const [error, setError] = useState(null);
     const [lastSynced, setLastSynced] = useState(null);
     const [employeesData, setEmployeesData] = useState([]);
+    const hrById = React.useMemo(() => indexAttendanceEmployees(employeesData), [employeesData]);
     const [masterUsers, setMasterUsers] = useState([]);
     const [matchFilter, setMatchFilter] = useState('ALL'); // 'ALL', 'MATCHED', 'UNMATCHED'
     const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL', 'HAS_PRESENT', 'HAS_ABSENT', 'HAS_LATE', 'ALL_ABSENT'
@@ -271,6 +273,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                     .select('*')
             ]);
 
+            const monthlyEmployees = indexAttendanceEmployees(dbAllEmployees);
             const dojMap = {};
             (dbAllEmployees || []).forEach(emp => {
                 const eId = String(emp.employee_id || emp.id || '').trim().toLowerCase().replace(/^0+/, '');
@@ -295,8 +298,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
             // 3. Group attendance logs by employee_id
             const logsByEmpId = new Map();
             monthLogs.forEach(log => {
-                const rawId = (log.employee_id || '').toString().trim();
-                const cleanId = rawId.toLowerCase().replace(/^0+/, '') || rawId;
+                const cleanId = attendanceId(log.employee_id);
                 if (!cleanId || cleanId === '?' || cleanId === 'null' || cleanId === 'undefined') return;
                 if (!logsByEmpId.has(cleanId)) {
                     logsByEmpId.set(cleanId, []);
@@ -309,7 +311,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
             logsByEmpId.forEach((empLogs, empKey) => {
                 const firstLog = empLogs[0] || {};
                 const empId = firstLog.employee_id || empKey;
-                const empName = firstLog.employee_name || 'Employee';
+                const empName = attendanceName(monthlyEmployees, empId);
                 const designation = firstLog.designation || '-';
                 const storeName = firstLog.store_name || '-';
                 const deviceId = firstLog.device_id || '-';
@@ -667,13 +669,10 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
         // 1. Get monthly records from attendanceData that match Search, Month, and Year filters
         const baseList = attendanceData
             .map(item => {
-                const empProfile = employeesData.find(e =>
-                    (e.employee_id && String(e.employee_id).toLowerCase().trim() === String(item.employeeCode).toLowerCase().trim()) ||
-                    (e.id && String(e.id).toLowerCase().trim() === String(item.employeeCode).toLowerCase().trim())
-                );
+                const empProfile = hrById.get(attendanceId(item.employeeCode));
                 return {
                     ...item,
-                    employeeName: empProfile ? (empProfile.user_name || empProfile.name_as_per_aadhar || item.employeeName) : item.employeeName,
+                    employeeName: employeesData.length ? attendanceName(hrById, item.employeeCode) : item.employeeName,
                     designation: (empProfile && empProfile.designation) ? empProfile.designation : item.designation,
                     storeName: (empProfile && (empProfile.joining_place || empProfile.store_name)) ? (empProfile.joining_place || empProfile.store_name) : item.storeName
                 };
@@ -712,10 +711,10 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
 
             const remaining = employeesData
                 .filter(emp => {
-                    const name = emp.user_name || emp.name_as_per_aadhar || '';
+                    const name = attendanceName(hrById, emp.employee_id);
                     const id = emp.employee_id || emp.id || '';
                     const cleanId = String(id).trim().toLowerCase();
-                    if (!cleanId && !name) return false;
+                    if (!attendanceId(emp.employee_id)) return false;
 
                     if (isEmpInactive(cleanId, name)) return false;
 
@@ -750,7 +749,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                         year: selectedYear,
                         month: monthNames[selectedMonth - 1],
                         employeeCode: String(emp.employee_id || emp.id || '').trim(),
-                        employeeName: emp.name_as_per_aadhar || emp.user_name || 'Employee',
+                        employeeName: attendanceName(hrById, emp.employee_id),
                         designation: emp.designation || '-',
                         storeName: emp.joining_place || '-',
                         deviceId: '-',

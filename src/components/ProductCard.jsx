@@ -88,14 +88,14 @@ const ImageFallback = ({ category, name }) => {
 
       {/* Category pill */}
       <span
-        className="text-[9px] uppercase tracking-[0.25em] px-3 py-1 border-[0.5px] mb-2 font-sans bg-white/50 backdrop-blur-sm"
+        className="text-[9px] uppercase tracking-wide px-3 py-1 border-[0.5px] mb-2 font-sans bg-white/50 backdrop-blur-sm"
         style={{ color: theme.accent, borderColor: `${theme.accent}33` }}
       >
         {theme.label}
       </span>
 
       {/* Product name (truncated) */}
-      <p className="text-[10px] text-[#1A1A1A]/50 font-sans text-center px-4 leading-tight line-clamp-2 max-w-[140px]">
+      <p className="text-[10px] text-[#1E293B]/50 font-sans text-center px-4 leading-tight line-clamp-2 max-w-[140px]">
         {name}
       </p>
     </div>
@@ -112,13 +112,13 @@ const ProductCard = ({ product }) => {
   return (
     <Link
       to={`/product/${product.id}`}
-      className="group flex flex-col bg-white border-[0.5px] border-[#1A1A1A]/10 hover:border-[#C9A84C]/50 transition-all duration-500 overflow-hidden relative hover:-translate-y-1 shadow-sm hover:shadow-[0_10px_30px_rgba(0,0,0,0.06)]"
+      className="group flex flex-col bg-white rounded-2xl border border-[#1E293B]/10 hover:border-[#4353FF]/50 transition-all duration-500 overflow-hidden relative hover:-translate-y-1 shadow-sm hover:shadow-[0_10px_30px_rgba(0,0,0,0.06)]"
     >
 
       {/* ── Top badges ── */}
       <div className="absolute top-3 left-3 z-20 flex flex-wrap gap-1.5">
         {product.badge && (
-          <span className="bg-white/90 text-[#1A1A1A] text-[9px] uppercase tracking-[0.18em] px-2.5 py-1 border-[0.5px] border-[#1A1A1A]/20 backdrop-blur-sm shadow-sm font-semibold">
+          <span className="bg-white/90 text-[#1E293B] text-[9px] uppercase tracking-wide px-2.5 py-1 border-[0.5px] border-[#1E293B]/20 backdrop-blur-sm shadow-sm font-semibold">
             {product.badge}
           </span>
         )}
@@ -126,14 +126,14 @@ const ProductCard = ({ product }) => {
 
       {!product.inStock && (
         <div className="absolute top-3 right-3 z-20">
-          <span className="bg-red-50 text-red-700 text-[9px] uppercase tracking-[0.15em] px-2 py-1 border-[0.5px] border-red-200 backdrop-blur-sm shadow-sm font-semibold">
+          <span className="bg-red-50 text-red-700 text-[9px] uppercase tracking-wide px-2 py-1 border-[0.5px] border-red-200 backdrop-blur-sm shadow-sm font-semibold">
             Out of Stock
           </span>
         </div>
       )}
 
       {/* ── Image / Fallback area ── */}
-      <div className={`relative w-full aspect-[4/5] overflow-hidden bg-[#FAFAFA] border-b-[0.5px] border-[#1A1A1A]/5`}>
+      <div className={`relative w-full aspect-[4/5] overflow-hidden bg-[#F4F6FB] border-b-[0.5px] border-[#1E293B]/5`}>
 
         {/* Real image — hidden when errored */}
         {!imgError && (
@@ -156,7 +156,7 @@ const ProductCard = ({ product }) => {
 
         {/* Sub-category pill — bottom left */}
         <span
-          className={`absolute bottom-3 left-3 z-20 text-[9px] uppercase tracking-[0.18em] px-2 py-0.5 border-[0.5px] backdrop-blur-md bg-white/80 font-semibold shadow-sm ${theme.textClass} ${theme.borderClass}`}
+          className={`absolute bottom-3 left-3 z-20 text-[9px] uppercase tracking-wide px-2 py-0.5 border-[0.5px] backdrop-blur-md bg-white/80 font-semibold shadow-sm ${theme.textClass} ${theme.borderClass}`}
         >
           {product.subCategory}
         </span>
@@ -165,7 +165,7 @@ const ProductCard = ({ product }) => {
         {product.inStock && (
           <button
             onClick={e => { e.preventDefault(); e.stopPropagation(); addToCart(product); }}
-            className="absolute bottom-3 right-3 z-20 w-9 h-9 bg-[#C9A84C] text-white flex items-center justify-center opacity-0 translate-y-3 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 hover:bg-[#1A1A1A] rounded-[2px] shadow-lg"
+            className="absolute bottom-3 right-3 z-20 w-9 h-9 bg-[#4353FF] text-white flex items-center justify-center opacity-0 translate-y-3 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 hover:bg-[#1E293B] rounded-xl shadow-lg"
             aria-label="Add to cart"
           >
             <Plus className="w-4 h-4" strokeWidth={2.5} />
@@ -175,41 +175,41 @@ const ProductCard = ({ product }) => {
 
       {/* ── Text content ── */}
       <div className="p-5 flex flex-col flex-1 bg-white">
-        <p className="text-[10px] uppercase tracking-[0.2em] text-[#1A1A1A]/40 mb-1 font-sans font-medium">{product.brand}</p>
+        <p className="text-[10px] uppercase tracking-wide text-[#1E293B]/40 mb-1 font-sans font-medium">{product.brand}</p>
 
-        <h3 className="font-serif text-[#1A1A1A] text-lg leading-snug mb-3 line-clamp-2 flex-1 font-semibold">
+        <h3 className="font-sans text-[#1E293B] text-lg leading-snug mb-3 line-clamp-2 flex-1 font-semibold">
           {product.name}
         </h3>
 
         {/* Tasting-note pills */}
         <div className="flex flex-wrap gap-1.5 mb-4">
           {product.tastingNotes.slice(0, 2).map((note, i) => (
-            <span key={i} className="text-[9px] text-[#1A1A1A]/60 bg-[#FAFAFA] border-[0.5px] border-[#1A1A1A]/10 px-1.5 py-0.5 font-sans">
+            <span key={i} className="text-[9px] text-[#1E293B]/60 bg-[#F4F6FB] border-[0.5px] border-[#1E293B]/10 px-1.5 py-0.5 font-sans">
               {note}
             </span>
           ))}
           {product.tastingNotes.length > 2 && (
-            <span className="text-[9px] text-[#1A1A1A]/40 px-1 py-0.5 font-sans">
+            <span className="text-[9px] text-[#1E293B]/40 px-1 py-0.5 font-sans">
               +{product.tastingNotes.length - 2}
             </span>
           )}
         </div>
 
         {/* Price row */}
-        <div className="flex items-end justify-between pt-4 border-t-[0.5px] border-[#1A1A1A]/10">
+        <div className="flex items-end justify-between pt-4 border-t-[0.5px] border-[#1E293B]/10">
           <div>
-            <p className="font-serif text-[#C9A84C] text-xl leading-none font-bold">
+            <p className="font-sans text-[#4353FF] text-xl leading-none font-bold">
               ₹{product.price.toLocaleString()}
             </p>
             {product.originalPrice > product.price && (
-              <p className="text-[10px] text-[#1A1A1A]/40 line-through mt-0.5 font-sans">
+              <p className="text-[10px] text-[#1E293B]/40 line-through mt-0.5 font-sans">
                 ₹{product.originalPrice.toLocaleString()}
               </p>
             )}
           </div>
 
           {!product.inStock && (
-            <span className="flex items-center gap-1 text-[10px] text-[#1A1A1A]/40 uppercase tracking-widest font-sans font-medium">
+            <span className="flex items-center gap-1 text-[10px] text-[#1E293B]/40 uppercase tracking-wider font-sans font-medium">
               <ShoppingBag className="w-3 h-3" /> Sold Out
             </span>
           )}

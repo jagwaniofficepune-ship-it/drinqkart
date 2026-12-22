@@ -238,19 +238,19 @@ export default function ComplaintResolution() {
   };
 
   return (
-    <div className="p-4 bg-[#FAFAFA] min-h-screen text-[#1A1A1A] font-sans flex flex-col gap-4">
+    <div className="min-w-0 text-[#1E293B] font-sans flex flex-col gap-4">
       {/* 1. Filter Bar */}
-      <div className="bg-white p-4 border-[0.5px] border-[#1A1A1A]/10 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+      <div className="bg-white p-4 border border-slate-200 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3 flex-1">
           {/* Search */}
           <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#1A1A1A]/40" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#1E293B]/40" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name, contact, ID..."
-              className="w-full pl-9 pr-3 py-2 bg-white border border-[#1A1A1A]/20 rounded-md text-xs text-[#1A1A1A] placeholder-[#1A1A1A]/40 focus:outline-none focus:border-[#C9A84C] transition-colors"
+              className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-md text-xs text-[#1E293B] placeholder-[#1E293B]/40 focus:outline-none focus:border-[#4353FF] transition-colors"
             />
           </div>
 
@@ -260,7 +260,7 @@ export default function ComplaintResolution() {
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="bg-white border border-[#1A1A1A]/20 rounded-md text-xs px-3 py-2 text-[#1A1A1A] focus:outline-none focus:border-[#C9A84C] min-w-[130px]"
+              className="bg-white border border-slate-200 rounded-md text-xs px-3 py-2 text-[#1E293B] focus:outline-none focus:border-[#4353FF] min-w-[130px]"
             />
           </div>
 
@@ -269,7 +269,7 @@ export default function ComplaintResolution() {
             <select
               value={selectedStore}
               onChange={(e) => setSelectedStore(e.target.value)}
-              className="bg-white border border-[#1A1A1A]/20 rounded-md text-xs px-3 py-2 text-[#1A1A1A] focus:outline-none focus:border-[#C9A84C] cursor-pointer"
+              className="bg-white border border-slate-200 rounded-md text-xs px-3 py-2 text-[#1E293B] focus:outline-none focus:border-[#4353FF] cursor-pointer"
             >
               <option value="">All Stores</option>
               {shops.map((shop) => (
@@ -301,7 +301,7 @@ export default function ComplaintResolution() {
           }}
           className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
             activeTab === 'pending'
-              ? 'border-[#C9A84C] text-[#C9A84C] font-extrabold'
+              ? 'border-[#4353FF] text-[#4353FF] font-extrabold'
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
@@ -314,7 +314,7 @@ export default function ComplaintResolution() {
           }}
           className={`px-4 py-2 text-xs font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
             activeTab === 'history'
-              ? 'border-[#C9A84C] text-[#C9A84C] font-extrabold'
+              ? 'border-[#4353FF] text-[#4353FF] font-extrabold'
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
@@ -323,13 +323,13 @@ export default function ComplaintResolution() {
       </div>
 
       {/* 3. Main Tables */}
-      <div className="bg-white border-[0.5px] border-[#1A1A1A]/10 shadow-xs overflow-hidden flex-1 flex flex-col rounded-md">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex-1 flex flex-col rounded-md">
         <div className="overflow-x-auto custom-scrollbar flex-1">
           {activeTab === 'pending' ? (
             /* Pending Tab */
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#1A1A1A] border-b border-[#1A1A1A] text-[#C9A84C] uppercase tracking-wider font-semibold text-[10px]">
+                <tr className="bg-slate-800 border-b border-[#1E293B] text-white uppercase tracking-wider font-semibold text-[10px]">
                   <th className="py-3 px-3 w-10 text-center">#</th>
                   <th className="py-3 px-3 w-24 text-center">Action</th>
                   <th className="py-3 px-3 min-w-[100px]">Feedback Date</th>
@@ -353,7 +353,7 @@ export default function ComplaintResolution() {
                 {loading ? (
                   <tr>
                     <td colSpan={17} className="py-16 text-center text-slate-400">
-                      <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-[#C9A84C]" />
+                      <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-[#4353FF]" />
                       <span className="font-medium">Loading pending complaints...</span>
                     </td>
                   </tr>
@@ -381,7 +381,7 @@ export default function ComplaintResolution() {
                         <td className="py-3.5 px-3 whitespace-nowrap">
                           {row.feedback_date ? new Date(row.feedback_date).toLocaleDateString('en-GB') : '—'}
                         </td>
-                        <td className="py-3.5 px-3 font-semibold text-[#8C6D23] font-mono">{row.complaint_id || '—'}</td>
+                        <td className="py-3.5 px-3 font-semibold text-[#3544D9] font-mono">{row.complaint_id || '—'}</td>
                         <td className="py-3.5 px-3 whitespace-nowrap">{row.store_name || '—'}</td>
                         <td className="py-3.5 px-3 font-semibold text-slate-800">{row.customer_name || '—'}</td>
                         <td className="py-3.5 px-3 font-mono text-slate-600">{row.contact_no || '—'}</td>
@@ -436,7 +436,7 @@ export default function ComplaintResolution() {
             /* History Tab */
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#1A1A1A] border-b border-[#1A1A1A] text-[#C9A84C] uppercase tracking-wider font-semibold text-[10px]">
+                <tr className="bg-slate-800 border-b border-[#1E293B] text-white uppercase tracking-wider font-semibold text-[10px]">
                   <th className="py-3 px-3 w-10 text-center">#</th>
                   <th className="py-3 px-3 min-w-[100px]">Feedback Date</th>
                   <th className="py-3 px-3 min-w-[100px]">Complaint ID</th>
@@ -462,7 +462,7 @@ export default function ComplaintResolution() {
                 {loading ? (
                   <tr>
                     <td colSpan={19} className="py-16 text-center text-slate-400">
-                      <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-[#C9A84C]" />
+                      <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-[#4353FF]" />
                       <span className="font-medium">Loading history records...</span>
                     </td>
                   </tr>
@@ -480,7 +480,7 @@ export default function ComplaintResolution() {
                         <td className="py-3.5 px-3 whitespace-nowrap">
                           {row.feedback_date ? new Date(row.feedback_date).toLocaleDateString('en-GB') : '—'}
                         </td>
-                        <td className="py-3.5 px-3 font-semibold text-[#8C6D23] font-mono">{row.complaint_id || '—'}</td>
+                        <td className="py-3.5 px-3 font-semibold text-[#3544D9] font-mono">{row.complaint_id || '—'}</td>
                         <td className="py-3.5 px-3 whitespace-nowrap">{row.store_name || '—'}</td>
                         <td className="py-3.5 px-3 font-semibold text-slate-800">{row.customer_name || '—'}</td>
                         <td className="py-3.5 px-3 font-mono text-slate-600">{row.contact_no || '—'}</td>
@@ -542,19 +542,19 @@ export default function ComplaintResolution() {
             </table>
           )}
         </div>
-        <div className="p-3 bg-slate-50 border-t border-[#1A1A1A]/10 text-center shrink-0">
-          <p className="text-[10px] text-gray-400 font-sans">Powered by <span className="font-bold text-[#8C6D23]">Botivate</span></p>
+        <div className="p-3 bg-slate-50 border-t border-slate-200 text-center shrink-0">
+          <p className="text-[10px] text-gray-400 font-sans">Powered by <span className="font-bold text-[#3544D9]">Botivate</span></p>
         </div>
       </div>
 
       {/* 4. Resolve Complaint Modal */}
       {isModalOpen && selectedRow && (
-        <div className="fixed inset-0 z-50 bg-[#1A1A1A]/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#1E293B]/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-lg shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden flex flex-col">
             {/* Header */}
-            <div className="bg-[#1C120C] text-white px-5 py-4 flex items-center justify-between border-b border-[#C9A84C]/30">
-              <h3 className="text-sm font-bold tracking-wider uppercase font-serif text-white flex items-center gap-2">
-                <CheckCircle2 size={16} className="text-[#C9A84C]" />
+            <div className="bg-[#1E293B] text-white px-5 py-4 flex items-center justify-between border-b border-[#4353FF]/30">
+              <h3 className="text-sm font-bold tracking-wider uppercase font-sans text-white flex items-center gap-2">
+                <CheckCircle2 size={16} className="text-[#4353FF]" />
                 Resolve Complaint
               </h3>
               <button
@@ -627,7 +627,7 @@ export default function ComplaintResolution() {
                       value={formValues.resolved_by}
                       onChange={handleInputChange}
                       required
-                      className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#C9A84C] rounded-md cursor-pointer"
+                      className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#4353FF] rounded-md cursor-pointer"
                     >
                       <option value="" disabled>-- Select Resolver --</option>
                       {eligibleResolvers.map((rOpt) => {
@@ -657,7 +657,7 @@ export default function ComplaintResolution() {
                       value={formValues.resolved_date}
                       onChange={handleInputChange}
                       required
-                      className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#C9A84C] rounded-md"
+                      className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#4353FF] rounded-md"
                     />
                   </div>
                 </>
@@ -675,7 +675,7 @@ export default function ComplaintResolution() {
                   required
                   rows={3}
                   placeholder="Enter resolution summary..."
-                  className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#C9A84C] rounded-md placeholder-slate-400"
+                  className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#4353FF] rounded-md placeholder-slate-400"
                 />
               </div>
 
@@ -691,7 +691,7 @@ export default function ComplaintResolution() {
                 <button
                   type="submit"
                   disabled={submitting || (formValues.status === 'Solved' && eligibleResolvers.length === 0)}
-                  className="px-6 py-2 bg-[#C9A84C] hover:bg-[#b8973b] text-[#1c120c] text-xs font-bold uppercase tracking-wider rounded-md transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-6 py-2 bg-[#4353FF] hover:bg-[#3544D9] text-white text-xs font-bold uppercase tracking-wider rounded-md transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <CheckCircle2 size={14} />
                   <span>{submitting ? 'Saving...' : 'Complete'}</span>

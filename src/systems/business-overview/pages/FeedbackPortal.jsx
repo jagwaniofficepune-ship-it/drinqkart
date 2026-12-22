@@ -134,8 +134,8 @@ export default function FeedbackPortal() {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="text-center">
-          <div className="w-10 h-10 border-4 border-[#C9A84C] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-          <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">Loading Feedback Form...</p>
+          <div className="w-10 h-10 border-4 border-[#4353FF] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+          <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Loading Feedback Form...</p>
         </div>
       </div>
     );
@@ -158,12 +158,12 @@ export default function FeedbackPortal() {
   if (submitted) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white border border-[#C9A84C]/30 p-8 max-w-sm w-full text-center rounded-lg shadow-md relative overflow-hidden">
+        <div className="bg-white border border-[#4353FF]/30 p-8 max-w-sm w-full text-center rounded-lg shadow-md relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none" />
           <CheckCircle2 size={48} className="text-emerald-500 mx-auto mb-4" />
-          <h2 className="text-base font-bold text-slate-900 uppercase tracking-wide font-serif">Thank You! / धन्यवाद!</h2>
+          <h2 className="text-base font-bold text-slate-900 uppercase tracking-wide font-sans">Thank You! / धन्यवाद!</h2>
           <p className="text-xs text-slate-600 mt-2 font-medium">
-            Your feedback has been submitted successfully for <span className="font-bold text-[#8C6D23]">{resolvedShopName}</span>.
+            Your feedback has been submitted successfully for <span className="font-bold text-[#3544D9]">{resolvedShopName}</span>.
           </p>
           <p className="text-[11px] text-slate-400 mt-1.5">
             We value your business and hope to see you again soon.
@@ -180,14 +180,14 @@ export default function FeedbackPortal() {
       {/* Container Card */}
       <div className="bg-white rounded-lg shadow-md border border-slate-200 max-w-md w-full overflow-hidden mt-4">
         {/* Header Block */}
-        <div className="bg-[#1C120C] text-white px-5 py-4 border-b border-[#C9A84C]/30 text-center">
+        <div className="bg-[#1E293B] text-white px-5 py-4 border-b border-[#4353FF]/30 text-center">
           <div className="flex items-center justify-center gap-2 mb-1">
-            <MessageSquare size={18} className="text-[#C9A84C]" />
+            <MessageSquare size={18} className="text-[#4353FF]" />
             <h1 className="text-sm font-bold uppercase tracking-wider text-white">
               Customer Feedback Form
             </h1>
           </div>
-          <p className="text-xs text-[#C9A84C] font-semibold tracking-wide mt-1">
+          <p className="text-xs text-[#4353FF] font-semibold tracking-wide mt-1">
             Store: {resolvedShopName}
           </p>
         </div>
@@ -206,7 +206,7 @@ export default function FeedbackPortal() {
               onChange={handleInputChange}
               required
               placeholder="Enter your name"
-              className="w-full bg-slate-50 border border-slate-300 text-slate-800 px-3 py-2 text-xs focus:outline-none focus:border-[#C9A84C] focus:bg-white rounded-md transition-all placeholder-slate-400"
+              className="w-full bg-slate-50 border border-slate-300 text-slate-800 px-3 py-2 text-xs focus:outline-none focus:border-[#4353FF] focus:bg-white rounded-md transition-all placeholder-slate-400"
             />
           </div>
 
@@ -223,7 +223,7 @@ export default function FeedbackPortal() {
               required
               maxLength={15}
               placeholder="Enter mobile number"
-              className="w-full bg-slate-50 border border-slate-300 text-slate-800 px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#C9A84C] focus:bg-white rounded-md transition-all placeholder-slate-400"
+              className="w-full bg-slate-50 border border-slate-300 text-slate-800 px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#4353FF] focus:bg-white rounded-md transition-all placeholder-slate-400"
             />
           </div>
 
@@ -238,7 +238,7 @@ export default function FeedbackPortal() {
               value={formValues.feedback_date}
               onChange={handleInputChange}
               required
-              className="w-full bg-slate-50 border border-slate-300 text-slate-800 px-3 py-2 text-xs focus:outline-none focus:border-[#C9A84C] focus:bg-white rounded-md transition-all"
+              className="w-full bg-slate-50 border border-slate-300 text-slate-800 px-3 py-2 text-xs focus:outline-none focus:border-[#4353FF] focus:bg-white rounded-md transition-all"
             />
           </div>
 
@@ -253,7 +253,7 @@ export default function FeedbackPortal() {
                 onClick={() => setFormValues((prev) => ({ ...prev, preferred_brand: 'Yes / हाँ' }))}
                 className={`py-2 text-xs font-bold border rounded-md transition-all cursor-pointer ${
                   formValues.preferred_brand === 'Yes / हाँ'
-                    ? 'bg-[#1C120C] text-[#C9A84C] border-[#C9A84C] shadow-sm'
+                    ? 'bg-slate-800 text-white border-[#4353FF] shadow-sm'
                     : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -264,7 +264,7 @@ export default function FeedbackPortal() {
                 onClick={() => setFormValues((prev) => ({ ...prev, preferred_brand: 'No / नहीं' }))}
                 className={`py-2 text-xs font-bold border rounded-md transition-all cursor-pointer ${
                   formValues.preferred_brand === 'No / नहीं'
-                    ? 'bg-[#1C120C] text-[#C9A84C] border-[#C9A84C] shadow-sm'
+                    ? 'bg-slate-800 text-white border-[#4353FF] shadow-sm'
                     : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -284,7 +284,7 @@ export default function FeedbackPortal() {
                 onClick={() => setFormValues((prev) => ({ ...prev, beer_chilled: 'Yes / हाँ' }))}
                 className={`py-2 text-xs font-bold border rounded-md transition-all cursor-pointer ${
                   formValues.beer_chilled === 'Yes / हाँ'
-                    ? 'bg-[#1C120C] text-[#C9A84C] border-[#C9A84C] shadow-sm'
+                    ? 'bg-slate-800 text-white border-[#4353FF] shadow-sm'
                     : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -295,7 +295,7 @@ export default function FeedbackPortal() {
                 onClick={() => setFormValues((prev) => ({ ...prev, beer_chilled: 'No / नहीं' }))}
                 className={`py-2 text-xs font-bold border rounded-md transition-all cursor-pointer ${
                   formValues.beer_chilled === 'No / नहीं'
-                    ? 'bg-[#1C120C] text-[#C9A84C] border-[#C9A84C] shadow-sm'
+                    ? 'bg-slate-800 text-white border-[#4353FF] shadow-sm'
                     : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -319,7 +319,7 @@ export default function FeedbackPortal() {
                     onClick={() => setFormValues((prev) => ({ ...prev, staff_behaviour: beh }))}
                     className={`py-2 text-xs font-bold border rounded-md transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#1C120C] text-[#C9A84C] border-[#C9A84C] shadow-sm'
+                        ? 'bg-slate-800 text-white border-[#4353FF] shadow-sm'
                         : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
                     }`}
                   >
@@ -341,7 +341,7 @@ export default function FeedbackPortal() {
               onChange={handleInputChange}
               rows={3}
               placeholder="Enter your suggestion..."
-              className="w-full bg-slate-50 border border-slate-300 text-slate-800 px-3 py-2 text-xs focus:outline-none focus:border-[#C9A84C] focus:bg-white rounded-md transition-all placeholder-slate-400 resize-none"
+              className="w-full bg-slate-50 border border-slate-300 text-slate-800 px-3 py-2 text-xs focus:outline-none focus:border-[#4353FF] focus:bg-white rounded-md transition-all placeholder-slate-400 resize-none"
             />
           </div>
 
@@ -350,7 +350,7 @@ export default function FeedbackPortal() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 bg-[#C9A84C] hover:bg-[#b8973b] text-[#1c120c] font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full py-3 bg-[#4353FF] hover:bg-[#3544D9] text-[#1E293B] font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? 'Submitting...' : 'Submit Feedback / सबमिट करें'}
             </button>
@@ -360,7 +360,7 @@ export default function FeedbackPortal() {
       
       {/* Botivate Brand Attribution */}
       <p className="text-[10px] text-slate-400 mt-6 text-center select-none">
-        Powered by <a href="https://www.botivate.in" target="_blank" rel="noopener noreferrer" className="font-bold text-[#8C6D23] hover:underline">Botivate</a>
+        Powered by <a href="https://www.botivate.in" target="_blank" rel="noopener noreferrer" className="font-bold text-[#3544D9] hover:underline">Botivate</a>
       </p>
     </div>
   );

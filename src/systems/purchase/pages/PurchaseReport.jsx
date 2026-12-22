@@ -599,7 +599,7 @@ export default function PurchaseReport() {
   const COLS = 19; // 6 info cols + (6 stages * 2) + 1 cycle
 
   return (
-    <div className="w-full max-w-full min-w-0 p-3 sm:p-4 md:p-6 space-y-4 overflow-x-hidden flex flex-col flex-1 font-sans text-xs text-slate-800">
+    <div className="w-full max-w-full min-w-0 space-y-5 overflow-x-hidden flex flex-col flex-1 font-sans text-xs text-slate-800">
       {/* Page Header */}
       <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-w-0">
         <div className="flex items-center gap-3 min-w-0">

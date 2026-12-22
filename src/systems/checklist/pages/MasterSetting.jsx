@@ -406,14 +406,14 @@ export default function MasterSetting() {
   });
 
   return (
-    <div className="p-6 bg-[#FAFAFA] min-h-screen text-[#1A1A1A] font-sans">
+    <div className="min-w-0 text-[#1E293B] font-sans">
       {/* Toast Notification */}
       {toastMessage && (
         <div
           className={`fixed top-5 right-5 z-50 px-5 py-3 rounded border text-xs font-bold uppercase tracking-wider shadow-xl transition-all ${
             toastMessage.type === "error"
               ? "bg-red-950 text-red-100 border-red-800"
-              : "bg-[#1A1A1A] text-[#C9A84C] border-[#C9A84C]"
+              : "bg-slate-800 text-white border-[#4353FF]"
           }`}
         >
           {toastMessage.msg}
@@ -421,14 +421,14 @@ export default function MasterSetting() {
       )}
 
       {/* Header Banner - Drinqkart Home Styling */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 bg-white p-6 rounded-none border-[0.5px] border-[#1A1A1A]/10 shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-[#C9A84C]/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 bg-white p-6 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-[#4353FF]/5 rounded-full blur-3xl pointer-events-none" />
 
         <div className="flex items-center gap-3 flex-wrap">
-          <h1 className="text-2xl font-serif text-[#1A1A1A] font-bold tracking-wide">
+          <h1 className="text-lg font-sans text-[#1E293B] font-bold tracking-wide">
             Master Settings & System Access
           </h1>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#1A1A1A] text-[#C9A84C] text-xs font-bold font-mono rounded-full border border-[#C9A84C]/30 shadow-sm">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-800 text-white text-xs font-bold font-mono rounded-full border border-[#4353FF]/30 shadow-sm">
             Total Users: {users.length}
           </span>
         </div>
@@ -437,7 +437,7 @@ export default function MasterSetting() {
           <button
             onClick={fetchUsers}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#1A1A1A] hover:bg-[#2A2A2A] text-[#C9A84C] rounded-none text-xs font-bold uppercase tracking-widest transition-colors border border-[#C9A84C]/30 shadow-sm"
+            className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-[#3544D9] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors border border-[#4353FF]/30 shadow-sm"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
             <span>Refresh</span>
@@ -450,33 +450,33 @@ export default function MasterSetting() {
         <div className="relative max-w-md flex-1 min-w-[240px]">
           <Search
             size={16}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#1A1A1A]/40"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#1E293B]/40"
           />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by username..."
-            className="w-full pl-10 pr-4 py-3 bg-white border-[0.5px] border-[#1A1A1A]/20 text-xs text-[#1A1A1A] placeholder-[#1A1A1A]/40 focus:outline-none focus:border-[#C9A84C] transition-colors shadow-inner font-medium"
+            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-xs text-[#1E293B] placeholder-[#1E293B]/40 focus:outline-none focus:border-[#4353FF] transition-colors shadow-xs font-medium"
           />
         </div>
-        <div className="text-xs font-bold text-[#1A1A1A]/70 px-1 font-mono">
+        <div className="text-xs font-bold text-[#1E293B]/70 px-1 font-mono">
           Showing{" "}
-          <span className="text-[#C9A84C] font-extrabold">
+          <span className="text-[#4353FF] font-extrabold">
             {filteredUsers.length}
           </span>{" "}
           of{" "}
-          <span className="text-[#1A1A1A] font-extrabold">{users.length}</span>{" "}
+          <span className="text-[#1E293B] font-extrabold">{users.length}</span>{" "}
           users
         </div>
       </div>
 
       {/* Users Table with Actions in Column 1 */}
-      <div className="bg-white border-[0.5px] border-[#1A1A1A]/10 shadow-sm overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#1A1A1A] border-b border-[#1A1A1A] uppercase font-serif text-[#C9A84C] tracking-[0.15em] text-[10.5px]">
+              <tr className="bg-slate-800 border-b border-[#1E293B] uppercase font-sans text-white tracking-[0.15em] text-[10.5px]">
                 <th className="py-4 px-4 w-28">Actions</th>
                 <th className="py-4 px-4">User Name</th>
                 <th className="py-4 px-4">Role</th>
@@ -485,18 +485,18 @@ export default function MasterSetting() {
                 <th className="py-4 px-4">Master System Page Access</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1A1A1A]/10">
+            <tbody className="divide-y divide-[#1E293B]/10">
               {loading ? (
                 <tr>
                   <td
                     colSpan={6}
-                    className="py-16 text-center text-[#1A1A1A]/50"
+                    className="py-16 text-center text-[#1E293B]/50"
                   >
                     <RefreshCw
                       size={24}
-                      className="animate-spin mx-auto mb-3 text-[#C9A84C]"
+                      className="animate-spin mx-auto mb-3 text-[#4353FF]"
                     />
-                    <span className="uppercase tracking-widest text-xs font-bold">
+                    <span className="uppercase tracking-wider text-xs font-bold">
                       Loading User Directory...
                     </span>
                   </td>
@@ -505,7 +505,7 @@ export default function MasterSetting() {
                 <tr>
                   <td
                     colSpan={6}
-                    className="py-16 text-center text-[#1A1A1A]/50 font-serif"
+                    className="py-16 text-center text-[#1E293B]/50 font-sans"
                   >
                     No users found matching your search term.
                   </td>
@@ -536,14 +536,14 @@ export default function MasterSetting() {
                   return (
                     <tr
                       key={u.id}
-                      className="hover:bg-[#FAFAFA] transition-colors"
+                      className="hover:bg-[#F8FAFC] transition-colors"
                     >
                       {/* Column 1: Actions */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => handleOpenEdit(u)}
-                            className="px-3.5 py-1.5 bg-[#C9A84C] hover:bg-[#b8973b] text-[#1A1A1A] font-bold text-[10.5px] uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                            className="px-3.5 py-1.5 bg-[#4353FF] hover:bg-[#3544D9] text-white font-bold text-[10.5px] uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
                           >
                             <Edit3 size={13} />
                             <span>Edit</span>
@@ -560,30 +560,30 @@ export default function MasterSetting() {
                       </td>
 
                       {/* Column 2: User Name */}
-                      <td className="py-3.5 px-4 font-semibold text-[#1A1A1A]">
+                      <td className="py-3.5 px-4 font-semibold text-[#1E293B]">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-full bg-[#1A1A1A] text-[#C9A84C] border border-[#C9A84C]/30 flex items-center justify-center font-bold text-[10px] uppercase">
+                          <div className="w-7 h-7 rounded-full bg-slate-800 text-white border border-[#4353FF]/30 flex items-center justify-center font-bold text-[10px] uppercase">
                             {name.slice(0, 2)}
                           </div>
-                          <span className="font-serif text-sm">{name}</span>
+                          <span className="font-sans text-sm">{name}</span>
                         </div>
                       </td>
 
                       {/* Column 3: Role */}
-                      <td className="py-3.5 px-4 capitalize font-medium text-[#1A1A1A]/70">
-                        <span className="px-2.5 py-1 bg-[#FAFAFA] border border-[#1A1A1A]/15 rounded text-[10px] font-bold uppercase tracking-wider text-[#1A1A1A]">
+                      <td className="py-3.5 px-4 capitalize font-medium text-[#1E293B]/70">
+                        <span className="px-2.5 py-1 bg-[#F8FAFC] border border-[#1E293B]/15 rounded text-[10px] font-bold uppercase tracking-wider text-[#1E293B]">
                           {u.role || "user"}
                         </span>
                       </td>
 
                       {/* Column 4: Shop Access (shop_name) */}
-                      <td className="py-3.5 px-4 font-medium text-[#1A1A1A]">
+                      <td className="py-3.5 px-4 font-medium text-[#1E293B]">
                         {u.shop_name ? (
-                          <span className="px-2.5 py-1 bg-[#C9A84C]/15 border border-[#C9A84C]/40 rounded text-[10.5px] font-semibold font-mono text-[#1A1A1A]">
+                          <span className="px-2.5 py-1 bg-[#4353FF]/15 border border-[#4353FF]/40 rounded text-[10.5px] font-semibold font-mono text-[#1E293B]">
                             {u.shop_name}
                           </span>
                         ) : (
-                          <span className="text-[#1A1A1A]/40 italic text-[11px]">
+                          <span className="text-[#1E293B]/40 italic text-[11px]">
                             N/A
                           </span>
                         )}
@@ -592,12 +592,12 @@ export default function MasterSetting() {
                       {/* Column 5: Password */}
                       <td className="py-3.5 px-4 font-mono">
                         <div className="flex items-center gap-2">
-                          <span className="text-[#1A1A1A] font-medium">
+                          <span className="text-[#1E293B] font-medium">
                             {isPassVisible ? u.password : "••••••••"}
                           </span>
                           <button
                             onClick={() => togglePasswordVisibility(u.id)}
-                            className="text-[#1A1A1A]/40 hover:text-[#C9A84C] p-1 transition-colors"
+                            className="text-[#1E293B]/40 hover:text-[#4353FF] p-1 transition-colors"
                             title={
                               isPassVisible ? "Hide Password" : "Show Password"
                             }
@@ -622,8 +622,8 @@ export default function MasterSetting() {
                                   key={key}
                                   className={`px-2 py-0.5 border rounded text-[10px] font-mono font-medium ${
                                     isModify
-                                      ? "bg-[#C9A84C]/15 text-[#1A1A1A] border-[#C9A84C]/40 font-bold"
-                                      : "bg-[#1A1A1A]/5 text-[#1A1A1A] border-[#1A1A1A]/10"
+                                      ? "bg-[#4353FF]/15 text-[#1E293B] border-[#4353FF]/40 font-bold"
+                                      : "bg-[#1E293B]/5 text-[#1E293B] border-slate-200"
                                   }`}
                                 >
                                   {key}
@@ -632,7 +632,7 @@ export default function MasterSetting() {
                             })}
                           </div>
                         ) : (
-                          <span className="text-[#1A1A1A]/40 italic text-[11px]">
+                          <span className="text-[#1E293B]/40 italic text-[11px]">
                             No permissions configured
                           </span>
                         )}
@@ -648,20 +648,20 @@ export default function MasterSetting() {
 
       {/* --- Edit User Modal --- */}
       {editingUser && (
-        <div className="fixed inset-0 z-50 bg-[#1A1A1A]/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#1E293B]/70 backdrop-blur-sm flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-none border border-[#1A1A1A]/20 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden"
+            className="bg-white rounded-xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden"
           >
             {/* Modal Header */}
-            <div className="p-6 border-b border-[#1A1A1A]/10 flex items-center justify-between bg-[#FAFAFA]">
+            <div className="p-6 border-b border-slate-200 flex items-center justify-between bg-[#F8FAFC]">
               <div>
-                <span className="text-[#C9A84C] uppercase tracking-[0.25em] text-[9.5px] font-bold block mb-1">
+                <span className="text-[#4353FF] uppercase tracking-[0.25em] text-[9.5px] font-bold block mb-1">
                   Access Management
                 </span>
-                <h3 className="text-xl font-serif font-bold text-[#1A1A1A] flex items-center gap-2">
-                  <UserCheck size={20} className="text-[#C9A84C]" />
+                <h3 className="text-xl font-sans font-bold text-[#1E293B] flex items-center gap-2">
+                  <UserCheck size={20} className="text-[#4353FF]" />
                   Edit User Access:{" "}
                   {editingUser.user_name || editingUser.username}
                 </h3>
@@ -669,7 +669,7 @@ export default function MasterSetting() {
 
               <button
                 onClick={() => setEditingUser(null)}
-                className="text-[#1A1A1A]/40 hover:text-[#1A1A1A] p-2 rounded hover:bg-[#1A1A1A]/5 transition-colors"
+                className="text-[#1E293B]/40 hover:text-[#1E293B] p-2 rounded hover:bg-[#1E293B]/5 transition-colors"
               >
                 <X size={20} />
               </button>
@@ -678,21 +678,21 @@ export default function MasterSetting() {
             {/* Modal Body */}
             <div className="p-6 overflow-y-auto space-y-6 flex-1 custom-scrollbar">
               {/* Credentials Fields */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#FAFAFA] p-5 rounded-none border border-[#1A1A1A]/10">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#F8FAFC] p-5 rounded-xl border border-slate-200">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1A1A1A]/60 mb-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#1E293B]/60 mb-1.5">
                     User Name
                   </label>
                   <input
                     type="text"
                     disabled
                     value={editingUser.user_name || editingUser.username || ""}
-                    className="w-full bg-[#1A1A1A]/5 border border-[#1A1A1A]/10 text-[#1A1A1A] px-3.5 py-2.5 text-xs font-semibold cursor-not-allowed"
+                    className="w-full bg-[#1E293B]/5 border border-slate-200 text-[#1E293B] px-3.5 py-2.5 text-xs font-semibold cursor-not-allowed"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#1A1A1A]/60 mb-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#1E293B]/60 mb-1.5">
                     Password
                   </label>
                   <div className="relative">
@@ -701,23 +701,23 @@ export default function MasterSetting() {
                       value={passwordInput}
                       onChange={(e) => setPasswordInput(e.target.value)}
                       placeholder="Enter user password"
-                      className="w-full bg-white border border-[#1A1A1A]/20 text-[#1A1A1A] px-3.5 py-2.5 text-xs font-mono font-medium focus:outline-none focus:border-[#C9A84C]"
+                      className="w-full bg-white border border-slate-200 rounded-2xl text-[#1E293B] px-3.5 py-2.5 text-xs font-mono font-medium focus:outline-none focus:border-[#4353FF]"
                     />
                     <Key
                       size={14}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#1A1A1A]/30 pointer-events-none"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#1E293B]/30 pointer-events-none"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Shop Access (user_access) Section - Multi-shop access across all systems */}
-              <div className="p-4 bg-white border border-[#C9A84C]/40 rounded-xl shadow-xs space-y-3">
+              <div className="p-4 bg-white border border-[#4353FF]/40 rounded-xl shadow-xs space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#1C120C] font-serif flex items-center gap-2">
-                    <Building size={16} className="text-[#C9A84C]" />
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#1E293B] font-sans flex items-center gap-2">
+                    <Building size={16} className="text-[#4353FF]" />
                     Shop Access (
-                    <code className="font-mono text-[#8C6D23] lowercase">
+                    <code className="font-mono text-[#3544D9] lowercase">
                       user_access
                     </code>
                     )
@@ -726,7 +726,7 @@ export default function MasterSetting() {
                     <button
                       type="button"
                       onClick={handleSelectAllShops}
-                      className="text-[10px] font-bold text-[#C9A84C] hover:underline uppercase tracking-wider cursor-pointer"
+                      className="text-[10px] font-bold text-[#4353FF] hover:underline uppercase tracking-wider cursor-pointer"
                     >
                       {selectedShopsList.length === availableShops.length
                         ? "Deselect All"
@@ -737,7 +737,7 @@ export default function MasterSetting() {
 
                 <p className="text-[11px] text-slate-500 font-medium">
                   Select allowed shop locations for multi-shop system access (stored in{" "}
-                  <code className="font-mono font-bold text-[#1C120C]">
+                  <code className="font-mono font-bold text-[#1E293B]">
                     user_access
                   </code>
                   ):
@@ -755,14 +755,14 @@ export default function MasterSetting() {
                           onClick={() => handleToggleShop(shop)}
                           className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border ${
                             isSelected
-                              ? "bg-[#1C120C] text-[#C9A84C] border-[#C9A84C] shadow-xs"
-                              : "bg-white text-slate-700 border-slate-300 hover:border-[#C9A84C]/60 hover:bg-slate-100"
+                              ? "bg-[#1E293B] text-[#4353FF] border-[#4353FF] shadow-xs"
+                              : "bg-white text-slate-700 border-slate-300 hover:border-[#4353FF]/60 hover:bg-slate-100"
                           }`}
                         >
                           <span
                             className={`w-3.5 h-3.5 rounded-sm border flex items-center justify-center text-[10px] font-bold ${
                               isSelected
-                                ? "bg-[#C9A84C] text-[#1C120C] border-[#C9A84C]"
+                                ? "bg-[#4353FF] text-white border-[#4353FF]"
                                 : "border-slate-400 bg-white"
                             }`}
                           >
@@ -789,7 +789,7 @@ export default function MasterSetting() {
                     value={shopNameInput}
                     onChange={(e) => setShopNameInput(e.target.value)}
                     placeholder="e.g. BALAJI, FRIENDS, KUNAL ULWE"
-                    className="w-full bg-slate-50 border border-slate-300 text-[#1A1A1A] px-3.5 py-2.5 text-xs font-mono font-bold focus:outline-none focus:border-[#C9A84C] focus:bg-white rounded-md transition-colors shadow-inner"
+                    className="w-full bg-slate-50 border border-slate-300 text-[#1E293B] px-3.5 py-2.5 text-xs font-mono font-bold focus:outline-none focus:border-[#4353FF] focus:bg-white rounded-md transition-colors shadow-xs"
                   />
                 </div>
               </div>
@@ -798,16 +798,16 @@ export default function MasterSetting() {
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-[#1A1A1A]">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E293B]">
                       master_user_system_page_access
                     </h4>
-                    <p className="text-[11px] text-[#1A1A1A]/60 mt-0.5">
+                    <p className="text-[11px] text-[#1E293B]/60 mt-0.5">
                       Set permission level per page:{" "}
-                      <code className="font-mono text-[#C9A84C] font-bold">
+                      <code className="font-mono text-[#4353FF] font-bold">
                         .view
                       </code>{" "}
                       or{" "}
-                      <code className="font-mono text-[#C9A84C] font-bold">
+                      <code className="font-mono text-[#4353FF] font-bold">
                         .modify
                       </code>
                     </p>
@@ -815,16 +815,16 @@ export default function MasterSetting() {
                 </div>
 
                 {/* Interactive UI - One Row Per Page */}
-                <div className="space-y-6 border border-[#1A1A1A]/10 p-5 bg-white">
+                <div className="space-y-6 border border-slate-200 p-5 bg-white">
                   {AVAILABLE_SYSTEMS.map((sys) => (
                     <div
                       key={sys.id}
-                      className="space-y-3 border-b border-[#1A1A1A]/10 pb-5 last:border-0 last:pb-0"
+                      className="space-y-3 border-b border-slate-200 pb-5 last:border-0 last:pb-0"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-serif font-bold text-[#1A1A1A] uppercase tracking-wider bg-[#FAFAFA] border border-[#1A1A1A]/10 px-3 py-1">
+                        <span className="text-xs font-sans font-bold text-[#1E293B] uppercase tracking-wider bg-[#F8FAFC] border border-slate-200 px-3 py-1">
                           {sys.name} (
-                          <span className="font-mono text-[#C9A84C] font-bold">
+                          <span className="font-mono text-[#4353FF] font-bold">
                             {sys.id}
                           </span>
                           )
@@ -836,8 +836,8 @@ export default function MasterSetting() {
                         {(sys.sections || [{ title: null, pages: sys.pages || [] }]).map((sec, secIdx) => (
                           <div key={secIdx} className="space-y-2">
                             {sec.title && (
-                              <div className="flex items-center gap-2 border-l-4 border-[#C9A84C] bg-[#C9A84C]/10 px-3 py-1.5 rounded-r-md mt-2">
-                                <span className="text-[11px] font-black text-[#1C120C] uppercase tracking-wider font-sans">
+                              <div className="flex items-center gap-2 border-l-4 border-[#4353FF] bg-[#4353FF]/10 px-3 py-1.5 rounded-r-md mt-2">
+                                <span className="text-[11px] font-black text-[#1E293B] uppercase tracking-wider font-sans">
                                   {sec.title}
                                 </span>
                               </div>
@@ -848,16 +848,16 @@ export default function MasterSetting() {
                               return (
                                 <div
                                   key={pg}
-                                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-[#FAFAFA] border border-[#1A1A1A]/10 hover:border-[#C9A84C]/40 transition-colors"
+                                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-[#F8FAFC] border border-slate-200 hover:border-[#4353FF]/40 transition-colors"
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-[#C9A84C] shrink-0" />
-                                    <span className="text-xs font-serif font-bold text-[#1A1A1A] truncate">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#4353FF] shrink-0" />
+                                    <span className="text-xs font-sans font-bold text-[#1E293B] truncate">
                                       {pg}
                                     </span>
                                   </div>
 
-                                  <div className="flex items-center gap-1 bg-white p-1 border border-[#1A1A1A]/10 shadow-xs shrink-0">
+                                  <div className="flex items-center gap-1 bg-white p-1 border border-slate-200 shadow-xs shrink-0">
                                     {/* None Button */}
                                     <button
                                       type="button"
@@ -866,8 +866,8 @@ export default function MasterSetting() {
                                       }
                                       className={`px-3 py-1 text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
                                         currentLevel === "none"
-                                          ? "bg-[#1A1A1A]/10 text-[#1A1A1A] font-bold border border-[#1A1A1A]/20"
-                                          : "text-[#1A1A1A]/50 hover:text-[#1A1A1A]"
+                                          ? "bg-[#1E293B]/10 text-[#1E293B] font-bold border border-slate-200"
+                                          : "text-[#1E293B]/50 hover:text-[#1E293B]"
                                       }`}
                                     >
                                       None
@@ -881,8 +881,8 @@ export default function MasterSetting() {
                                       }
                                       className={`px-3 py-1 text-[10px] font-mono font-bold transition-all cursor-pointer ${
                                         currentLevel === "view"
-                                          ? "bg-[#1A1A1A] text-white font-bold shadow-sm"
-                                          : "text-[#1A1A1A]/60 hover:text-[#1A1A1A]"
+                                          ? "bg-[#1E293B] text-white font-bold shadow-sm"
+                                          : "text-[#1E293B]/60 hover:text-[#1E293B]"
                                       }`}
                                     >
                                       .view
@@ -896,8 +896,8 @@ export default function MasterSetting() {
                                       }
                                       className={`px-3 py-1 text-[10px] font-mono font-bold transition-all cursor-pointer ${
                                         currentLevel === "modify"
-                                          ? "bg-[#C9A84C] text-[#1A1A1A] font-bold shadow-sm"
-                                          : "text-[#1A1A1A]/60 hover:text-[#1A1A1A]"
+                                          ? "bg-[#4353FF] text-white font-bold shadow-sm"
+                                          : "text-[#1E293B]/60 hover:text-[#1E293B]"
                                       }`}
                                     >
                                       .modify
@@ -916,11 +916,11 @@ export default function MasterSetting() {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-5 border-t border-[#1A1A1A]/10 bg-[#FAFAFA] flex items-center justify-end gap-3">
+            <div className="p-5 border-t border-slate-200 bg-[#F8FAFC] flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setEditingUser(null)}
-                className="px-5 py-2.5 bg-white hover:bg-gray-100 text-[#1A1A1A] border border-[#1A1A1A]/20 text-xs font-bold uppercase tracking-wider transition-colors"
+                className="px-5 py-2.5 bg-white hover:bg-gray-100 text-[#1E293B] border border-slate-200 text-xs font-bold uppercase tracking-wider transition-colors"
               >
                 Cancel
               </button>
@@ -928,7 +928,7 @@ export default function MasterSetting() {
                 type="button"
                 onClick={handleSaveUser}
                 disabled={saving}
-                className="px-6 py-2.5 bg-[#C9A84C] hover:bg-[#b8973b] text-[#1A1A1A] text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 shadow-sm"
+                className="px-6 py-2.5 bg-[#4353FF] hover:bg-[#3544D9] text-white text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 shadow-sm"
               >
                 <Save size={14} />
                 <span>{saving ? "Saving..." : "Save User Access"}</span>

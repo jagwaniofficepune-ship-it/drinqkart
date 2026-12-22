@@ -274,12 +274,12 @@ const UserLayout = ({ children }) => {
           {children}
         </main>
 
-        <div className="bg-[#C9A84C] h-5 flex items-center justify-center px-4 shadow-md z-40">
+        <div className="bg-[#4353FF] h-5 flex items-center justify-center px-4 shadow-md z-40">
           <a
             href="https://www.botivate.in"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[9px] text-[#1A1A1A] font-medium tracking-[0.2em] uppercase hover:underline transition-colors"
+            className="text-[9px] text-[#1E293B] font-medium tracking-[0.2em] uppercase hover:underline transition-colors"
           >
             Powered by <span className="font-bold">Botivate</span>
           </a>

@@ -30,7 +30,7 @@ const FilterPanel = ({
   <div className="space-y-10">
     {/* Categories */}
     <div>
-      <h3 className="font-serif text-[#1A1A1A] text-lg mb-5 pb-3 border-b-[0.5px] border-[#1A1A1A]/10 font-bold">Category</h3>
+      <h3 className="font-sans text-[#1E293B] text-lg mb-5 pb-3 border-b-[0.5px] border-[#1E293B]/10 font-bold">Category</h3>
       <div className="space-y-3">
         {ALL_CATEGORIES.map(cat => {
           const dotColor = { Whisky: 'bg-[#C9A84C]', Wine: 'bg-[#166534]', Beer: 'bg-[#D97706]', Gin: 'bg-[#4F46E5]' }[cat] || 'bg-[#1A1A1A]';
@@ -40,8 +40,8 @@ const FilterPanel = ({
                 onClick={() => toggleCategory(cat)}
                 className={`w-4 h-4 border-[0.5px] flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer ${
                   selectedCategories.includes(cat)
-                    ? 'bg-[#C9A84C] border-[#C9A84C]'
-                    : 'bg-white border-[#1A1A1A]/20 group-hover:border-[#1A1A1A]/50'
+                    ? 'bg-[#4353FF] border-[#4353FF]'
+                    : 'bg-white border-[#1E293B]/20 group-hover:border-[#1E293B]/50'
                 }`}
               >
                 {selectedCategories.includes(cat) && (
@@ -50,7 +50,7 @@ const FilterPanel = ({
                   </svg>
                 )}
               </span>
-              <span className={`text-sm transition-colors flex items-center gap-2 font-medium ${selectedCategories.includes(cat) ? 'text-[#1A1A1A]' : 'text-[#1A1A1A]/60 group-hover:text-[#1A1A1A]'}`}>
+              <span className={`text-sm transition-colors flex items-center gap-2 font-medium ${selectedCategories.includes(cat) ? 'text-[#1E293B]' : 'text-[#1E293B]/60 group-hover:text-[#1E293B]'}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${dotColor} inline-block`}></span>
                 {cat}
               </span>
@@ -62,78 +62,78 @@ const FilterPanel = ({
 
     {/* Price Range */}
     <div>
-      <h3 className="font-serif text-[#1A1A1A] text-lg mb-5 pb-3 border-b-[0.5px] border-[#1A1A1A]/10 font-bold">Price Range (₹)</h3>
+      <h3 className="font-sans text-[#1E293B] text-lg mb-5 pb-3 border-b-[0.5px] border-[#1E293B]/10 font-bold">Price Range (₹)</h3>
       <input
         type="range"
         min="0" max={MAX_PRICE} step="500"
         value={priceMax}
         onChange={e => setPriceMax(Number(e.target.value))}
-        className="w-full h-[2px] bg-[#1A1A1A]/10 appearance-none cursor-pointer accent-[#C9A84C] rounded-none"
+        className="w-full h-[2px] bg-[#1E293B]/10 appearance-none cursor-pointer accent-[#4353FF] rounded-xl"
         style={{ background: `linear-gradient(to right, #C9A84C ${(priceMax/MAX_PRICE)*100}%, rgba(26,26,26,0.1) 0%)` }}
       />
-      <div className="flex justify-between mt-3 text-xs text-[#1A1A1A]/50 font-sans font-medium">
+      <div className="flex justify-between mt-3 text-xs text-[#1E293B]/50 font-sans font-medium">
         <span>₹0</span>
-        <span className="text-[#C9A84C] font-bold">Up to ₹{priceMax.toLocaleString()}</span>
+        <span className="text-[#4353FF] font-bold">Up to ₹{priceMax.toLocaleString()}</span>
       </div>
     </div>
 
     {/* ABV Range */}
     <div>
-      <h3 className="font-serif text-[#1A1A1A] text-lg mb-5 pb-3 border-b-[0.5px] border-[#1A1A1A]/10 font-bold">ABV %</h3>
+      <h3 className="font-sans text-[#1E293B] text-lg mb-5 pb-3 border-b-[0.5px] border-[#1E293B]/10 font-bold">ABV %</h3>
       <input
         type="range"
         min="0" max={MAX_ABV} step="1"
         value={abvMax}
         onChange={e => setAbvMax(Number(e.target.value))}
-        className="w-full h-[2px] appearance-none cursor-pointer rounded-none bg-[#1A1A1A]/10"
+        className="w-full h-[2px] appearance-none cursor-pointer rounded-xl bg-[#1E293B]/10"
         style={{ background: `linear-gradient(to right, #C9A84C ${(abvMax/MAX_ABV)*100}%, rgba(26,26,26,0.1) 0%)` }}
       />
-      <div className="flex justify-between mt-3 text-xs text-[#1A1A1A]/50 font-sans font-medium">
+      <div className="flex justify-between mt-3 text-xs text-[#1E293B]/50 font-sans font-medium">
         <span>0%</span>
-        <span className="text-[#C9A84C] font-bold">Up to {abvMax}%</span>
+        <span className="text-[#4353FF] font-bold">Up to {abvMax}%</span>
       </div>
     </div>
 
     {/* Min Rating (Star Selector) */}
     <div>
-      <h3 className="font-serif text-[#1A1A1A] text-lg mb-5 pb-3 border-b-[0.5px] border-[#1A1A1A]/10 font-bold">Min Rating</h3>
+      <h3 className="font-sans text-[#1E293B] text-lg mb-5 pb-3 border-b-[0.5px] border-[#1E293B]/10 font-bold">Min Rating</h3>
       <div className="flex gap-2">
         {[1, 2, 3, 4, 5].map(star => (
           <button
             key={star}
             onClick={() => setMinRating(minRating === star ? 0 : star)}
-            className={`transition-all duration-200 ${star <= minRating ? 'text-[#C9A84C] scale-110' : 'text-[#1A1A1A]/20 hover:text-[#1A1A1A]/40'}`}
+            className={`transition-all duration-200 ${star <= minRating ? 'text-[#4353FF] scale-110' : 'text-[#1E293B]/20 hover:text-[#1E293B]/40'}`}
           >
             <Star className="w-5 h-5" fill={star <= minRating ? '#C9A84C' : 'none'} strokeWidth={1} />
           </button>
         ))}
         {minRating > 0 && (
-          <span className="text-[10px] text-[#1A1A1A]/40 ml-1 self-center font-bold">{minRating}+ stars</span>
+          <span className="text-[10px] text-[#1E293B]/40 ml-1 self-center font-bold">{minRating}+ stars</span>
         )}
       </div>
     </div>
 
     {/* Origin */}
     <div>
-      <h3 className="font-serif text-[#1A1A1A] text-lg mb-5 pb-3 border-b-[0.5px] border-[#1A1A1A]/10 font-bold">Origin</h3>
+      <h3 className="font-sans text-[#1E293B] text-lg mb-5 pb-3 border-b-[0.5px] border-[#1E293B]/10 font-bold">Origin</h3>
       <div className="relative">
         <select
           value={selectedOrigin}
           onChange={e => setSelectedOrigin(e.target.value)}
-          className="w-full bg-white border-[0.5px] border-[#1A1A1A]/20 text-[#1A1A1A] text-sm p-3 pr-8 appearance-none focus:outline-none focus:border-[#C9A84C] cursor-pointer transition-colors shadow-sm"
+          className="w-full bg-white border-[0.5px] border-[#1E293B]/20 text-[#1E293B] text-sm p-3 pr-8 appearance-none focus:outline-none focus:border-[#4353FF] cursor-pointer transition-colors shadow-sm"
         >
           {ALL_ORIGINS.map(o => (
             <option key={o} value={o} className="bg-white">{o}</option>
           ))}
         </select>
-        <ChevronDown className="absolute right-3 top-3.5 w-4 h-4 text-[#1A1A1A]/40 pointer-events-none" />
+        <ChevronDown className="absolute right-3 top-3.5 w-4 h-4 text-[#1E293B]/40 pointer-events-none" />
       </div>
     </div>
 
     {/* Clear */}
     <button
       onClick={onClear}
-      className="w-full text-[10px] uppercase tracking-[0.2em] text-[#1A1A1A]/50 hover:text-[#1A1A1A] py-3 border-[0.5px] border-[#1A1A1A]/10 hover:border-[#1A1A1A]/30 transition-colors font-bold bg-[#FAFAFA] hover:bg-white"
+      className="w-full text-[10px] uppercase tracking-wide text-[#1E293B]/50 hover:text-[#1E293B] py-3 border-[0.5px] border-[#1E293B]/10 hover:border-[#1E293B]/30 transition-colors font-bold bg-[#F4F6FB] hover:bg-white"
     >
       Clear All Filters
     </button>
@@ -199,11 +199,11 @@ const Shop = () => {
 
         {/* ── Desktop Sidebar ── */}
         <aside className="hidden lg:block w-64 flex-shrink-0">
-          <div className="sticky top-28 bg-[#FAFAFA] p-6 border-[0.5px] border-[#1A1A1A]/10 shadow-sm">
+          <div className="sticky top-28 bg-[#F4F6FB] p-6 border-[0.5px] border-[#1E293B]/10 shadow-sm">
             <div className="flex items-center justify-between mb-8">
-              <span className="text-[10px] uppercase tracking-[0.3em] text-[#1A1A1A]/50 font-bold">Filters</span>
+              <span className="text-[10px] uppercase tracking-wide text-[#1E293B]/50 font-bold">Filters</span>
               {activeFilterCount > 0 && (
-                <span className="bg-[#C9A84C] text-white text-[9px] px-2 py-0.5 rounded-full font-bold shadow-sm">{activeFilterCount}</span>
+                <span className="bg-[#4353FF] text-white text-[9px] px-2 py-0.5 rounded-full font-bold shadow-sm">{activeFilterCount}</span>
               )}
             </div>
             <FilterPanel
@@ -221,35 +221,35 @@ const Shop = () => {
         <div className="flex-1 min-w-0">
 
           {/* Page Header */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4 border-b-[0.5px] border-[#1A1A1A]/10 pb-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4 border-b-[0.5px] border-[#1E293B]/10 pb-8">
             <div>
-              <p className="text-[#1A1A1A]/50 text-xs font-sans font-medium">{filtered.length} bottles available</p>
+              <p className="text-[#1E293B]/50 text-xs font-sans font-medium">{filtered.length} bottles available</p>
             </div>
 
             {/* Mobile filter button + sort */}
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setMobileFilterOpen(true)}
-                className="lg:hidden flex items-center gap-2 bg-[#FAFAFA] border-[0.5px] border-[#1A1A1A]/20 text-[#1A1A1A]/80 text-xs uppercase tracking-widest px-4 py-2.5 hover:border-[#C9A84C] hover:text-[#C9A84C] transition-colors relative font-bold shadow-sm"
+                className="lg:hidden flex items-center gap-2 bg-[#F4F6FB] border-[0.5px] border-[#1E293B]/20 text-[#1E293B]/80 text-xs uppercase tracking-wider px-4 py-2.5 hover:border-[#4353FF] hover:text-[#4353FF] transition-colors relative font-bold shadow-sm"
               >
                 <Filter className="w-3.5 h-3.5" /> Filters
                 {activeFilterCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 bg-[#C9A84C] text-white text-[8px] w-4 h-4 rounded-full flex items-center justify-center font-bold shadow-sm">{activeFilterCount}</span>
+                  <span className="absolute -top-1.5 -right-1.5 bg-[#4353FF] text-white text-[8px] w-4 h-4 rounded-full flex items-center justify-center font-bold shadow-sm">{activeFilterCount}</span>
                 )}
               </button>
 
-              <div className="relative flex items-center gap-2 border-[0.5px] border-[#1A1A1A]/20 px-3 py-2.5 bg-[#FAFAFA] shadow-sm">
-                <span className="text-[10px] text-[#1A1A1A]/50 uppercase tracking-widest hidden sm:inline font-bold">Sort</span>
+              <div className="relative flex items-center gap-2 border-[0.5px] border-[#1E293B]/20 px-3 py-2.5 bg-[#F4F6FB] shadow-sm">
+                <span className="text-[10px] text-[#1E293B]/50 uppercase tracking-wider hidden sm:inline font-bold">Sort</span>
                 <select
                   value={sortOption}
                   onChange={e => setSortOption(e.target.value)}
-                  className="bg-transparent text-[#1A1A1A] text-xs font-sans appearance-none focus:outline-none cursor-pointer pr-5 font-semibold"
+                  className="bg-transparent text-[#1E293B] text-xs font-sans appearance-none focus:outline-none cursor-pointer pr-5 font-semibold"
                 >
                   {SORT_OPTIONS.map(o => (
                     <option key={o.value} value={o.value} className="bg-white">{o.label}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-[#1A1A1A]/40 pointer-events-none" />
+                <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-[#1E293B]/40 pointer-events-none" />
               </div>
             </div>
           </div>
@@ -269,12 +269,12 @@ const Shop = () => {
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-32 text-center bg-[#FAFAFA] border-[0.5px] border-[#1A1A1A]/10 rounded-sm">
-              <div className="w-16 h-16 border-[0.5px] border-[#1A1A1A]/10 bg-white flex items-center justify-center mb-6 rounded-full shadow-sm">
-                <Filter className="w-6 h-6 text-[#1A1A1A]/30" />
+            <div className="flex flex-col items-center justify-center py-32 text-center bg-[#F4F6FB] border-[0.5px] border-[#1E293B]/10 rounded-sm">
+              <div className="w-16 h-16 border-[0.5px] border-[#1E293B]/10 bg-white flex items-center justify-center mb-6 rounded-full shadow-sm">
+                <Filter className="w-6 h-6 text-[#1E293B]/30" />
               </div>
-              <h3 className="font-serif text-2xl text-[#1A1A1A] mb-3 font-bold">No vintages found</h3>
-              <p className="text-[#1A1A1A]/50 text-sm mb-8 max-w-xs font-medium">Try adjusting your filters to discover more from our collection.</p>
+              <h3 className="font-sans text-2xl text-[#1E293B] mb-3 font-bold">No vintages found</h3>
+              <p className="text-[#1E293B]/50 text-sm mb-8 max-w-xs font-medium">Try adjusting your filters to discover more from our collection.</p>
               <button onClick={clearAll} className="btn-ghost text-xs px-8 py-3 bg-white">
                 Clear All Filters
               </button>
@@ -289,7 +289,7 @@ const Shop = () => {
           <>
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 bg-[#1A1A1A]/20 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-50 bg-[#1E293B]/20 backdrop-blur-sm lg:hidden"
               onClick={() => setMobileFilterOpen(false)}
             />
             <motion.div
@@ -297,9 +297,9 @@ const Shop = () => {
               transition={{ type: 'tween', duration: 0.35 }}
               className="fixed inset-y-0 left-0 z-50 w-80 bg-white shadow-2xl flex flex-col lg:hidden"
             >
-              <div className="flex items-center justify-between px-6 py-5 border-b-[0.5px] border-[#1A1A1A]/10 bg-[#FAFAFA] flex-shrink-0">
-                <span className="font-serif text-[#1A1A1A] text-xl font-bold">Filters</span>
-                <button onClick={() => setMobileFilterOpen(false)} className="text-[#1A1A1A]/50 hover:text-[#1A1A1A]">
+              <div className="flex items-center justify-between px-6 py-5 border-b-[0.5px] border-[#1E293B]/10 bg-[#F4F6FB] flex-shrink-0">
+                <span className="font-sans text-[#1E293B] text-xl font-bold">Filters</span>
+                <button onClick={() => setMobileFilterOpen(false)} className="text-[#1E293B]/50 hover:text-[#1E293B]">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -313,7 +313,7 @@ const Shop = () => {
                   onClear={clearAll}
                 />
               </div>
-              <div className="px-6 py-4 border-t-[0.5px] border-[#1A1A1A]/10 bg-[#FAFAFA] flex-shrink-0">
+              <div className="px-6 py-4 border-t-[0.5px] border-[#1E293B]/10 bg-[#F4F6FB] flex-shrink-0">
                 <button
                   onClick={() => setMobileFilterOpen(false)}
                   className="btn-gold w-full py-3 text-xs shadow-md"

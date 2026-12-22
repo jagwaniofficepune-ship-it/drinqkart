@@ -96,7 +96,7 @@ const Navbar = ({ toggleCart }) => {
 
   return (
     <>
-      <nav className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b-[0.5px] border-[#1A1A1A]/10 transition-all duration-300 shadow-sm">
+      <nav className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b-[0.5px] border-[#1E293B]/10 transition-all duration-300 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center h-20 relative">
 
@@ -114,13 +114,13 @@ const Navbar = ({ toggleCart }) => {
               <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setIsHomeDropdownOpen((v) => !v)}
-                  className="flex items-center gap-1 text-[#1A1A1A]/80 hover:text-[#C9A84C] text-xs uppercase tracking-[0.2em] relative group py-2 font-medium transition-colors cursor-pointer"
+                  className="flex items-center gap-1 text-[#1E293B]/80 hover:text-[#4353FF] text-xs uppercase tracking-wide relative group py-2 font-medium transition-colors cursor-pointer"
                 >
                   Home
                   <ChevronDown
-                    className={`w-3 h-3 transition-transform duration-200 ${isHomeDropdownOpen ? 'rotate-180 text-[#C9A84C]' : ''}`}
+                    className={`w-3 h-3 transition-transform duration-200 ${isHomeDropdownOpen ? 'rotate-180 text-[#4353FF]' : ''}`}
                   />
-                  <span className="absolute bottom-0 left-0 w-0 h-[0.5px] bg-[#C9A84C] transition-all duration-300 group-hover:w-full"></span>
+                  <span className="absolute bottom-0 left-0 w-0 h-[0.5px] bg-[#4353FF] transition-all duration-300 group-hover:w-full"></span>
                 </button>
 
                 <AnimatePresence>
@@ -130,12 +130,12 @@ const Navbar = ({ toggleCart }) => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 8 }}
                       transition={{ duration: 0.18 }}
-                      className="absolute top-full left-0 mt-2 w-44 bg-white border border-[#1A1A1A]/8 shadow-lg z-50"
+                      className="absolute top-full left-0 mt-2 w-44 bg-white border border-[#1E293B]/8 shadow-lg z-50"
                     >
                       {/* Go to top option */}
                       <button
                         onClick={(e) => handleNavClick(e, 'Home')}
-                        className="w-full text-left px-5 py-3 text-[11px] uppercase tracking-widest text-[#1A1A1A]/70 hover:text-[#C9A84C] hover:bg-[#FAFAFA] transition-colors border-b border-[#1A1A1A]/5 font-medium"
+                        className="w-full text-left px-5 py-3 text-[11px] uppercase tracking-wider text-[#1E293B]/70 hover:text-[#4353FF] hover:bg-[#F4F6FB] transition-colors border-b border-[#1E293B]/5 font-medium"
                       >
                         Home
                       </button>
@@ -143,7 +143,7 @@ const Navbar = ({ toggleCart }) => {
                         <button
                           key={item.id}
                           onClick={() => scrollToSection(item.id)}
-                          className="w-full text-left px-5 py-3 text-[11px] uppercase tracking-widest text-[#1A1A1A]/70 hover:text-[#C9A84C] hover:bg-[#FAFAFA] transition-colors border-b border-[#1A1A1A]/5 last:border-0 font-medium"
+                          className="w-full text-left px-5 py-3 text-[11px] uppercase tracking-wider text-[#1E293B]/70 hover:text-[#4353FF] hover:bg-[#F4F6FB] transition-colors border-b border-[#1E293B]/5 last:border-0 font-medium"
                         >
                           {item.label}
                         </button>
@@ -156,19 +156,19 @@ const Navbar = ({ toggleCart }) => {
               {/* Stores */}
               <button
                 onClick={(e) => handleNavClick(e, 'Stores')}
-                className="text-[#1A1A1A]/80 hover:text-[#C9A84C] text-xs uppercase tracking-[0.2em] relative group py-2 font-medium transition-colors cursor-pointer"
+                className="text-[#1E293B]/80 hover:text-[#4353FF] text-xs uppercase tracking-wide relative group py-2 font-medium transition-colors cursor-pointer"
               >
                 Stores
-                <span className="absolute bottom-0 left-0 w-0 h-[0.5px] bg-[#C9A84C] transition-all duration-300 group-hover:w-full"></span>
+                <span className="absolute bottom-0 left-0 w-0 h-[0.5px] bg-[#4353FF] transition-all duration-300 group-hover:w-full"></span>
               </button>
 
               {/* Contact */}
               <button
                 onClick={(e) => handleNavClick(e, 'Contact')}
-                className="text-[#1A1A1A]/80 hover:text-[#C9A84C] text-xs uppercase tracking-[0.2em] relative group py-2 font-medium transition-colors cursor-pointer"
+                className="text-[#1E293B]/80 hover:text-[#4353FF] text-xs uppercase tracking-wide relative group py-2 font-medium transition-colors cursor-pointer"
               >
                 Contact
-                <span className="absolute bottom-0 left-0 w-0 h-[0.5px] bg-[#C9A84C] transition-all duration-300 group-hover:w-full"></span>
+                <span className="absolute bottom-0 left-0 w-0 h-[0.5px] bg-[#4353FF] transition-all duration-300 group-hover:w-full"></span>
               </button>
 
 
@@ -179,7 +179,7 @@ const Navbar = ({ toggleCart }) => {
             {/* Mobile Menu Button */}
             <div className="lg:hidden flex items-center justify-start flex-1">
               <button
-                className="text-[#1A1A1A] hover:text-[#C9A84C] transition-colors"
+                className="text-[#1E293B] hover:text-[#4353FF] transition-colors"
                 onClick={() => setIsMobileMenuOpen(true)}
               >
                 <Menu className="w-6 h-6" />
@@ -189,7 +189,7 @@ const Navbar = ({ toggleCart }) => {
             {/* Center: Brand Name */}
             <div className="flex items-center justify-center flex-1">
               <Link to="/" className="flex items-center group" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-                <span className="text-2xl md:text-3xl font-serif text-[#1A1A1A] tracking-[0.15em] font-bold text-center">
+                <span className="text-2xl md:text-3xl font-sans text-[#1E293B] tracking-wide font-bold text-center">
                   DRINQKART
                 </span>
               </Link>
@@ -207,12 +207,12 @@ const Navbar = ({ toggleCart }) => {
                       transition={{ duration: 0.3 }}
                       type="text"
                       placeholder="Search..."
-                      className="bg-transparent border-b-[0.5px] border-[#1A1A1A]/20 text-[#1A1A1A] placeholder-[#1A1A1A]/40 focus:outline-none focus:border-[#C9A84C] py-1 pr-2 text-xs mr-2 font-sans"
+                      className="bg-transparent border-b-[0.5px] border-[#1E293B]/20 text-[#1E293B] placeholder-[#1E293B]/40 focus:outline-none focus:border-[#4353FF] py-1 pr-2 text-xs mr-2 font-sans"
                       autoFocus
                     />
                   )}
                 </AnimatePresence>
-                <button onClick={() => setIsSearchOpen(!isSearchOpen)} className="text-[#1A1A1A]/80 hover:text-[#C9A84C] transition-colors">
+                <button onClick={() => setIsSearchOpen(!isSearchOpen)} className="text-[#1E293B]/80 hover:text-[#4353FF] transition-colors">
                   <Search className="w-5 h-5" />
                 </button>
               </div>
@@ -220,23 +220,23 @@ const Navbar = ({ toggleCart }) => {
               <div className="hidden sm:flex items-center space-x-4">
                 <button
                   onClick={handleAdminClick}
-                  className="text-xs text-[#1A1A1A]/80 hover:text-[#C9A84C] transition-colors uppercase tracking-widest font-semibold border border-[#1A1A1A]/20 px-3 py-1 rounded hover:border-[#C9A84C]"
+                  className="text-xs text-[#1E293B]/80 hover:text-[#4353FF] transition-colors uppercase tracking-wider font-semibold border border-[#1E293B]/20 px-3 py-1 rounded hover:border-[#4353FF]"
                 >
                   Admin
                 </button>
                 {user ? (
                   <button
                     onClick={logout}
-                    className="text-xs text-[#1A1A1A]/80 hover:text-[#C9A84C] transition-colors uppercase tracking-widest font-medium"
+                    className="text-xs text-[#1E293B]/80 hover:text-[#4353FF] transition-colors uppercase tracking-wider font-medium"
                   >
                     Logout
                   </button>
                 ) : (
                   <button
                     onClick={() => navigate('/login')}
-                    className="flex items-center space-x-2 text-[#1A1A1A]/80 hover:text-[#C9A84C] transition-colors duration-300"
+                    className="flex items-center space-x-2 text-[#1E293B]/80 hover:text-[#4353FF] transition-colors duration-300"
                   >
-                    <span className="text-xs uppercase tracking-[0.2em] font-medium">Login</span>
+                    <span className="text-xs uppercase tracking-wide font-medium">Login</span>
                   </button>
                 )}
               </div>
@@ -254,25 +254,25 @@ const Navbar = ({ toggleCart }) => {
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-white flex flex-col"
           >
-            <div className="flex justify-between items-center h-20 px-4 border-b-[0.5px] border-[#1A1A1A]/10">
+            <div className="flex justify-between items-center h-20 px-4 border-b-[0.5px] border-[#1E293B]/10">
               <Link to="/" onClick={() => setIsMobileMenuOpen(false)}>
                 <img src="/logo.png" alt="Drinqkart" className="h-12 w-auto object-contain" />
               </Link>
-              <button onClick={() => setIsMobileMenuOpen(false)} className="text-[#1A1A1A] hover:text-[#C9A84C]">
+              <button onClick={() => setIsMobileMenuOpen(false)} className="text-[#1E293B] hover:text-[#4353FF]">
                 <X className="w-8 h-8" />
               </button>
             </div>
 
-            <div className="flex flex-col px-6 py-12 space-y-2 bg-[#FAFAFA] flex-1 overflow-y-auto">
+            <div className="flex flex-col px-6 py-12 space-y-2 bg-[#F4F6FB] flex-1 overflow-y-auto">
 
               {/* Home with sub-items */}
               <div>
                 <button
                   onClick={() => setIsMobileHomeOpen((v) => !v)}
-                  className="flex items-center justify-between w-full text-2xl font-serif text-[#1A1A1A] hover:text-[#C9A84C] transition-colors py-3"
+                  className="flex items-center justify-between w-full text-2xl font-sans text-[#1E293B] hover:text-[#4353FF] transition-colors py-3"
                 >
                   <span>Home</span>
-                  <ChevronDown className={`w-5 h-5 transition-transform duration-200 ${isMobileHomeOpen ? 'rotate-180 text-[#C9A84C]' : ''}`} />
+                  <ChevronDown className={`w-5 h-5 transition-transform duration-200 ${isMobileHomeOpen ? 'rotate-180 text-[#4353FF]' : ''}`} />
                 </button>
 
                 <AnimatePresence>
@@ -282,11 +282,11 @@ const Navbar = ({ toggleCart }) => {
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
                       transition={{ duration: 0.2 }}
-                      className="overflow-hidden pl-4 border-l-2 border-[#C9A84C]/30 ml-2"
+                      className="overflow-hidden pl-4 border-l-2 border-[#4353FF]/30 ml-2"
                     >
                       <button
                         onClick={(e) => handleNavClick(e, 'Home')}
-                        className="block w-full text-left py-2 text-base font-sans text-[#1A1A1A]/70 hover:text-[#C9A84C] uppercase tracking-widest transition-colors"
+                        className="block w-full text-left py-2 text-base font-sans text-[#1E293B]/70 hover:text-[#4353FF] uppercase tracking-wider transition-colors"
                       >
                         Top
                       </button>
@@ -294,7 +294,7 @@ const Navbar = ({ toggleCart }) => {
                         <button
                           key={item.id}
                           onClick={() => scrollToSection(item.id)}
-                          className="block w-full text-left py-2 text-base font-sans text-[#1A1A1A]/70 hover:text-[#C9A84C] uppercase tracking-widest transition-colors"
+                          className="block w-full text-left py-2 text-base font-sans text-[#1E293B]/70 hover:text-[#4353FF] uppercase tracking-wider transition-colors"
                         >
                           {item.label}
                         </button>
@@ -307,7 +307,7 @@ const Navbar = ({ toggleCart }) => {
               {/* Stores */}
               <button
                 onClick={(e) => handleNavClick(e, 'Stores')}
-                className="text-2xl font-serif text-[#1A1A1A] hover:text-[#C9A84C] transition-colors text-left py-3"
+                className="text-2xl font-sans text-[#1E293B] hover:text-[#4353FF] transition-colors text-left py-3"
               >
                 Stores
               </button>
@@ -315,24 +315,24 @@ const Navbar = ({ toggleCart }) => {
               {/* Contact */}
               <button
                 onClick={(e) => handleNavClick(e, 'Contact')}
-                className="text-2xl font-serif text-[#1A1A1A] hover:text-[#C9A84C] transition-colors text-left py-3"
+                className="text-2xl font-sans text-[#1E293B] hover:text-[#4353FF] transition-colors text-left py-3"
               >
                 Contact
               </button>
 
 
 
-              <div className="mt-auto border-t-[0.5px] border-[#1A1A1A]/10 pt-8 flex items-center justify-between gap-4">
+              <div className="mt-auto border-t-[0.5px] border-[#1E293B]/10 pt-8 flex items-center justify-between gap-4">
                 <button
                   onClick={handleAdminClick}
-                  className="text-xs uppercase tracking-widest text-white bg-[#C9A84C] hover:bg-[#b5953b] px-4 py-2 rounded font-bold shadow-sm"
+                  className="text-xs uppercase tracking-wider text-white bg-[#4353FF] hover:bg-[#3544D9] px-4 py-2 rounded font-bold shadow-sm"
                 >
                   Admin
                 </button>
                 {user ? (
-                  <button onClick={() => { logout(); setIsMobileMenuOpen(false); }} className="text-sm uppercase tracking-widest text-[#1A1A1A]/60 hover:text-[#1A1A1A]">Logout</button>
+                  <button onClick={() => { logout(); setIsMobileMenuOpen(false); }} className="text-sm uppercase tracking-wider text-[#1E293B]/60 hover:text-[#1E293B]">Logout</button>
                 ) : (
-                  <button onClick={() => { navigate('/login'); setIsMobileMenuOpen(false); }} className="text-sm uppercase tracking-widest text-[#C9A84C] flex items-center gap-2 font-bold">
+                  <button onClick={() => { navigate('/login'); setIsMobileMenuOpen(false); }} className="text-sm uppercase tracking-wider text-[#4353FF] flex items-center gap-2 font-bold">
                     <User className="w-4 h-4" /> Login
                   </button>
                 )}

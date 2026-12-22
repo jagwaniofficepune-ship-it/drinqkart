@@ -1,8 +1,10 @@
+import { fetchEmployeeAttendance, attendanceId, attendanceName, indexAttendanceEmployees } from '../utils/attendanceEmployees'
 import React, { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Loader2, Download } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { isLeavePayable } from '../utils/leavePayable';
-import { filterValidPunchesAfter6AM, isValidPunchAfter6AM } from '../utils/punchFilter';
+import { isValidPunchAfter6AM } from '../utils/punchFilter';
+import { dailyClockTimes, dailyOutCutoff } from '../utils/dailyPunches';
 
 const parseDateTimeHelper = (str, dateStr = '') => {
   if (!str || str === '-') return null;
@@ -161,7 +163,7 @@ export default function EmployeeOverviewModal({
   const [modalMonth, setModalMonth] = useState(initialMonth);
   const [activeTab, setActiveTab] = useState(initialTab);
   const [empScores, setEmpScores] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const [attendanceLogs, setAttendanceLogs] = useState([]);
   const [rosterLogs, setRosterLogs] = useState([]);
@@ -201,128 +203,43 @@ export default function EmployeeOverviewModal({
   }, [isOpen, initialMonth, initialTab]);
 
   useEffect(() => {
-    const isUUID = (str) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(str || '').trim());
+    const id = attendanceId(employee?.employee_id);
+    setEmployeeProfile(null);
+    if (!isOpen || !id) return;
 
-    const fetchEmployeeDetails = async () => {
-      if (!employee) return;
-      const empIdStr = String(employee.employee_id || employee.id || employee.code || '').trim();
-      const rawDbId = employee.db_id ? String(employee.db_id).trim() : '';
-      const empNameStr = String(employee.name || employee.user_name || employee.name_as_per_aadhar || '').trim();
-
+    let cancelled = false;
+    async function loadProfile() {
       try {
-        let query = supabase.from('hr_management_employees').select('*');
-        const orConditions = [];
-        if (empIdStr) {
-          orConditions.push(`employee_id.eq.${empIdStr}`);
-          const stripped = empIdStr.replace(/^0+/, '');
-          if (stripped && stripped !== empIdStr) {
-            orConditions.push(`employee_id.eq.${stripped}`);
-          }
-          if (isUUID(empIdStr)) {
-            orConditions.push(`id.eq.${empIdStr}`);
-          }
+        const { data, error } = await supabase.from('hr_management_employees')
+          .select('*').eq('employee_id', id).limit(2);
+        if (cancelled) return;
+        if (error) throw error;
+        const byId = indexAttendanceEmployees(data);
+        const record = byId.get(id);
+        const details = record?.HR_SYSTEM_employee_data || record?.details || {};
+        setEmployeeProfile({
+          ...record, ...details, id, employee_id: id,
+          name_as_per_aadhar: attendanceName(byId, id),
+        });
+      } catch (error) {
+        if (!cancelled) {
+          console.warn('Employee name lookup failed:', error);
+          setEmployeeProfile({ employee_id: id, name_as_per_aadhar: 'Name unavailable (' + id + ')' });
         }
-        if (rawDbId) {
-          if (isUUID(rawDbId)) {
-            orConditions.push(`id.eq.${rawDbId}`);
-          }
-          orConditions.push(`employee_id.eq.${rawDbId}`);
-        }
-        // ONLY if NO ID was provided at all, search by exact name.
-        // Never put name in the same OR with employee_id, as that hijacks unmatched employees.
-        if (orConditions.length === 0 && empNameStr) {
-          orConditions.push(`name_as_per_aadhar.eq.${empNameStr}`);
-          orConditions.push(`user_name.eq.${empNameStr}`);
-        }
-
-        if (orConditions.length > 0) {
-          query = query.or(orConditions.join(','));
-        } else {
-          setEmployeeProfile(employee);
-          return;
-        }
-        const { data, error } = await query.limit(1);
-        if (error) {
-          console.warn('Error fetching employee details:', error);
-        }
-        if (data && data.length > 0) {
-          const empRec = data[0];
-          const details = empRec.HR_SYSTEM_employee_data || empRec.details || {};
-          const photo = empRec.candidate_photo || empRec.candidatePhoto || empRec.photo_url || empRec.photo || empRec.avatar_url || empRec.avatar || empRec.profile_photo || empRec.image_url || empRec.image || details.candidate_photo || details.candidatePhoto || details.photo_url || details.photo || employee.candidate_photo || employee.candidatePhoto || employee.photo_url;
-          setEmployeeProfile({
-            ...(empRec || {}),
-            ...(details || {}),
-            ...employee,
-            candidate_photo: photo,
-            photo_url: photo
-          });
-        } else {
-          // Fallback: check master setting users account ('users' table)
-          try {
-            let userQuery = supabase.from('users').select('*');
-            const userOr = [];
-            if (empIdStr) {
-              userOr.push(`employee_id.eq.${empIdStr}`);
-              const stripped = empIdStr.replace(/^0+/, '');
-              if (stripped && stripped !== empIdStr) userOr.push(`employee_id.eq.${stripped}`);
-            }
-            if (rawDbId) {
-              userOr.push(`employee_id.eq.${rawDbId}`);
-            }
-            if (userOr.length > 0) {
-              const { data: uData } = await userQuery.or(userOr.join(',')).limit(1);
-              if (uData && uData.length > 0) {
-                const u = uData[0];
-                const hrDetails = u.HR_SYSTEM_employee_details || {};
-                const photo = u.profile_image || hrDetails.candidate_photo || employee.candidate_photo;
-                setEmployeeProfile({
-                  ...employee,
-                  ...hrDetails,
-                  ...u,
-                  id: u.employee_id || u.id || employee.id,
-                  employee_id: u.employee_id || u.id || employee.employee_id,
-                  name: u.user_name || employee.name,
-                  user_name: u.user_name || employee.name,
-                  name_as_per_aadhar: u.user_name || employee.name,
-                  joining_place: u.shop_name || employee.store_name,
-                  shop_name: u.shop_name || employee.store_name,
-                  designation: u.role || u.Designation || 'User',
-                  candidate_photo: photo,
-                  photo_url: photo
-                });
-                return;
-              }
-            }
-          } catch (ue) {
-            console.warn('Error querying master setting users account:', ue);
-          }
-          setEmployeeProfile(employee);
-        }
-      } catch (e) {
-        setEmployeeProfile(employee);
       }
-    };
-
-    if (isOpen && employee) {
-      fetchEmployeeDetails();
     }
-  }, [isOpen, employee?.employee_id, employee?.id]);
+    loadProfile();
+    return () => { cancelled = true; };
+  }, [isOpen, employee?.employee_id]);
 
-  const lastFetchedAttKeyRef = React.useRef('');
-
+  const [attendanceError, setAttendanceError] = useState('');
+  const selectedId = attendanceId(employee?.employee_id);
   useEffect(() => {
-    if (isOpen && employee) {
-      const empKey = String(employee?.employee_id || employee?.id || '');
-      const monthKey = `${modalMonth.getFullYear()}-${modalMonth.getMonth()}`;
-      const fullKey = `${empKey}|${monthKey}`;
-      if (lastFetchedAttKeyRef.current !== fullKey) {
-        lastFetchedAttKeyRef.current = fullKey;
-        fetchAttendanceData();
-      }
-    } else if (!isOpen) {
-      lastFetchedAttKeyRef.current = '';
-    }
-  }, [isOpen, employee?.employee_id, employee?.id, modalMonth]);
+    if (!isOpen) return;
+    let cancelled = false;
+    loadAttendance(selectedId, modalMonth, () => cancelled);
+    return () => { cancelled = true; };
+  }, [isOpen, selectedId, modalMonth]);
 
   useEffect(() => {
     if (isOpen && employee && activeTab === 'learning') {
@@ -333,60 +250,20 @@ export default function EmployeeOverviewModal({
     }
   }, [isOpen, employee?.employee_id, employee?.id, activeTab]);
 
-  const fetchAttendanceData = async () => {
-    if (!employee) return;
+  async function loadAttendance(id, month, isCancelled) {
     setLoading(true);
+    setAttendanceError('');
+    setAttendanceLogs([]);
     try {
-      const candidateIds = [
-        employee.employee_id,
-        employee.id,
-        employee.code,
-        employee.db_id,
-        employeeProfile?.employee_id,
-        employeeProfile?.id,
-        employeeProfile?.code
-      ].filter(Boolean).map(v => String(v).trim());
-
-      const uniqueIds = Array.from(new Set(candidateIds));
-      const empNameStr = String(employeeProfile?.user_name || employeeProfile?.name_as_per_aadhar || employee.name || employee.user_name || '').trim();
-
-      const year = modalMonth.getFullYear();
-      const monthNum = modalMonth.getMonth() + 1;
+      if (!id) throw new Error('Missing employee ID');
+      const year = month.getFullYear();
+      const monthNum = month.getMonth() + 1;
       const startDate = `${year}-${String(monthNum).padStart(2, '0')}-01`;
       const lastDay = new Date(year, monthNum, 0).getDate();
       const endDate = `${year}-${String(monthNum).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
 
-      // 1. Fetch attendance & holidays
-      let logsQuery = supabase
-        .from('hr_attendance')
-        .select('*')
-        .gte('attendance_date', startDate)
-        .lte('attendance_date', endDate)
-        .limit(5000);
-
-      const orClauses = [];
-      uniqueIds.forEach(id => {
-        orClauses.push(`employee_id.eq.${id}`);
-        const stripped = id.replace(/^0+/, '');
-        if (stripped && stripped !== id) {
-          orClauses.push(`employee_id.eq.${stripped}`);
-        }
-      });
-      // CRITICAL: Only search by employee_name if uniqueIds is EMPTY!
-      // If employee has a specific ID (e.g. 112), querying by name with OR causes logs from other employees
-      // with the same name (e.g. Jitendra Yadav 3053 at Kunal Ulwe) to be fetched and shown under 112!
-      if (uniqueIds.length === 0 && empNameStr) {
-        orClauses.push(`employee_name.eq.${empNameStr}`);
-      }
-
-      if (orClauses.length > 0) {
-        logsQuery = logsQuery.or(orClauses.join(','));
-      }
-
-      // Fetch everything in parallel and commit all state together, so the totals
-      // (e.g. Payable Days) never render from partial data
-      const [{ data: logsData }, { data: dbHolidays }, { data: rosterData }, { data: leaveData }] = await Promise.all([
-        logsQuery,
+      const responses = await Promise.all([
+        fetchEmployeeAttendance(supabase, id, startDate, endDate),
         supabase
           .from('holidays')
           .select('*')
@@ -404,65 +281,29 @@ export default function EmployeeOverviewModal({
           .gte('to_date', startDate)
       ]);
 
-      const combinedLogs = (logsData || []).map(l => ({ ...l, date: l.date || l.attendance_date }));
-
-      const filteredAtt = combinedLogs.filter(a => {
-        const idCol = String(a.employee_id || a.emp_id || '').trim().toLowerCase();
-        const idColClean = idCol.replace(/^0+/, '');
-        const nameCol = String(a.employee_name || a.name || a.emp_name || '').trim().toLowerCase();
-        const eName = empNameStr.toLowerCase();
-
-        if (uniqueIds.length > 0) {
-          return uniqueIds.some(candId => {
-            const cLower = candId.toLowerCase();
-            const cClean = cLower.replace(/^0+/, '');
-            return idCol === cLower || (idColClean && cClean && idColClean === cClean);
-          });
-        }
-
-        return Boolean(eName && nameCol && nameCol === eName);
-      });
-
-      let nextRosterLogs = [];
-      if (rosterData) {
-        nextRosterLogs = rosterData.filter(r => {
-          const idCol = String(r.employee_id || r.emp_id || '').trim().toLowerCase();
-          const idColClean = idCol.replace(/^0+/, '');
-          const nameCol = String(r.employee_name || r.name || '').trim().toLowerCase();
-          const eName = empNameStr.toLowerCase();
-
-          if (uniqueIds.length > 0) {
-            return uniqueIds.some(candId => {
-              const cLower = candId.toLowerCase();
-              const cClean = cLower.replace(/^0+/, '');
-              return idCol === cLower || (idColClean && cClean && idColClean === cClean);
-            });
-          }
-
-          return Boolean(eName && nameCol && nameCol === eName);
-        });
-      }
-
-      const nextLeaveLogs = (leaveData || []).filter(l => {
-        if (String(l.status || '').trim().toLowerCase() !== 'approved') return false;
-        const lid = String(l.employee_id || '').trim().toLowerCase();
-        const lidClean = lid.replace(/^0+/, '');
-        return uniqueIds.some(candId => {
-          const c = candId.toLowerCase();
-          return lid === c || (lidClean && lidClean === c.replace(/^0+/, ''));
-        });
-      });
-
-      setAttendanceLogs(filteredAtt);
+      if (isCancelled()) return;
+      const failed = responses.find(result => result.error);
+      if (failed) throw failed.error;
+      const [logs, dbHolidays, roster, leaves] = responses.map(result => result.data || []);
+      const matchesEmployee = row => attendanceId(row.employee_id) === id;
+      const nextRosterLogs = roster.filter(row => attendanceId(row.employee_id ?? row.emp_id) === id);
+      const nextLeaveLogs = leaves.filter(row =>
+        matchesEmployee(row) && String(row.status).trim().toLowerCase() === 'approved'
+      );
+      setAttendanceLogs(logs.filter(matchesEmployee).map(row => ({
+        ...row, date: row.date || row.attendance_date
+      })));
       setHolidayLogs(dbHolidays || []);
       setRosterLogs(nextRosterLogs);
       setLeaveLogs(nextLeaveLogs);
     } catch (err) {
+      if (isCancelled()) return;
+      setAttendanceError('Attendance unavailable for this month.');
       console.error('Error fetching attendance in Overview modal:', err);
     } finally {
-      setLoading(false);
+      if (!isCancelled()) setLoading(false);
     }
-  };
+  }
 
   const fetchLearningData = async () => {
     if (!employee) return;
@@ -586,11 +427,24 @@ export default function EmployeeOverviewModal({
     }
   };
 
+  // Re-render if the overview stays open through the IST cutoff.
+  const [, refreshClock] = useState(0);
+  useEffect(() => {
+    if (!isOpen) return;
+    const now = Date.now();
+    const cutoff = attendanceLogs.map(row => dailyOutCutoff(String(row.attendance_date || row.date).slice(0, 10)))
+      .find(time => time > now && time <= now + 86400000);
+    if (!cutoff) return;
+    const timer = setTimeout(() => refreshClock(value => value + 1), cutoff - now);
+    return () => clearTimeout(timer);
+  }, [isOpen, attendanceLogs]);
+
   if (!isOpen || !employee) return null;
 
-  const activeEmp = employeeProfile || employee;
-  const empName = activeEmp?.user_name || activeEmp?.name_as_per_aadhar || activeEmp?.name || activeEmp?.candidate_name || 'Employee';
-  const empId = activeEmp?.employee_id || activeEmp?.id || activeEmp?.code || 'N/A';
+  const empId = selectedId;
+  const hrProfile = employeeProfile?.employee_id === empId ? employeeProfile : null;
+  const activeEmp = { ...employee, ...hrProfile };
+  const empName = hrProfile?.name_as_per_aadhar || (empId ? 'Loading employee?' : 'Unknown Employee');
   const avatar = activeEmp?.candidate_photo || activeEmp?.candidatePhoto || activeEmp?.photo_url || activeEmp?.photo || activeEmp?.avatar_url || activeEmp?.avatar || activeEmp?.profile_photo || activeEmp?.image_url || activeEmp?.image || activeEmp?.HR_SYSTEM_employee_data?.candidate_photo || activeEmp?.HR_SYSTEM_employee_data?.candidatePhoto || activeEmp?.details?.candidate_photo || activeEmp?.details?.photo_url;
   const empDesignation = activeEmp?.designation || activeEmp?.Designation || 'Staff';
   const empStore = activeEmp?.joining_place || activeEmp?.shop_name || activeEmp?.store_name || 'MUMBAI';
@@ -776,37 +630,19 @@ export default function EmployeeOverviewModal({
       return dKey === dateStr;
     }) || {};
 
-    let inTime = att.in_time || att.check_in || att.clock_in || att.in_time_ist;
-    let outTime = att.out_time || att.check_out || att.clock_out || att.out_time_ist;
-    if (inTime && !isValidPunchAfter6AM(inTime)) inTime = null;
-    if (outTime && !isValidPunchAfter6AM(outTime)) outTime = null;
-
-    // If punch_log has actual logs, use exact first and last valid punch (>= 6:00 AM IST)
-    if (att.punch_log && att.punch_log !== '-') {
-      const rawList = filterValidPunchesAfter6AM(
-        att.punch_log
-          .split(/\s*\|\s*/)
-          .filter(Boolean)
-          .map(p => p.trim())
-      );
-      if (rawList.length > 0) {
-        inTime = rawList[0];
-        outTime = rawList.length > 1 ? rawList[rawList.length - 1] : null;
-      } else {
-        inTime = null;
-        outTime = null;
-      }
-    } else if (att.manual_punches && (att.manual_punches.is_manual || att.manual_punches.manual_override)) {
-      const mPunches = att.manual_punches.manual || att.manual_punches;
-      const mList = Object.entries(mPunches)
-        .filter(([k, v]) => v && typeof v === 'string' && k !== 'is_manual' && k !== 'manual_override' && k !== 'absent')
-        .map(([k, v]) => v.trim());
-      if (mList.length > 0) {
-        inTime = mList[0];
-        if (mList.length > 1) {
-          outTime = mList[mList.length - 1];
-        }
-      }
+    const clock = dailyClockTimes(att, dateStr);
+    const fields = att.manual_punches;
+    const absent = fields?.absent === true || fields?.manual?.absent === true ||
+      (att.status === 'Absent' && (fields?.is_manual === true || fields?.manual_override === true || fields?.manual?.is_manual === true));
+    const rawPunchList = absent ? [] : clock.punches;
+    let inTime = absent ? null : clock.inTime;
+    let outTime = absent ? null : clock.outTime;
+    // Only use legacy clock fields when there is no log to override them.
+    if (!absent && !rawPunchList.length && (!att.punch_log || att.punch_log === '-')) {
+      inTime = att.in_time || att.check_in || att.clock_in || att.in_time_ist;
+      outTime = att.out_time || att.check_out || att.clock_out || att.out_time_ist;
+      if (inTime && !isValidPunchAfter6AM(inTime)) inTime = null;
+      if (outTime && !isValidPunchAfter6AM(outTime)) outTime = null;
     }
 
     const rShiftLower = String(rEntry?.shift_type || '').toLowerCase();
@@ -831,28 +667,17 @@ export default function EmployeeOverviewModal({
       rShiftLower === 'h'
     );
 
-    // Compute lunch break duration dynamically from raw punch_log or manual_punches if not stored
+    // A device event outside the manual shift still counts, but cannot be a break within it.
+    const shiftPunches = rawPunchList.filter(time => time >= inTime && (!outTime || time <= outTime));
     let computedLunchStr = att.standard_lunch || att.lunch_time || att.lunch_duration || att.lunch_hours || att.lunch || '-';
-    let rawPunchList = [];
-    if (att.punch_log && att.punch_log !== '-') {
-      rawPunchList = filterValidPunchesAfter6AM(
-        att.punch_log.split(/\s*\|\s*/).filter(Boolean).map(p => p.trim())
-      );
-    } else if (att.manual_punches && (att.manual_punches.is_manual || att.manual_punches.manual_override)) {
-      const mPunches = att.manual_punches.manual || att.manual_punches;
-      rawPunchList = filterValidPunchesAfter6AM(
-        Object.entries(mPunches)
-          .filter(([k, v]) => v && typeof v === 'string' && k !== 'is_manual' && k !== 'manual_override' && k !== 'absent')
-          .map(([k, v]) => v.trim())
-      );
-    }
-
     if (!computedLunchStr || computedLunchStr === '-' || computedLunchStr === '00:00:00') {
-      if (rawPunchList.length >= 3) {
+      // A finalized OUT cannot double as a return from lunch.
+      const breakEnd = outTime ? shiftPunches.length - 1 : shiftPunches.length;
+      if (breakEnd >= 3) {
         let actualLunchMs = 0;
-        for (let i = 1; i < rawPunchList.length - 1; i += 2) {
-          const pOut = parseDateTimeHelper(rawPunchList[i], dateStr);
-          const pIn = parseDateTimeHelper(rawPunchList[i + 1], dateStr);
+        for (let i = 1; i + 1 < breakEnd; i += 2) {
+          const pOut = parseDateTimeHelper(shiftPunches[i], dateStr);
+          const pIn = parseDateTimeHelper(shiftPunches[i + 1], dateStr);
           if (pOut && pIn && pIn > pOut) {
             actualLunchMs += (pIn.getTime() - pOut.getTime());
           }
@@ -978,12 +803,12 @@ export default function EmployeeOverviewModal({
     // Build timeline shift segments dynamically
     let shiftSegments = [];
     if (!isBeforeJoining) {
-      if (rawPunchList.length >= 4) {
+      if (shiftPunches.length >= 4 && outTime) {
         // 4 punches: in1 -> out1 (morning), out1 -> in2 (lunch), in2 -> out2 (evening)
-        const pIn1 = rawPunchList[0];
-        const pOut1 = rawPunchList[1];
-        const pIn2 = rawPunchList[2];
-        const pOut2 = rawPunchList[3];
+        const pIn1 = inTime;
+        const pOut1 = shiftPunches[1];
+        const pIn2 = shiftPunches[2];
+        const pOut2 = outTime;
         const mHrs = calculateWorkHours(pIn1, pOut1, dateStr, '00:00:00');
         const eHrs = calculateWorkHours(pIn2, pOut2, dateStr, '00:00:00');
         shiftSegments = [
@@ -991,9 +816,9 @@ export default function EmployeeOverviewModal({
           { label: 'Lunch Break', time: `${formatTimeIST(pOut1)} – ${formatTimeIST(pIn2)}`, duration: lunchStr, type: 'lunch' },
           { label: 'Evening Shift', time: `${formatTimeIST(pIn2)} – ${formatTimeIST(pOut2)}`, duration: eHrs, type: 'evening' }
         ];
-      } else if (rawPunchList.length === 2 || (inTime && outTime && inTime !== '-' && outTime !== '-')) {
-        const pIn = rawPunchList[0] || inTime;
-        const pOut = rawPunchList[rawPunchList.length - 1] || outTime;
+      } else if (inTime && outTime && inTime !== '-' && outTime !== '-') {
+        const pIn = inTime;
+        const pOut = outTime;
         if (lunchStr && lunchStr !== '-') {
           // Split with lunch
           shiftSegments = [
@@ -1122,6 +947,7 @@ export default function EmployeeOverviewModal({
             </div>
             )}
 
+            {inline && <h2 className="text-white">{empName}</h2>}
             {/* Month Picker & View Tabs */}
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-1 bg-white/10 border border-white/10 rounded-xl px-1.5 py-1">
@@ -1148,7 +974,7 @@ export default function EmployeeOverviewModal({
               {activeTab === 'timecard' && (
                 <button
                   onClick={handleExportTimecardPdf}
-                  disabled={loading}
+                  disabled={loading || !!attendanceError || !hrProfile}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   title="Export Timecard as PDF"
                 >
@@ -1222,7 +1048,7 @@ export default function EmployeeOverviewModal({
           </div>
 
           {/* Stat Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 mt-4 pt-4 border-t border-white/10">
+          {!attendanceError && !loading && <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 mt-4 pt-4 border-t border-white/10">
             <div className="bg-white/5 rounded-xl p-2 border border-white/5 text-center">
               <p className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Working Days</p>
               <p className="text-base font-bold text-white mt-0.5">{workingDaysCount}</p>
@@ -1255,7 +1081,7 @@ export default function EmployeeOverviewModal({
               <p className="text-[10px] font-medium text-purple-300 uppercase tracking-wider">Avg Daily Hours</p>
               <p className="text-base font-bold text-purple-300 mt-0.5">{avgWorkHrsDec}h</p>
             </div>
-          </div>
+          </div>}
         </div>
 
         {/* Body Content */}
@@ -1265,6 +1091,8 @@ export default function EmployeeOverviewModal({
               <Loader2 size={32} className="animate-spin text-indigo-600 mb-3" />
               <p className="text-sm font-semibold text-slate-700">Loading attendance data...</p>
             </div>
+          ) : attendanceError && ['timecard', 'timeline'].includes(activeTab) ? (
+            <p role="alert" className="p-4 text-sm text-rose-700">{attendanceError}</p>
           ) : activeTab === 'timecard' ? (
             <>
               {/* Mobile Card View */}
@@ -1794,7 +1622,7 @@ export default function EmployeeOverviewModal({
                           {row.shiftSegments.map((seg, sIdx) => {
                             if (seg.type === 'lunch') {
                               return (
-                                <div key={sIdx} className="bg-amber-400 px-3 flex items-center justify-center text-slate-900 text-[10px] font-bold border-x border-amber-300 shadow-inner">
+                                <div key={sIdx} className="bg-amber-400 px-3 flex items-center justify-center text-slate-900 text-[10px] font-bold border-x border-amber-300 shadow-xs">
                                   <span>🥪 {seg.label} ({seg.duration || seg.time})</span>
                                 </div>
                               );
@@ -1922,7 +1750,7 @@ export default function EmployeeOverviewModal({
                       <div className="overflow-x-auto border border-slate-200 rounded-xl">
                         <table className="w-full text-left border-collapse text-xs">
                           <thead>
-                            <tr className="bg-[#1C120C] text-[#d4b457] text-[10px] uppercase font-serif tracking-wider">
+                            <tr className="bg-[#1E293B] text-[#3544D9] text-[10px] uppercase font-sans tracking-wider">
                               <th className="py-2.5 px-2">DEPT</th>
                               <th className="py-2.5 px-2 font-bold">LEVEL 1</th>
                               <th className="py-2.5 px-1 w-8 text-center">✓</th>

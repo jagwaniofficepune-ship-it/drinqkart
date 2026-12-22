@@ -1,3 +1,4 @@
+import { attendanceId, attendanceName, filterAttendanceByStatus, indexAttendanceEmployees } from '../utils/attendanceEmployees'
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import EmployeeOverviewModal from '../components/EmployeeOverviewModal';
 import { Search, Download, Calendar, Loader2, CheckCircle, X, Clock, Pencil, Filter, Users, User, Clock as ClockIcon, TrendingUp, Database, RefreshCw, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon, Plus, ChevronDown, FileText } from 'lucide-react';
@@ -7,7 +8,7 @@ import useShopStore from '../../purchase/store/useShopStore';
 import { useAuth } from '../../../context/AuthContext';
 import { getPagePermission, getUserAssignedShops, isUserSuperadmin } from '../../../utils/permissionUtils';
 import { isLeavePayable } from '../utils/leavePayable';
-import { isValidPunchAfter6AM } from '../utils/punchFilter';
+import { dailyClockTimes, dailyOutCutoff, resolveDailyPunches } from '../utils/dailyPunches';
 const ALL_DEVICES_OPTION = { name: 'ALL DEVICES', serial: 'ALL', apiName: 'ALL' };
 
 // Module-level shared formatter and helpers to eliminate allocation churn
@@ -17,28 +18,6 @@ const kolkataTimeFormatter = new Intl.DateTimeFormat('en-US', {
   minute: 'numeric',
   hour12: false
 });
-
-const parseToMinutes = (tStr) => {
-  if (!tStr) return 0;
-  try {
-    const clean = tStr.trim().toUpperCase();
-    const isPM = clean.endsWith('PM');
-    const isAM = clean.endsWith('AM');
-    let timePart = clean;
-    if (isPM || isAM) {
-      timePart = clean.slice(0, -2).trim();
-    }
-    const [hStr, mStr] = timePart.split(':');
-    let h = parseInt(hStr, 10);
-    const m = parseInt(mStr, 10) || 0;
-    if (isPM && h < 12) h += 12;
-    if (isAM && h === 12) h = 0;
-    return h * 60 + m;
-  } catch (e) {
-    return 0;
-  }
-};
-
 
 // Resolve store location from punch attendance log device serial or device_id
 const resolvePunchedStore = (attendance, deviceMapping = [], devices = []) => {
@@ -423,7 +402,8 @@ const AttendanceDaily = () => {
   const [holidaysData, setHolidaysData] = useState([]); // Store holidays from public.holidays table
   const [viewMode, setViewMode] = useState('daily');
   const [selectedDate, setSelectedDate] = useState(todayDate);
-  const [employeesData, setEmployeesData] = useState([]); // Store employees table data
+  const [employeesData, setEmployeesData] = useState([]);
+  const hrById = useMemo(() => indexAttendanceEmployees(employeesData), [employeesData]);
   const [masterUsers, setMasterUsers] = useState([]); // Store master setting users account
   const [matchFilter, setMatchFilter] = useState('ALL'); // 'ALL', 'MATCHED', 'UNMATCHED'
   const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL', 'Present', 'Late', 'Absent', 'Half Day'
@@ -479,7 +459,7 @@ const AttendanceDaily = () => {
     const details = empProfile?.HR_SYSTEM_employee_data || empProfile?.details || {};
     const photo = getEmployeePhoto(employee, employeesData, masterUsers);
     const resolvedEmpId = employee.employee_id || employee.id || empProfile?.employee_id || empProfile?.id;
-    const resolvedName = employee.name || empProfile?.name_as_per_aadhar || empProfile?.user_name || empProfile?.name;
+    const resolvedName = attendanceName(hrById, resolvedEmpId);
 
     const enrichedEmp = {
       ...(empProfile || {}),
@@ -1057,7 +1037,7 @@ const AttendanceDaily = () => {
     return map1130PMTo11PM(timeStr);
   };
 
-  // Normalizes attendance record: Filters pre-9 AM punches and assigns first valid punch (>= 9 AM) as 1st Punch In
+  // Resolve manual and biometric punches before applying attendance restrictions.
   const normalizeAttendanceRecord = (record) => {
     if (!record) return record;
     let modified = { ...record };
@@ -1082,36 +1062,13 @@ const AttendanceDaily = () => {
       return modified;
     }
 
-    // Parse punch log if present
-    let punchList = [];
-    if (modified.punch_log && modified.punch_log !== '-') {
-      punchList = modified.punch_log
-        .split(/\s*\|\s*/)
-        .filter(Boolean)
-        .map(p => map1130PMTo11PM(p));
-    }
-
-    // Filter valid day punches (>= 6:00 AM) - logs between 12 AM to 6 AM are invalid
-    const validDayPunches = punchList.filter(p => isValidPunchAfter6AM(p));
-
-    // When punch between 12 AM and 9 AM is invalid, assign the first valid punch (>= 9 AM) as 1st Punch In
-    if (validDayPunches.length > 0) {
-      const firstDayPunch = validDayPunches[0];
-      if (modified.attendance_date) {
-        const clean = firstDayPunch.trim().toUpperCase();
-        const isPM = clean.endsWith('PM');
-        const isAM = clean.endsWith('AM');
-        let timePart = clean;
-        if (isPM || isAM) timePart = clean.slice(0, -2).trim();
-        const [hStr, mStr] = timePart.split(':');
-        let h = parseInt(hStr, 10);
-        const m = parseInt(mStr, 10) || 0;
-        if (isPM && h < 12) h += 12;
-        if (isAM && h === 12) h = 0;
-        const formattedH = String(h).padStart(2, '0');
-        const formattedM = String(m).padStart(2, '0');
-        modified.in_time = `${modified.attendance_date}T${formattedH}:${formattedM}:00`;
-      }
+    const { punches: validDayPunches, inTime, outTime, finalized } =
+      dailyClockTimes(modified, modified.attendance_date);
+    const toTimestamp = time => `${modified.attendance_date}T${time}:00`;
+    if (inTime && modified.attendance_date) {
+      modified.in_time = toTimestamp(inTime);
+      modified.out_time = outTime ? toTimestamp(outTime) : '-';
+      if (finalized) modified.punch_miss = 'No';
     } else if (modified.in_time && modified.in_time !== '-') {
       if (isBefore9AM(modified.in_time)) {
         modified.in_time = '-';
@@ -1145,52 +1102,14 @@ const AttendanceDaily = () => {
       }
     }
 
-    // If employee forgot to punch out (missing out_time or odd punches):
-    // Wait until 11:30 PM of that date. If past 11:30 PM or past date and employee did not punch out,
-    // set punch out time to their last valid punch (or in_time if only 1 punch existed).
-    const now = new Date();
-    const todayStr = getLocalDateString(now);
-    const currentMins = now.getHours() * 60 + now.getMinutes();
-    const isPast1130PM = currentMins >= (23 * 60 + 30);
-    const isPastDate = modified.attendance_date && modified.attendance_date < todayStr;
-    const isTodayPastCutoff = modified.attendance_date === todayStr && isPast1130PM;
-
-    if (!modified.out_time || modified.out_time === '-' || modified.out_time === modified.in_time || validDayPunches.length % 2 === 1) {
-      if (modified.in_time && modified.in_time !== '-') {
-        if (isPastDate || isTodayPastCutoff) {
-          // If multiple punches exist for the day, use the last valid punch as out_time; otherwise fallback to in_time
-          if (validDayPunches.length > 1 && modified.attendance_date) {
-            const lastPunch = validDayPunches[validDayPunches.length - 1];
-            const clean = lastPunch.trim().toUpperCase();
-            const isPM = clean.endsWith('PM');
-            const isAM = clean.endsWith('AM');
-            let timePart = clean;
-            if (isPM || isAM) timePart = clean.slice(0, -2).trim();
-            const [hStr, mStr] = timePart.split(':');
-            let h = parseInt(hStr, 10);
-            const m = parseInt(mStr, 10) || 0;
-            if (isPM && h < 12) h += 12;
-            if (isAM && h === 12) h = 0;
-            const formattedH = String(h).padStart(2, '0');
-            const formattedM = String(m).padStart(2, '0');
-            modified.out_time = `${modified.attendance_date}T${formattedH}:${formattedM}:00`;
-          } else {
-            modified.out_time = modified.in_time;
-          }
-          modified.punch_miss = 'No';
-        } else {
-          // Still waiting before 11:30 PM today: keep out_time pending (-)
-          modified.out_time = '-';
-        }
+    // Legacy rows without punch events can carry standalone clock fields.
+    if (!inTime && modified.in_time && modified.in_time !== '-') {
+      if (!modified.out_time || modified.out_time === '-' || modified.out_time === modified.in_time) {
+        const closed = Date.now() >= dailyOutCutoff(modified.attendance_date);
+        modified.out_time = closed ? modified.in_time : '-';
+        if (closed) modified.punch_miss = 'No';
       }
-    }
-
-    // 3. Clamp out_time to 11:00 PM if after 11:00 PM
-    if (modified.out_time && modified.out_time !== '-') {
-      const clampedOut = clampOutTimeTo11PM(modified.out_time);
-      if (clampedOut !== modified.out_time) {
-        modified.out_time = clampedOut;
-      }
+      modified.out_time = clampOutTimeTo11PM(modified.out_time);
     }
 
     // Compute lunch and waste time from validDayPunches if 3 or more punches exist
@@ -1315,7 +1234,6 @@ const AttendanceDaily = () => {
         if (isExistingManual) {
           return {
             employee_id: existing.employee_id,
-            employee_name: existing.employee_name,
             attendance_date: existing.attendance_date,
             day: existing.day,
             designation: existing.designation,
@@ -1363,7 +1281,6 @@ const AttendanceDaily = () => {
 
         return {
           employee_id: item.EmployeeID,
-          employee_name: item.EmployeeName,
           attendance_date: item.Date,
           day: item.Day,
           designation: item.Designation,
@@ -1556,19 +1473,13 @@ const AttendanceDaily = () => {
       const uniqueEmployees = [
         ...new Map(
           merged.map(item => {
-            const cleanId = String(item.employee_id || '').trim();
-            const numCleanId = cleanId.replace(/^0+/, '');
-            const matchedProfile = employeesData.find(e =>
-              (e.employee_id && String(e.employee_id).trim().toLowerCase() === cleanId.toLowerCase()) ||
-              (e.id && String(e.id).trim().toLowerCase() === cleanId.toLowerCase()) ||
-              Boolean(numCleanId && e.employee_id && String(e.employee_id).trim().toLowerCase().replace(/^0+/, '') === numCleanId)
-            );
-            const resolvedName = matchedProfile ? (matchedProfile.name_as_per_aadhar || matchedProfile.user_name || matchedProfile.name || item.employee_name) : item.employee_name;
+            const cleanId = attendanceId(item.employee_id);
+            const matchedProfile = hrById.get(cleanId);
             return [
-              cleanId.toLowerCase(),
+              cleanId,
               {
                 id: cleanId,
-                name: (resolvedName && resolvedName !== 'Unknown') ? resolvedName : (item.employee_name || 'Employee'),
+                name: attendanceName(hrById, cleanId),
                 designation: item.designation || matchedProfile?.designation || matchedProfile?.Designation || '-',
                 store_name: item.store_name || matchedProfile?.joining_place || matchedProfile?.shop_name || '-'
               }
@@ -1651,13 +1562,13 @@ const AttendanceDaily = () => {
         }
       }
 
+      const directory = indexAttendanceEmployees(dbEmployees);
       const logEmployeesMap = new Map();
       allLogs.forEach(log => {
         const empId = log.employee_id?.toString().trim();
         if (empId) {
           logEmployeesMap.set(empId.toLowerCase(), {
             employee_id: empId,
-            employee_name: log.employee_name,
             designation: log.designation,
             store_name: log.store_name
           });
@@ -1669,7 +1580,7 @@ const AttendanceDaily = () => {
         if (!verifiedIds.has(key)) {
           unmatchedEmployees.push({
             employee_id: logEmp.employee_id,
-            employee_name: logEmp.employee_name || 'Unmatched Employee',
+            employee_name: attendanceName(directory, logEmp.employee_id),
             designation: logEmp.designation || '-',
             store_name: logEmp.store_name || '-',
             is_matched: false
@@ -1679,7 +1590,7 @@ const AttendanceDaily = () => {
 
       const matchedEmployees = dbEmployees.map(emp => ({
         employee_id: emp.employee_id,
-        employee_name: emp.user_name || emp.name_as_per_aadhar || 'No Name',
+        employee_name: attendanceName(directory, emp.employee_id),
         designation: emp.Designation || emp.designation || '-',
         store_name: emp.shop_name || emp.joining_place || '-',
         is_matched: true
@@ -1813,24 +1724,8 @@ const AttendanceDaily = () => {
 
   // Helper to compute metrics from manual punches
   // shift: optional shift_roster entry { start_time, end_time, shift_type }
-  const calculateMetricsFromManualPunches = (punches, dateStr, shift = null) => {
-    const convertTo24h = (v) => {
-      if (!v) return "";
-      const s = v.toString().trim();
-      if (s.toLowerCase().includes('am') || s.toLowerCase().includes('pm')) {
-        return convert12hTo24h(s);
-      }
-      return s;
-    };
-
-    const time1 = convertTo24h(punches["1"]);
-    const time2 = convertTo24h(punches["2"]);
-    const time3 = convertTo24h(punches["3"]);
-    const time4 = convertTo24h(punches["4"]);
-    const time5 = convertTo24h(punches["5"]);
-    const time6 = convertTo24h(punches["6"]);
-
-    let activeTimes = [time1, time2, time3, time4, time5, time6].filter(Boolean);
+  const calculateMetricsFromManualPunches = (manual, dateStr, shift, record) => {
+    const { punches: activeTimes } = resolveDailyPunches(record, manual);
 
     if (activeTimes.length === 0) {
       return {
@@ -1841,8 +1736,7 @@ const AttendanceDaily = () => {
       };
     }
 
-    // Sort chronologically
-    activeTimes.sort();
+    // The resolver has already placed the priority IN and OUT at the ends.
 
     // ── RULE 1: If user punches before shift start_time (or default 10:00 AM), clamp to official shift start ──
     let officialStartHHMM = "10:00";
@@ -2051,7 +1945,7 @@ const AttendanceDaily = () => {
           console.warn('Could not fetch shift roster for manual punch calculation:', shiftErr);
         }
 
-        let metrics = calculateMetricsFromManualPunches(finalManualPunches.manual, date, shiftEntry);
+        let metrics = calculateMetricsFromManualPunches(finalManualPunches.manual, date, shiftEntry, existingRecord);
 
         updateData.manual_punches = finalManualPunches;
         updateData.working_hour = metrics.working_hour;
@@ -2162,7 +2056,7 @@ const AttendanceDaily = () => {
   const handleEmployeeSelect = (employee, date, status, inTime, outTime) => {
     if (!canModify) return;
     const fullRecord = attendanceData.find(
-      a => a.employee_id === employee.id && a.attendance_date === date
+      a => attendanceId(a.employee_id) === attendanceId(employee.id) && a.attendance_date === date
     );
 
     // Get roster data for this employee on this date
@@ -2212,38 +2106,9 @@ const AttendanceDaily = () => {
 
     const isOffOrLeaveStatus = status === 'Absent' || status === 'On Leave' || status === 'Weekly Off' || status === 'Day Off';
 
-    // Populate manual punches state:
-    // 1. If user-saved manual punches exist, use them
-    // 2. Else if punch_log has entries, parse all punches into the editable list
-    // 3. Otherwise derive from valid In/Out times
-    let punchesObj = {};
-    if (!isOffOrLeaveStatus) {
-      if (fullRecord?.manual_punches && (fullRecord.manual_punches.is_manual || fullRecord.manual_punches.manual_override)) {
-        if (fullRecord.manual_punches.manual && typeof fullRecord.manual_punches.manual === 'object') {
-          punchesObj = { ...fullRecord.manual_punches.manual };
-        } else {
-          punchesObj = { ...fullRecord.manual_punches };
-        }
-      } else if (fullRecord?.punch_log && fullRecord.punch_log !== '-') {
-        const rawPunches = fullRecord.punch_log
-          .split(/\s*\|\s*/)
-          .filter(Boolean)
-          .map(p => convert12hTo24h(p))
-          .filter(Boolean)
-          .sort();
-
-        rawPunches.forEach((pTime, idx) => {
-          if (idx < 6) {
-            punchesObj[(idx + 1).toString()] = pTime;
-          }
-        });
-      } else {
-        const inTimePart = formattedIn ? formattedIn.split('T')[1]?.substring(0, 5) : '';
-        const outTimePart = formattedOut ? formattedOut.split('T')[1]?.substring(0, 5) : '';
-        if (inTimePart) punchesObj["1"] = inTimePart;
-        if (outTimePart && outTimePart !== inTimePart) punchesObj["2"] = outTimePart;
-      }
-    }
+    // API events stay read-only. Saving a manual change must not copy them.
+    const stored = fullRecord?.manual_punches;
+    const punchesObj = stored?.manual ?? stored ?? {};
 
     const parsePunchTo24h = (val) => {
       if (!val) return "";
@@ -2265,21 +2130,20 @@ const AttendanceDaily = () => {
 
     setTempManualPunches(finalPunchesObj);
 
-    const sortedActivePunches = Object.values(finalPunchesObj).filter(Boolean).sort();
-
-    if (isOffOrLeaveStatus || sortedActivePunches.length === 0) {
-      setTempInTime(isOffOrLeaveStatus ? '' : formattedIn);
-      setTempOutTime(isOffOrLeaveStatus ? '' : formattedOut);
-    } else {
-      setTempInTime(formattedIn || `${date}T${sortedActivePunches[0]}`);
-      setTempOutTime(formattedOut || (sortedActivePunches.length > 1 ? `${date}T${sortedActivePunches[sortedActivePunches.length - 1]}` : ''));
-    }
+    setTempInTime(isOffOrLeaveStatus ? '' : formattedIn);
+    setTempOutTime(isOffOrLeaveStatus ? '' : formattedOut);
 
     setNewPunchTime('');
     setIsSlidePanelOpen(true);
   };
 
-  // Add a manual punch, sort it chronologically, and sync in/out times
+  const updateDraftPunches = (manual) => {
+    const { first, last } = resolveDailyPunches(selectedEmployee.attendance, manual);
+    setTempManualPunches(manual);
+    setTempInTime(first ? `${selectedEmployee.date}T${first}` : '');
+    setTempOutTime(last ? `${selectedEmployee.date}T${last}` : '');
+  };
+
   const handleAddPunch = () => {
     if (tempStatus === 'Absent' || tempStatus === 'On Leave' || tempStatus === 'Weekly Off' || tempStatus === 'Day Off') {
       alert(`Manual punches cannot be added when employee status is ${tempStatus}!`);
@@ -2303,17 +2167,8 @@ const AttendanceDaily = () => {
       "6": updatedList[5] || ""
     };
 
-    setTempManualPunches(newPunchesObj);
+    updateDraftPunches(newPunchesObj);
     setNewPunchTime('');
-
-    if (updatedList.length > 0) {
-      setTempInTime(`${selectedEmployee.date}T${updatedList[0]}`);
-      if (updatedList.length > 1) {
-        setTempOutTime(`${selectedEmployee.date}T${updatedList[updatedList.length - 1]}`);
-      } else {
-        setTempOutTime('');
-      }
-    }
   };
 
   // Remove a manual punch, re-sort remaining chronologically, and sync in/out times
@@ -2332,19 +2187,7 @@ const AttendanceDaily = () => {
       "6": remainingList[5] || ""
     };
 
-    setTempManualPunches(newPunchesObj);
-
-    if (remainingList.length > 0) {
-      setTempInTime(`${selectedEmployee.date}T${remainingList[0]}`);
-      if (remainingList.length > 1) {
-        setTempOutTime(`${selectedEmployee.date}T${remainingList[remainingList.length - 1]}`);
-      } else {
-        setTempOutTime('');
-      }
-    } else {
-      setTempInTime('');
-      setTempOutTime('');
-    }
+    updateDraftPunches(newPunchesObj);
   };
 
   // Sync Clock In input change to manual punch logs list (replaces earliest punch)
@@ -2370,7 +2213,7 @@ const AttendanceDaily = () => {
       "5": updatedList[4] || "",
       "6": updatedList[5] || ""
     };
-    setTempManualPunches(newPunchesObj);
+    updateDraftPunches(newPunchesObj);
   };
 
   // Sync Clock Out input change to manual punch logs list (replaces latest punch)
@@ -2382,6 +2225,7 @@ const AttendanceDaily = () => {
 
     const existing = Object.values(tempManualPunches).filter(Boolean).sort();
     let updatedList = [];
+    if (!existing.length && tempInTime) existing.push(tempInTime.slice(11, 16));
     if (existing.length <= 1) {
       updatedList = [...existing, timePart].sort();
     } else {
@@ -2396,7 +2240,7 @@ const AttendanceDaily = () => {
       "5": updatedList[4] || "",
       "6": updatedList[5] || ""
     };
-    setTempManualPunches(newPunchesObj);
+    updateDraftPunches(newPunchesObj);
   };
 
   // Handle save from slide panel
@@ -2470,17 +2314,32 @@ const AttendanceDaily = () => {
     return days;
   };
 
+  // Finalize pending OUT times even if the page stays open across 23:30 IST.
+  useEffect(() => {
+    const pending = row => row.in_time && row.in_time !== '-' && row.out_time === '-';
+    const now = Date.now();
+    const deadlines = attendanceData.filter(pending)
+      .map(row => dailyOutCutoff(row.attendance_date))
+      .filter(time => time <= now + 86400000);
+    if (!deadlines.length) return;
+
+    const timer = setTimeout(() => {
+      const current = Date.now();
+      setAttendanceData(rows => rows.map(row =>
+        pending(row) && current >= dailyOutCutoff(row.attendance_date)
+          ? normalizeAttendanceRecord(row)
+          : row
+      ));
+    }, Math.max(0, Math.min(...deadlines) - now));
+    return () => clearTimeout(timer);
+  }, [attendanceData]);
+
   // Precomputed Attendance Map for O(1) instantaneous lookup
   const attendanceMap = useMemo(() => {
     const map = new Map();
     (attendanceData || []).forEach(a => {
       if (!a.employee_id || !a.attendance_date) return;
-      const cleanEmpId = String(a.employee_id).trim().toLowerCase();
-      const numEmpId = cleanEmpId.replace(/^0+/, '');
-      map.set(`${cleanEmpId}_${a.attendance_date}`, a);
-      if (numEmpId && numEmpId !== cleanEmpId) {
-        map.set(`${numEmpId}_${a.attendance_date}`, a);
-      }
+      map.set(`${attendanceId(a.employee_id)}_${a.attendance_date}`, a);
     });
     return map;
   }, [attendanceData]);
@@ -2497,7 +2356,7 @@ const AttendanceDaily = () => {
     const empDojStr = rawDoj ? (rawDoj.includes('T') ? rawDoj.split('T')[0] : rawDoj.substring(0, 10)) : null;
 
     // 1. Check if an explicit attendance record exists
-    const record = attendanceMap.get(`${empIdClean}_${date}`) || (numEmpId ? attendanceMap.get(`${numEmpId}_${date}`) : null);
+    const record = attendanceMap.get(`${attendanceId(employeeId)}_${date}`);
 
     if (record) {
       const keepsOwnStatus = ['Half Day', 'Weekly Off', 'Day Off', 'On Leave', 'Holiday', 'HOLIDAY'].includes(record.status);
@@ -2727,6 +2586,8 @@ const AttendanceDaily = () => {
     return detail?.location || detail?.address || cleanName;
   };
 
+  const days = useMemo(() => getDaysInMonth(currentMonth), [currentMonth]);
+
   // Filter employees (memoized for instantaneous scrolling & search)
   const filteredEmployees = useMemo(() => {
     // Helper to check if employee/user is inactive
@@ -2739,20 +2600,17 @@ const AttendanceDaily = () => {
     };
 
     const employeesWithLogsSet = new Set(
-      employees.map(e => String(e.id || '').trim().toLowerCase())
+      employees.map(e => attendanceId(e.id))
     );
 
     // 1. Get employees with logs (matched or unmatched)
     const baseList = employees
       .map(emp => {
-        const cleanEmpId = String(emp.id || '').trim().toLowerCase();
-        const numEmpId = cleanEmpId.replace(/^0+/, '');
-        const empProfile = empProfileMap.get(cleanEmpId) || (numEmpId ? empProfileMap.get(numEmpId) : null);
-        const resolvedName = empProfile ? (empProfile.name_as_per_aadhar || empProfile.user_name || empProfile.name || emp.name) : emp.name;
+        const empProfile = hrById.get(attendanceId(emp.id));
         return {
           ...emp,
-          id: String(emp.id || '').trim(),
-          name: (resolvedName && resolvedName !== 'Unknown') ? resolvedName : (emp.name || 'Employee'),
+          id: attendanceId(emp.id),
+          name: attendanceName(hrById, emp.id),
           date_of_joining: empProfile ? (empProfile.date_of_joining || empProfile.doj) : emp.date_of_joining,
           designation: empProfile ? (empProfile.designation || empProfile.Designation || emp.designation) : emp.designation,
           store_name: empProfile ? (empProfile.joining_place || empProfile.shop_name || emp.store_name) : emp.store_name
@@ -2790,29 +2648,16 @@ const AttendanceDaily = () => {
         if (matchFilter === 'MATCHED' && !isMatched) return false;
         if (matchFilter === 'UNMATCHED' && isMatched) return false;
 
-        // Status filter: check today's attendance status for daily view
-        if (statusFilter !== 'ALL') {
-          const att = getAttendanceForDate(emp.id, selectedDate);
-          const empStatus = att?.status || 'Absent';
-          if (statusFilter === 'Present') {
-            if (empStatus !== 'Present' && empStatus !== 'Late') return false;
-          } else if (empStatus !== statusFilter) {
-            return false;
-          }
-        }
-
         return true;
       });
 
-    // 2. If showing verified or all (matchFilter is not UNMATCHED), append remaining employees from users table
+    // 2. If showing verified or all (matchFilter is not UNMATCHED), append remaining employees from the HR directory
     let combined = baseList;
     if (matchFilter !== 'UNMATCHED') {
       const remaining = employeesData
         .filter(emp => {
-          const empId = emp.employee_id || emp.id;
-          const cleanEmpId = String(empId || '').trim().toLowerCase();
-          const numEmpId = cleanEmpId.replace(/^0+/, '');
-          const name = emp.name_as_per_aadhar || emp.user_name || '';
+          const cleanEmpId = attendanceId(emp.employee_id).toLowerCase();
+          const name = attendanceName(hrById, emp.employee_id);
 
           // Exclude inactive employees
           if (isEmpInactive(cleanEmpId, name)) return false;
@@ -2827,10 +2672,7 @@ const AttendanceDaily = () => {
           }
 
           // Exclude if already in employees list (meaning they have logs)
-          if (employeesWithLogsSet.has(cleanEmpId) || (numEmpId && employeesWithLogsSet.has(numEmpId))) return false;
-
-          // Remaining employees (no log) are always 'Absent'
-          if (statusFilter !== 'ALL' && statusFilter !== 'Absent') return false;
+          if (!attendanceId(emp.employee_id) || employeesWithLogsSet.has(attendanceId(emp.employee_id))) return false;
 
           // Apply search term and store filters
           const matchesSearch = !searchTerm ||
@@ -2851,8 +2693,8 @@ const AttendanceDaily = () => {
           return matchesStore;
         })
         .map(emp => ({
-          id: String(emp.employee_id || emp.id || '').trim(),
-          name: emp.name_as_per_aadhar || emp.user_name || 'No Name',
+          id: attendanceId(emp.employee_id),
+          name: attendanceName(hrById, emp.employee_id),
           designation: emp.Designation || emp.designation || '-',
           store_name: emp.shop_name || emp.joining_place || '-',
           date_of_joining: emp.date_of_joining || emp.doj,
@@ -2873,20 +2715,20 @@ const AttendanceDaily = () => {
       }
     }
 
-    return uniqueFiltered;
+    const dates = viewMode === 'calendar' ? days.map(day => day.fullDate) : [selectedDate];
+    return filterAttendanceByStatus(uniqueFiltered, statusFilter, dates, getAttendanceForDate);
   }, [
     employees,
     employeesData,
+    hrById,
+    authUser,
     searchTerm,
     selectedStore,
     matchFilter,
     statusFilter,
     selectedDate,
-    empProfileMap,
-    matchedEmployeeIdsSet,
-    attendanceMap,
+    days,
     inactiveEmpIds,
-    inactiveEmpNames,
     resolveLocationToShop,
     isEmployeeInTable,
     getAttendanceForDate,
@@ -2952,7 +2794,6 @@ const AttendanceDaily = () => {
     );
   };
 
-  const days = getDaysInMonth(currentMonth);
   const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
   useEffect(() => {
@@ -3923,70 +3764,9 @@ const AttendanceDaily = () => {
                       const config = STATUS_CONFIG[status] || STATUS_CONFIG['Absent'];
                       const isInEmployeesTable = isEmployeeInTable(employee.id);
 
-                      // Get punch_log as it is from database - DO NOT modify or append manual punches
-                      let punchLogText = attendance.punch_log || '-';
-
-                      // Format manual and api punches
-                      let manualPunchesDisplay = '-';
-                      let apiPunchesDisplay = '-';
-
-                      if (attendance?.manual_punches) {
-                        const punchesObj = attendance.manual_punches;
-
-                        if (punchesObj.manual || punchesObj.api) {
-                          // New structure
-                          if (punchesObj.manual && typeof punchesObj.manual === 'object') {
-                            const rawManual = Object.values(punchesObj.manual)
-                              .filter(value => value && value !== '' && typeof value === 'string');
-                            if (rawManual.length > 0) {
-                              const sortedManual = [...rawManual]
-                                .sort((a, b) => parseToMinutes(a) - parseToMinutes(b))
-                                .map(t => convert24hTo12h(t));
-                              manualPunchesDisplay = sortedManual.join(' | ');
-                            }
-                          }
-
-                          if (punchesObj.api && typeof punchesObj.api === 'object') {
-                            const rawApi = Object.values(punchesObj.api)
-                              .filter(value => value && value !== '' && typeof value === 'string');
-                            if (rawApi.length > 0) {
-                              const sortedApi = [...rawApi]
-                                .sort((a, b) => parseToMinutes(a) - parseToMinutes(b))
-                                .map(t => convert24hTo12h(t));
-                              apiPunchesDisplay = sortedApi.join(' | ');
-                            }
-                          }
-                        } else {
-                          // Old structure: direct keys
-                          const rawManual = ["1", "2", "3", "4", "5", "6"]
-                            .map(key => punchesObj[key])
-                            .filter(value => value && value !== '' && typeof value === 'string');
-                          if (rawManual.length > 0) {
-                            const sortedManual = [...rawManual]
-                              .sort((a, b) => parseToMinutes(a) - parseToMinutes(b))
-                              .map(t => convert24hTo12h(t));
-                            manualPunchesDisplay = sortedManual.join(' | ');
-                          }
-                        }
-                      }
-
-                      // Fallback: If apiPunchesDisplay is still '-', populate from biometric punch_log
-                      if (apiPunchesDisplay === '-' && attendance?.punch_log && attendance.punch_log !== '-') {
-                        apiPunchesDisplay = attendance.punch_log;
-                      }
-
-                      // Function to render colored punch logs (pre-9 AM invalid punches are filtered out completely)
-                      const renderColoredPunches = (punchLogStr) => {
-                        if (!punchLogStr || punchLogStr === '-') {
-                          return <span className="text-gray-500 font-medium">-</span>;
-                        }
-
-                        // Split by ' | ' or '|' separator and filter out pre-9 AM punches completely
-                        const punches = punchLogStr
-                          .split(/\s*\|\s*/)
-                          .map(p => p.trim())
-                          .filter(p => Boolean(p) && !isBefore9AM(p));
-
+                      const { manual, api, punches } = resolveDailyPunches(attendance);
+                      const totalValidPunches = punches.length;
+                      const renderColoredPunches = (punches, isApi = false) => {
                         if (punches.length === 0) {
                           return <span className="text-gray-500 font-medium">-</span>;
                         }
@@ -3995,8 +3775,9 @@ const AttendanceDaily = () => {
                           <div className="flex flex-wrap items-center justify-center gap-0.5">
                             {punches.map((punch, index) => {
                               const isEven = index % 2 === 0;
-                              const colorClass = isEven ? 'text-green-600' : 'text-red-600';
-                              const titleText = isEven ? 'Check-In Punch' : 'Check-Out Punch';
+                              const replaced = isApi && index === 0 && manual.length > 0;
+                              const colorClass = replaced ? 'text-gray-400' : isEven ? 'text-green-600' : 'text-red-600';
+                              const titleText = replaced ? 'First manual punch takes priority' : isEven ? 'Check-In Punch' : 'Check-Out Punch';
 
                               return (
                                 <span
@@ -4004,7 +3785,7 @@ const AttendanceDaily = () => {
                                   className={`${colorClass} bg-gray-50 px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold`}
                                   title={titleText}
                                 >
-                                  {punch}
+                                  {convert24hTo12h(punch)}
                                   {index < punches.length - 1 && (
                                     <span className="text-gray-400 mx-0.5 font-normal inline-block">|</span>
                                   )}
@@ -4018,26 +3799,6 @@ const AttendanceDaily = () => {
                       const employeeProfile = empProfileMap.get(employee.id) || resolveEmployeeProfile(employee, employeesData, masterUsers);
                       const candidatePhoto = employeeProfile?.candidate_photo || getEmployeePhoto(employee, employeesData, masterUsers);
                       const employeeRoster = getEmployeeRoster(employee.id, selectedDate);
-
-                      // Calculate valid punch count (filtering out pre-9 AM punches)
-                      let totalValidPunches = 0;
-                      if (attendance?.manual_punches) {
-                        const punchesObj = attendance.manual_punches;
-                        if (punchesObj.manual || punchesObj.api) {
-                          const manualCount = punchesObj.manual ? Object.values(punchesObj.manual).filter(v => v && v !== '' && typeof v === 'string' && !isBefore9AM(v)).length : 0;
-                          const apiCount = punchesObj.api ? Object.values(punchesObj.api).filter(v => v && v !== '' && typeof v === 'string' && !isBefore9AM(v)).length : 0;
-                          totalValidPunches = manualCount + apiCount;
-                        } else {
-                          totalValidPunches = ["1", "2", "3", "4", "5", "6"]
-                            .map(key => punchesObj[key])
-                            .filter(v => v && v !== '' && typeof v === 'string' && !isBefore9AM(v)).length;
-                        }
-                      } else if (attendance?.punch_log && attendance.punch_log !== '-') {
-                        totalValidPunches = attendance.punch_log
-                          .split(/\s*\|\s*/)
-                          .map(p => p.trim())
-                          .filter(p => Boolean(p) && !isBefore9AM(p)).length;
-                      }
 
                       const rawPunchedShop = resolvePunchedStore(attendance, deviceMapping, biometricDevices) || '';
                       const punchedShopName = rawPunchedShop.toString().trim();
@@ -4154,20 +3915,20 @@ const AttendanceDaily = () => {
                             {attendance.out_time ? formatTimeIST(attendance.out_time) : '-'}
                           </td>
                           <td className="px-2 py-1.5 text-center max-w-[200px]">
-                            {apiPunchesDisplay === '-' && manualPunchesDisplay === '-' ? (
+                            {!api.length && !manual.length ? (
                               <span className="text-gray-400">-</span>
                             ) : (
                               <div className="flex flex-col gap-1 items-center justify-center">
-                                {apiPunchesDisplay !== '-' && (
+                                {api.length > 0 && (
                                   <div className="flex items-center gap-1">
                                     <span className="text-[8px] font-bold text-gray-500 bg-gray-100 px-1 py-0.5 rounded leading-none">API</span>
-                                    {renderColoredPunches(apiPunchesDisplay)}
+                                    {renderColoredPunches(api, true)}
                                   </div>
                                 )}
-                                {manualPunchesDisplay !== '-' && (
+                                {manual.length > 0 && (
                                   <div className="flex items-center gap-1">
                                     <span className="text-[8px] font-bold text-purple-700 bg-purple-50 px-1 py-0.5 rounded leading-none">MNL</span>
-                                    {renderColoredPunches(manualPunchesDisplay)}
+                                    {renderColoredPunches(manual)}
                                   </div>
                                 )}
                               </div>
@@ -4476,7 +4237,7 @@ const AttendanceDaily = () => {
 
                         if (activeManualList.length > 0) {
                           const shift = getEmployeeRoster(selectedEmployee.id, selectedEmployee.date);
-                          liveMetrics = calculateMetricsFromManualPunches(tempManualPunches, selectedEmployee.date, shift);
+                          liveMetrics = calculateMetricsFromManualPunches(tempManualPunches, selectedEmployee.date, shift, selectedEmployee.attendance);
                         } else if (tempInTime && tempOutTime) {
                           const shift = getEmployeeRoster(selectedEmployee.id, selectedEmployee.date);
                           const workHrs = calculateWorkHours(tempInTime, tempOutTime, selectedEmployee.date);

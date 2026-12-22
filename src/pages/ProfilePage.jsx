@@ -1,3 +1,4 @@
+import { attendanceId } from '../systems/hr/utils/attendanceEmployees'
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import supabase from '../systems/checklist/SupabaseClient';
@@ -6,7 +7,7 @@ import AddTutorialVideoModal from '../components/AddTutorialVideoModal';
 import EmployeeOverviewModal from '../systems/hr/components/EmployeeOverviewModal';
 import { showConfirm } from '../context/DialogContext';
 import {
-  User, Mail, Phone, Shield, Store, Calendar, Clock,
+  User, Mail, Phone, Shield, Store, Calendar,
   CheckCircle2, XCircle, AlertCircle, ClipboardList,
   Users, Coins, ShoppingCart, ShieldCheck, MessageSquare,
   FileText, Activity, ArrowRight, Check, Pencil, Camera, Upload, X, Loader2,
@@ -109,17 +110,16 @@ export default function ProfilePage() {
   const [activeTaskTab, setActiveTaskTab] = useState('Checklist');
   const overviewInitialMonth = useMemo(() => new Date(), []);
   const overviewEmployee = useMemo(() => ({
-    id: profile?.employeeId || profile?.employee_id || profile?.id,
-    employee_id: profile?.employeeId || profile?.employee_id || profile?.id,
+    id: profile?.employeeId,
+    employee_id: profile?.employeeId,
     name: profile?.userName || profile?.user_name || profile?.username || 'Employee',
     user_name: profile?.userName || profile?.user_name || profile?.username,
     store_name: profile?.shopName || profile?.shop_name || profile?.assigned_shop || '',
     designation: profile?.role || 'User',
     avatar: null,
-  }), [profile?.employeeId, profile?.employee_id, profile?.id, profile?.userName, profile?.user_name, profile?.username, profile?.shopName, profile?.shop_name, profile?.assigned_shop, profile?.role]);
+  }), [profile?.employeeId, profile?.userName, profile?.user_name, profile?.username, profile?.shopName, profile?.shop_name, profile?.assigned_shop, profile?.role]);
   const [permissions, setPermissions] = useState([]);
   const [tasks, setTasks] = useState([]);
-  const [attendanceLogs, setAttendanceLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -180,16 +180,6 @@ export default function ProfilePage() {
   const [imageUploadError, setImageUploadError] = useState('');
   const [imageUploadSuccess, setImageUploadSuccess] = useState(false);
   const [imageError, setImageError] = useState(false);
-
-  // States for attendance stats calculation
-  const [attendanceStats, setAttendanceStats] = useState({
-    present: 0,
-    absent: 0,
-    late: 0,
-    miss: 0,
-    total: 0,
-    percentage: 100
-  });
 
   const extractSystemsAccess = (accessList) => {
     const list = parseAccessList(accessList);
@@ -343,7 +333,7 @@ export default function ProfilePage() {
       const email = localUser?.email_id || localUser?.email || localStorage.getItem('email_id') || 'N/A';
       const number = localUser?.number || localUser?.phone || localStorage.getItem('number') || 'N/A';
       const role = localUser?.role || localStorage.getItem('role') || localStorage.getItem('currentUserRole') || 'User';
-      const employeeId = localUser?.employee_id || localUser?.id?.toString() || localStorage.getItem('user-id') || 'N/A';
+      const employeeId = attendanceId(localUser?.employee_id ?? localStorage.getItem('employee_id'));
       const profileImage = localUser?.profile_image || localStorage.getItem('profile_image') || '';
 
       const shopAccess = localUser?.shops || localUser?.shop_name || localUser?.user_access || localStorage.getItem('shop_name') || localStorage.getItem('user_access') || 'N/A';
@@ -364,7 +354,7 @@ export default function ProfilePage() {
       };
       setProfile(userProfile);
       extractSystemsAccess(accessStrings);
-      fetchDatabaseData(userName);
+      fetchDatabaseData(userName, employeeId);
     } catch (e) {
       console.error('Error loading profile from localStorage:', e);
       setError(`Storage parsing error: ${e.message}`);
@@ -372,7 +362,7 @@ export default function ProfilePage() {
     }
   }, []);
 
-  const fetchDatabaseData = async (userName) => {
+  const fetchDatabaseData = async (userName, employeeId) => {
     setLoading(true);
     try {
       const userRaw = localStorage.getItem('user');
@@ -396,18 +386,11 @@ export default function ProfilePage() {
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
       const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-      // Calculate current month range (e.g. 2026-09-01 to 2026-09-30)
-      const currentYear = now.getFullYear();
-      const currentMonth = now.getMonth();
-      const firstDayStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-01`;
-      const lastDayNum = new Date(currentYear, currentMonth + 1, 0).getDate();
-      const lastDayStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(lastDayNum).padStart(2, '0')}`;
-
       // 1. Fetch user data first
       const { data: dbUser } = await supabase.from('users').select('*').ilike('user_name', userName).maybeSingle();
 
       // 2. Resolve employee_id & name_as_per_aadhar & mobile_no from hr_management_employees
-      let empIdStr = (dbUser?.employee_id || profile?.employeeId || '').toString().trim();
+      const empIdStr = employeeId;
       let empAadharName = '';
       let hrMobile = '';
 
@@ -429,7 +412,6 @@ export default function ProfilePage() {
           .ilike('name_as_per_aadhar', `%${userName}%`)
           .maybeSingle();
         if (hrEmpName) {
-          if (!empIdStr || empIdStr === 'N/A') empIdStr = hrEmpName.employee_id?.toString().trim();
           empAadharName = hrEmpName.name_as_per_aadhar || '';
           if (!hrMobile) hrMobile = (hrEmpName.mobile_no || '').toString().trim();
         }
@@ -470,7 +452,6 @@ export default function ProfilePage() {
           email: dbUser.email_id || dbUser.email || prev?.email,
           number: finalMobile || prev?.number,
           role: dbUser.role || prev?.role,
-          employeeId: dbUser.employee_id || dbUser.emp_id || dbUser.id?.toString() || prev?.employeeId,
           primaryShop: dbUser.shop_name || prev?.primaryShop,
           userAccess: dbUser.user_access || dbUser.user_Access || prev?.userAccess,
           shopAccess: [dbUser.shop_name, dbUser.user_access, dbUser.user_Access].filter(Boolean).join(', ') || prev?.shopAccess,
@@ -483,7 +464,7 @@ export default function ProfilePage() {
         }
       }
 
-      // 3. Prepare queries for tasks and attendance
+      // 3. Prepare task queries
       let checklistQuery = supabase.from('checklist').select('*').is('submission_date', null);
       if (!isAdmin) {
         const cFilters = [`name.ilike.%${userName}%`, `given_by.ilike.%${userName}%`];
@@ -511,36 +492,8 @@ export default function ProfilePage() {
         }
       }
 
-      let attendanceQuery = supabase.from('hr_attendance').select('*');
-      if (!isAdmin) {
-        const filters = [];
-        if (empIdStr && empIdStr !== 'N/A') {
-          filters.push(`employee_id.eq.${empIdStr}`);
-          const numericId = parseInt(empIdStr, 10);
-          if (!isNaN(numericId)) filters.push(`employee_id.eq.${numericId}`);
-        }
-        if (empAadharName) {
-          filters.push(`employee_name.ilike.%${empAadharName}%`);
-        }
-        if (userName) {
-          filters.push(`employee_name.ilike.%${userName}%`);
-        }
-        if (filters.length > 0) {
-          attendanceQuery = attendanceQuery.or(filters.join(','));
-        }
-      }
-
-      attendanceQuery = attendanceQuery
-        .gte('attendance_date', firstDayStr)
-        .lte('attendance_date', lastDayStr)
-        .order('attendance_date', { ascending: false });
-
-      const holidaysQuery = supabase
-        .from('holidays')
-        .select('holiday_date, holiday_name');
-
-      const [checklistRes, delegationRes, workRes, attendanceRes, holidaysRes] = await Promise.all([
-        checklistQuery, delegationQuery, workQuery, attendanceQuery, holidaysQuery
+      const [checklistRes, delegationRes, workRes] = await Promise.all([
+        checklistQuery, delegationQuery, workQuery
       ]);
 
       const parseTaskDate = (str) => {
@@ -593,143 +546,6 @@ export default function ProfilePage() {
 
       const allCompiled = [...checklistTasks, ...delegationTasks, ...workTasks];
       setTasks(allCompiled);
-
-      let personalAttendance = attendanceRes.data || [];
-
-      // Fallback: If no logs found in month filter for non-admin, fetch all recent logs for employee
-      if (personalAttendance.length === 0 && !isAdmin) {
-        let fallbackQuery = supabase.from('hr_attendance').select('*');
-        const filters = [];
-        if (empIdStr && empIdStr !== 'N/A') {
-          filters.push(`employee_id.eq.${empIdStr}`);
-          const numericId = parseInt(empIdStr, 10);
-          if (!isNaN(numericId)) filters.push(`employee_id.eq.${numericId}`);
-        }
-        if (empAadharName) filters.push(`employee_name.ilike.%${empAadharName}%`);
-        if (userName) filters.push(`employee_name.ilike.%${userName}%`);
-        if (filters.length > 0) fallbackQuery = fallbackQuery.or(filters.join(','));
-        const { data: fallbackData } = await fallbackQuery.order('attendance_date', { ascending: false }).limit(100);
-        if (fallbackData && fallbackData.length > 0) {
-          personalAttendance = fallbackData;
-        }
-      }
-
-      // Helper to normalize any date representation to YYYY-MM-DD
-      const normalizeDateStr = (rawDate) => {
-        if (!rawDate) return '';
-        const s = String(rawDate).trim();
-        if (s.includes('T')) return s.split('T')[0].trim();
-        if (s.includes(' ')) return s.split(' ')[0].trim();
-        if (s.includes('/')) {
-          const parts = s.split('/');
-          if (parts.length === 3) {
-            if (parts[0].length === 4) return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
-            return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-          }
-        }
-        return s;
-      };
-
-      const holidayMap = new Map();
-      (holidaysRes?.data || []).forEach(h => {
-        if (h.holiday_date) {
-          const dKey = normalizeDateStr(h.holiday_date);
-          if (dKey) {
-            holidayMap.set(dKey, h.holiday_name || 'Holiday');
-          }
-        }
-      });
-
-      // Normalize personal attendance records against holidays if recorded as absent
-      personalAttendance = personalAttendance.map(log => {
-        const dKey = normalizeDateStr(log.attendance_date);
-        const st = (log.status || '').toLowerCase();
-        if (holidayMap.has(dKey) && (st === 'absent' || !st)) {
-          return {
-            ...log,
-            status: 'Holiday',
-            is_holiday: true,
-            punched_store_name: (log.punched_store_name && log.punched_store_name !== '-') ? log.punched_store_name : holidayMap.get(dKey)
-          };
-        }
-        return log;
-      });
-
-      // Generate missing entries (Holiday or Absent) for dates in current month up to today
-      const loggedDatesSet = new Set(personalAttendance.map(log => normalizeDateStr(log.attendance_date)).filter(Boolean));
-      const missingAbsentLogs = [];
-      let d = new Date(currentYear, currentMonth, 1);
-      const todayDateObj = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-      while (d <= todayDateObj) {
-        const dStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        if (!loggedDatesSet.has(dStr)) {
-          const holidayName = holidayMap.get(dStr);
-          if (holidayName) {
-            missingAbsentLogs.push({
-              id: `generated-holiday-${dStr}`,
-              attendance_date: dStr,
-              in_time: '--',
-              out_time: '--',
-              punched_store_name: holidayName,
-              status: 'Holiday',
-              is_holiday: true,
-              is_generated: true
-            });
-          } else {
-            missingAbsentLogs.push({
-              id: `generated-absent-${dStr}`,
-              attendance_date: dStr,
-              in_time: '--',
-              out_time: '--',
-              punched_store_name: '-',
-              status: 'Absent',
-              is_generated: true
-            });
-          }
-        }
-        d.setDate(d.getDate() + 1);
-      }
-
-      const fullMonthAttendance = [...personalAttendance, ...missingAbsentLogs];
-      fullMonthAttendance.sort((a, b) => (b.attendance_date || '').localeCompare(a.attendance_date || ''));
-
-      setAttendanceLogs(fullMonthAttendance);
-
-      const totalLogs = fullMonthAttendance.length;
-      const presentCount = fullMonthAttendance.filter(log => {
-        const st = (log.status || '').toLowerCase();
-        return ['present', 'late', 'on time', 'half day', 'duty'].includes(st) || log.is_late;
-      }).length;
-
-      const holidayCount = fullMonthAttendance.filter(log => {
-        const st = (log.status || '').toLowerCase();
-        return st.includes('holiday');
-      }).length;
-
-      const absentCount = fullMonthAttendance.filter(log => {
-        const st = (log.status || '').toLowerCase();
-        return (st === 'absent' || st.includes('absent')) && !st.includes('holiday');
-      }).length;
-
-      const lateCount = fullMonthAttendance.filter(log => {
-        const st = (log.status || '').toLowerCase();
-        return st === 'late' || st.includes('late') || log.is_late || (log.late_minute && log.late_minute > 0);
-      }).length;
-
-      const missCount = fullMonthAttendance.filter(log => (log.status || '').toLowerCase() === 'miss').length;
-      const workingDays = Math.max(0, totalLogs - holidayCount);
-      const attendancePercentage = workingDays > 0 ? Math.round((presentCount / workingDays) * 100) : 100;
-
-      setAttendanceStats({
-        present: presentCount,
-        absent: absentCount,
-        late: lateCount,
-        miss: missCount,
-        holidays: holidayCount,
-        total: totalLogs,
-        percentage: Math.max(0, Math.min(100, attendancePercentage))
-      });
 
     } catch (err) {
       console.error('Error fetching database data:', err);
@@ -1281,107 +1097,15 @@ export default function ProfilePage() {
           </div>
 
           {/* 5. Employee Overview (Inline) */}
-          {(profile?.employeeId || profile?.employee_id || profile?.id) && (
+          {profile?.employeeId ? (
             <EmployeeOverviewModal
               isOpen={true}
               inline={true}
               employee={overviewEmployee}
               initialMonth={overviewInitialMonth}
             />
-          )}
-
-          {/* 5. Attendance Health (replaced by EmployeeOverviewModal) */}
-          {false && (
-          <div className="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 flex flex-col gap-4">
-            <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2.5 bg-slate-900 text-amber-400 rounded-xl shadow-2xs">
-                  <Clock className="w-4.5 h-4.5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-950">My Attendance Health</h3>
-                  <span className="text-xs text-slate-600 font-semibold">Individual Logs Performance Overview</span>
-                </div>
-              </div>
-              <span className="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-md shadow-2xs">
-                {attendanceStats.percentage}% Attendance Rate
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-center">
-                <span className="text-lg font-black text-emerald-900">{attendanceStats.present}</span>
-                <span className="text-[10px] font-extrabold uppercase text-emerald-700 block">Present Days</span>
-              </div>
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-center">
-                <span className="text-lg font-black text-rose-900">{attendanceStats.absent}</span>
-                <span className="text-[10px] font-extrabold uppercase text-rose-700 block">Absent Days</span>
-              </div>
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-center">
-                <span className="text-lg font-black text-amber-900">{attendanceStats.late}</span>
-                <span className="text-[10px] font-extrabold uppercase text-amber-700 block">Late Scans</span>
-              </div>
-              <div className="p-3 bg-slate-100 border border-slate-200 rounded-xl text-center">
-                <span className="text-lg font-black text-slate-900">{attendanceStats.total}</span>
-                <span className="text-[10px] font-extrabold uppercase text-slate-700 block">Total Logs</span>
-              </div>
-            </div>
-
-            {/* Whole Month Attendance Detailed Logs Table */}
-            {attendanceLogs && attendanceLogs.length > 0 && (
-              <div className="mt-2 pt-3 border-t border-slate-100">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-black text-slate-800 uppercase tracking-wider">
-                    Monthly Detailed Attendance Logs ({attendanceLogs.length} Days Recorded)
-                  </span>
-                </div>
-                <div className="max-h-[300px] overflow-y-auto custom-scrollbar border border-slate-200 rounded-xl overflow-hidden">
-                  <table className="w-full text-xs text-left border-collapse">
-                    <thead className="bg-slate-100 text-slate-700 font-extrabold sticky top-0 border-b border-slate-200">
-                      <tr>
-                        <th className="p-2.5">Date</th>
-                        <th className="p-2.5">In Time</th>
-                        <th className="p-2.5">Out Time</th>
-                        <th className="p-2.5">Punched Location</th>
-                        <th className="p-2.5 text-right">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white">
-                      {attendanceLogs.map((log, idx) => {
-                        const st = (log.status || 'Present').toLowerCase();
-                        const isPresent = st.includes('present') || st.includes('on time') || st.includes('duty');
-                        const isLate = st.includes('late');
-                        const isHoliday = st.includes('holiday');
-                        const isAbsent = st.includes('absent') && !isHoliday;
-
-                        let badgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
-                        if (isHoliday) badgeClass = 'bg-purple-100 text-purple-800 border-purple-200';
-                        else if (isLate) badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
-                        else if (isPresent) badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                        else if (isAbsent) badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
-
-                        const loc = log.store_name || log.punched_store_name || log.device_location || log.joining_place || '-';
-
-                        return (
-                          <tr key={log.id || idx} className="hover:bg-slate-50/80 transition-colors">
-                            <td className="p-2.5 font-bold text-slate-900">{log.attendance_date || '--'}</td>
-                            <td className="p-2.5 font-mono text-slate-700">{log.in_time || '--'}</td>
-                            <td className="p-2.5 font-mono text-slate-700">{log.out_time || '--'}</td>
-                            <td className="p-2.5 text-slate-600 font-medium">{loc}</td>
-                            <td className="p-2.5 text-right">
-                              <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-black uppercase border ${badgeClass}`}>
-                                {log.status || 'Present'}
-                              </span>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </div>
+          ) : (
+            <p role="status">Attendance unavailable: no employee ID is linked to this profile.</p>
           )}
 
         </div>

@@ -345,7 +345,7 @@ export default function HelpCenterModal({
 
   return createPortal(
     <AnimatePresence>
-      <div className="fixed inset-0 z-[99999] bg-[#1C120C]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 select-none">
+      <div className="fixed inset-0 z-[99999] bg-[#1E293B]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 select-none">
         <motion.div
           initial={{ opacity: 0, scale: 0.96, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -354,7 +354,7 @@ export default function HelpCenterModal({
           className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[85vh]"
         >
           {/* Header Bar */}
-          <div className="bg-[#1C120C] text-white px-5 py-3.5 flex items-center justify-between shrink-0 shadow-md">
+          <div className="bg-[#1E293B] text-white px-5 py-3.5 flex items-center justify-between shrink-0 shadow-md">
             <div className="flex items-center gap-3">
               {showBackButton && (
                 <button
@@ -366,14 +366,14 @@ export default function HelpCenterModal({
                 </button>
               )}
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-[#C9A84C] text-[#1C120C] flex items-center justify-center font-bold shadow-xs">
+                <div className="w-8 h-8 rounded-full bg-[#4353FF] text-white flex items-center justify-center font-bold shadow-xs">
                   <HelpCircle size={18} />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold tracking-wide font-sans text-white">
                     Help Center & Support
                   </h3>
-                  <span className="text-[10px] text-[#C9A84C] font-mono block leading-none">
+                  <span className="text-[10px] text-[#4353FF] font-mono block leading-none">
                     Drinqkart Support Assistant
                   </span>
                 </div>
@@ -391,7 +391,7 @@ export default function HelpCenterModal({
 
           {/* Top Tab Switcher: "My Assigned Tasks" vs "Raise Support Ticket" (hidden in editMode) */}
           {!editMode && (
-            <div className="bg-[#100A05] px-4 py-2.5 flex items-center justify-between border-b border-[#C9A84C]/25 shrink-0">
+            <div className="bg-[#100A05] px-4 py-2.5 flex items-center justify-between border-b border-[#4353FF]/25 shrink-0">
               <div className="flex items-center gap-2">
                 {/* Tab: Assigned Tasks */}
                 <button
@@ -402,7 +402,7 @@ export default function HelpCenterModal({
                   }}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     activeMainTab === 'tasks'
-                      ? 'bg-[#C9A84C] text-[#1C120C] shadow-lg ring-2 ring-[#C9A84C]/40'
+                      ? 'bg-[#4353FF] text-white shadow-lg ring-2 ring-[#4353FF]/40'
                       : 'text-slate-400 hover:text-white hover:bg-white/10 border border-white/10'
                   }`}
                 >
@@ -412,7 +412,7 @@ export default function HelpCenterModal({
                     <span
                       className={`px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none ${
                         activeMainTab === 'tasks'
-                          ? 'bg-[#1C120C] text-[#C9A84C]'
+                          ? 'bg-slate-800 text-white'
                           : 'bg-amber-500 text-white animate-pulse shadow-sm'
                       }`}
                     >
@@ -429,7 +429,7 @@ export default function HelpCenterModal({
                   }}
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     activeMainTab === 'create'
-                      ? 'bg-[#C9A84C] text-[#1C120C] shadow-lg ring-2 ring-[#C9A84C]/40'
+                      ? 'bg-[#4353FF] text-white shadow-lg ring-2 ring-[#4353FF]/40'
                       : 'text-slate-400 hover:text-white hover:bg-white/10 border border-white/10'
                   }`}
                 >
@@ -455,7 +455,7 @@ export default function HelpCenterModal({
               <div className="space-y-4">
                 {assignedLoading ? (
                   <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
-                    <Loader2 size={24} className="animate-spin text-[#C9A84C]" />
+                    <Loader2 size={24} className="animate-spin text-[#4353FF]" />
                     <span className="text-xs font-semibold uppercase tracking-wider">
                       Checking assigned tasks...
                     </span>
@@ -472,7 +472,7 @@ export default function HelpCenterModal({
                       <ArrowLeft size={14} />
                         <span>Back to Task List</span>
                       </button>
-                      <span className="font-mono text-xs font-extrabold text-[#C9A84C] bg-[#1C120C] px-2.5 py-1 rounded-full">
+                      <span className="font-mono text-xs font-extrabold text-[#4353FF] bg-[#1E293B] px-2.5 py-1 rounded-full">
                         #{selectedTask.ticket_id}
                       </span>
                     </div>
@@ -480,7 +480,7 @@ export default function HelpCenterModal({
                     {/* Task Overview Card */}
                     <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                        <span className="inline-block px-2.5 py-1 rounded-md bg-slate-100 text-[#1C120C] text-[11px] font-bold">
+                        <span className="inline-block px-2.5 py-1 rounded-md bg-slate-100 text-[#1E293B] text-[11px] font-bold">
                           {selectedTask.category}
                         </span>
                         <span className="text-[11px] text-slate-500 font-medium">
@@ -517,7 +517,7 @@ export default function HelpCenterModal({
                     {/* Action & Resolution Form Card */}
                     <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-4">
                       <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-                        <CheckCircle2 size={16} className="text-[#C9A84C]" />
+                        <CheckCircle2 size={16} className="text-[#4353FF]" />
                         <h5 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                           Submit Action & Update Status
                         </h5>
@@ -590,7 +590,7 @@ export default function HelpCenterModal({
                               ? 'Explain how the issue was fixed, actions taken, or resolution details...'
                               : 'Enter updates, current status notes, or pending requirements...'
                           }
-                          className="w-full p-2.5 border border-slate-300 rounded-lg text-xs text-slate-800 bg-white focus:ring-2 focus:ring-[#C9A84C] focus:outline-none resize-none font-sans"
+                          className="w-full p-2.5 border border-slate-300 rounded-lg text-xs text-slate-800 bg-white focus:ring-2 focus:ring-[#4353FF] focus:outline-none resize-none font-sans"
                         />
                       </div>
 
@@ -627,7 +627,7 @@ export default function HelpCenterModal({
                           className={`px-5 py-2 rounded-lg font-bold text-xs text-white shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 ${
                             taskActionStatus === 'Resolved'
                               ? 'bg-emerald-600 hover:bg-emerald-700'
-                              : 'bg-[#1C120C] hover:bg-black text-[#C9A84C]'
+                              : 'bg-[#1E293B] hover:bg-black text-[#4353FF]'
                           }`}
                         >
                           {submittingTaskAction ? (
@@ -667,7 +667,7 @@ export default function HelpCenterModal({
                     <div className="pt-2">
                       <button
                         onClick={() => setActiveMainTab('create')}
-                        className="px-4 py-2 bg-[#1C120C] hover:bg-black text-[#C9A84C] font-bold text-xs rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 bg-[#1E293B] hover:bg-black text-[#4353FF] font-bold text-xs rounded-lg shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
                       >
                         <PlusCircle size={14} />
                         <span>Raise a Support Ticket Instead</span>
@@ -677,9 +677,9 @@ export default function HelpCenterModal({
                 ) : (
                   /* Task List View */
                   <div className="space-y-3">
-                    <div className="bg-[#C9A84C]/15 text-[#1C120C] px-3.5 py-2.5 rounded-xl border border-[#C9A84C]/30 text-xs font-bold font-sans flex items-center justify-between">
+                    <div className="bg-[#4353FF]/15 text-[#1E293B] px-3.5 py-2.5 rounded-xl border border-[#4353FF]/30 text-xs font-bold font-sans flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <ClipboardList size={16} className="text-[#8C6D23]" />
+                        <ClipboardList size={16} className="text-[#3544D9]" />
                         <span>Open Tasks Assigned to You ({assignedTasks.length})</span>
                       </div>
                       <span className="text-[11px] font-normal text-slate-600">
@@ -691,11 +691,11 @@ export default function HelpCenterModal({
                       {assignedTasks.map((task) => (
                         <div
                           key={task.ticket_id}
-                          className="bg-white p-4 rounded-xl border border-slate-200 hover:border-[#C9A84C]/60 hover:shadow-md transition-all space-y-3 group"
+                          className="bg-white p-4 rounded-xl border border-slate-200 hover:border-[#4353FF]/60 hover:shadow-md transition-all space-y-3 group"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-bold text-xs bg-[#1C120C] text-[#C9A84C] px-2.5 py-0.5 rounded-full shadow-2xs">
+                              <span className="font-mono font-bold text-xs bg-slate-800 text-white px-2.5 py-0.5 rounded-full shadow-2xs">
                                 #{task.ticket_id}
                               </span>
                               <span className="text-[11px] text-slate-500 font-medium">
@@ -717,7 +717,7 @@ export default function HelpCenterModal({
                           </div>
 
                           <div>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C6D23] block">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#3544D9] block">
                               {task.category}
                             </span>
                             <h4 className="text-xs font-bold text-slate-900 mt-0.5 leading-snug">
@@ -757,7 +757,7 @@ export default function HelpCenterModal({
                                 setTaskActionError(null);
                                 setTaskActionSuccess(null);
                               }}
-                              className="px-3.5 py-1.5 rounded-lg bg-[#1C120C] text-[#C9A84C] hover:bg-black font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs group-hover:scale-[1.02]"
+                              className="px-3.5 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-black font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs group-hover:scale-[1.02]"
                             >
                               <CheckCircle2 size={14} />
                               <span>Take Action & Resolve</span>
@@ -785,7 +785,7 @@ export default function HelpCenterModal({
 
                 {/* Support Assistant Greeting */}
                 <div className="flex gap-2.5 items-start">
-                  <div className="w-7 h-7 rounded-full bg-[#1C120C] text-[#C9A84C] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 shadow-2xs border border-[#C9A84C]/30">
+                  <div className="w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 shadow-2xs border border-[#4353FF]/30">
                     DS
                   </div>
                   <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-xs p-3 shadow-2xs max-w-[85%] space-y-1">
@@ -807,7 +807,7 @@ export default function HelpCenterModal({
                     <div className="flex flex-wrap gap-2">
                       {/* Category Chip */}
                       {selectedCategoryRow && (
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#1C120C] text-[#C9A84C] rounded-full text-xs font-semibold shadow-xs">
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-800 text-white rounded-full text-xs font-semibold shadow-xs">
                           <span>{selectedCategoryRow.category}</span>
                           {step < 4 && (
                             <button
@@ -845,13 +845,13 @@ export default function HelpCenterModal({
                 {/* STAGE 1: Select Category */}
                 {step === 1 && (
                   <div className="space-y-3 pt-1">
-                    <div className="bg-[#C9A84C]/15 text-[#1C120C] px-3.5 py-2 rounded-xl border border-[#C9A84C]/30 text-xs font-bold font-sans">
+                    <div className="bg-[#4353FF]/15 text-[#1E293B] px-3.5 py-2 rounded-xl border border-[#4353FF]/30 text-xs font-bold font-sans">
                       Please select your help ticket category:
                     </div>
 
                     {loadingSources ? (
                       <div className="py-8 flex flex-col items-center justify-center gap-2 text-slate-400">
-                        <Loader2 size={24} className="animate-spin text-[#C9A84C]" />
+                        <Loader2 size={24} className="animate-spin text-[#4353FF]" />
                         <span className="text-xs font-semibold uppercase tracking-wider">
                           Loading categories...
                         </span>
@@ -862,7 +862,7 @@ export default function HelpCenterModal({
                           <button
                             key={row.id}
                             onClick={() => handleSelectCategory(row)}
-                            className="px-3.5 py-2 rounded-full bg-white border border-slate-300 hover:border-[#C9A84C] hover:bg-[#C9A84C]/10 text-slate-800 text-xs font-semibold transition-all shadow-2xs cursor-pointer text-left hover:scale-[1.02] active:scale-[0.98]"
+                            className="px-3.5 py-2 rounded-full bg-white border border-slate-300 hover:border-[#4353FF] hover:bg-[#4353FF]/10 text-slate-800 text-xs font-semibold transition-all shadow-2xs cursor-pointer text-left hover:scale-[1.02] active:scale-[0.98]"
                           >
                             {row.category}
                           </button>
@@ -877,7 +877,7 @@ export default function HelpCenterModal({
                   <div className="space-y-3 pt-1">
                     {isOtherEmployeeIssue ? (
                       <>
-                        <div className="bg-[#C9A84C]/15 text-[#1C120C] px-3.5 py-2 rounded-xl border border-[#C9A84C]/30 text-xs font-bold font-sans">
+                        <div className="bg-[#4353FF]/15 text-[#1E293B] px-3.5 py-2 rounded-xl border border-[#4353FF]/30 text-xs font-bold font-sans">
                           Please enter your issue & description:
                         </div>
 
@@ -891,7 +891,7 @@ export default function HelpCenterModal({
                               value={customIssueText}
                               onChange={(e) => setCustomIssueText(e.target.value)}
                               placeholder="Brief title of the issue..."
-                              className="w-full p-2.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C] bg-white text-slate-800 placeholder-slate-400 font-sans"
+                              className="w-full p-2.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#4353FF] bg-white text-slate-800 placeholder-slate-400 font-sans"
                             />
                           </div>
 
@@ -904,7 +904,7 @@ export default function HelpCenterModal({
                               value={description}
                               onChange={(e) => setDescription(e.target.value)}
                               placeholder="Provide any additional details or description..."
-                              className="w-full p-2.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C] bg-white text-slate-800 placeholder-slate-400 font-sans resize-none"
+                              className="w-full p-2.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#4353FF] bg-white text-slate-800 placeholder-slate-400 font-sans resize-none"
                             />
                           </div>
 
@@ -912,7 +912,7 @@ export default function HelpCenterModal({
                             <button
                               disabled={!customIssueText.trim()}
                               onClick={() => setStep(3)}
-                              className="px-4 py-2 bg-[#1C120C] hover:bg-black text-[#C9A84C] text-xs font-bold rounded-lg shadow-sm disabled:opacity-40 transition-all cursor-pointer flex items-center gap-1.5"
+                              className="px-4 py-2 bg-[#1E293B] hover:bg-black text-[#4353FF] text-xs font-bold rounded-lg shadow-sm disabled:opacity-40 transition-all cursor-pointer flex items-center gap-1.5"
                             >
                               <span>Continue</span>
                               <Send size={12} />
@@ -922,7 +922,7 @@ export default function HelpCenterModal({
                       </>
                     ) : (
                       <>
-                        <div className="bg-[#C9A84C]/15 text-[#1C120C] px-3.5 py-2 rounded-xl border border-[#C9A84C]/30 text-xs font-bold font-sans">
+                        <div className="bg-[#4353FF]/15 text-[#1E293B] px-3.5 py-2 rounded-xl border border-[#4353FF]/30 text-xs font-bold font-sans">
                           Please select your issue:
                         </div>
 
@@ -932,7 +932,7 @@ export default function HelpCenterModal({
                               <button
                                 key={idx}
                                 onClick={() => handleSelectIssue(issue)}
-                                className="px-3.5 py-2 rounded-full bg-white border border-slate-300 hover:border-[#C9A84C] hover:bg-[#C9A84C]/10 text-slate-800 text-xs font-semibold transition-all shadow-2xs cursor-pointer text-left hover:scale-[1.02] active:scale-[0.98]"
+                                className="px-3.5 py-2 rounded-full bg-white border border-slate-300 hover:border-[#4353FF] hover:bg-[#4353FF]/10 text-slate-800 text-xs font-semibold transition-all shadow-2xs cursor-pointer text-left hover:scale-[1.02] active:scale-[0.98]"
                               >
                                 {issue}
                               </button>
@@ -951,21 +951,21 @@ export default function HelpCenterModal({
                 {/* STAGE 3: Review & Confirm Ticket */}
                 {step === 3 && (
                   <div className="space-y-4 pt-1">
-                    <div className="bg-[#C9A84C]/15 text-[#1C120C] px-3.5 py-2 rounded-xl border border-[#C9A84C]/30 text-xs font-bold font-sans">
+                    <div className="bg-[#4353FF]/15 text-[#1E293B] px-3.5 py-2 rounded-xl border border-[#4353FF]/30 text-xs font-bold font-sans">
                       Please review your ticket details:
                     </div>
 
                     <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
                       <div className="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
                         <span className="text-slate-500 font-medium">Category:</span>
-                        <span className="font-bold text-[#1C120C]">
+                        <span className="font-bold text-[#1E293B]">
                           {selectedCategoryRow?.category}
                         </span>
                       </div>
 
                       <div className="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
                         <span className="text-slate-500 font-medium">Subject / Issue:</span>
-                        <span className="font-bold text-[#1C120C]">
+                        <span className="font-bold text-[#1E293B]">
                           {isOtherEmployeeIssue ? customIssueText : selectedIssue}
                         </span>
                       </div>
@@ -978,7 +978,7 @@ export default function HelpCenterModal({
                           value={description}
                           onChange={(e) => setDescription(e.target.value)}
                           placeholder="No description provided. Click to add..."
-                          className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#C9A84C] bg-slate-50 text-slate-800 resize-none font-sans"
+                          className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[#4353FF] bg-slate-50 text-slate-800 resize-none font-sans"
                         />
                       </div>
 
@@ -1007,7 +1007,7 @@ export default function HelpCenterModal({
                       <button
                         onClick={handleSubmitTicket}
                         disabled={submitting}
-                        className="w-full sm:w-auto px-8 py-3 bg-[#1C120C] hover:bg-black text-[#C9A84C] font-bold text-xs uppercase tracking-widest rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                        className="w-full sm:w-auto px-8 py-3 bg-[#1E293B] hover:bg-black text-[#4353FF] font-bold text-xs uppercase tracking-wider rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                       >
                         {submitting ? (
                           <>
@@ -1033,7 +1033,7 @@ export default function HelpCenterModal({
                     </div>
 
                     <div className="space-y-1">
-                      <h4 className="text-base font-serif font-bold text-slate-900">
+                      <h4 className="text-base font-sans font-bold text-slate-900">
                         Ticket Submitted Successfully!
                       </h4>
                       <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
@@ -1042,9 +1042,9 @@ export default function HelpCenterModal({
                     </div>
 
                     {submittedTicket?.ticket_id && (
-                      <div className="px-4 py-2 bg-slate-100 rounded-lg border border-slate-200 text-xs font-mono font-bold text-[#1C120C]">
+                      <div className="px-4 py-2 bg-slate-100 rounded-lg border border-slate-200 text-xs font-mono font-bold text-[#1E293B]">
                         Ticket ID:{' '}
-                        <span className="text-[#C9A84C] font-extrabold">
+                        <span className="text-[#4353FF] font-extrabold">
                           {submittedTicket.ticket_id}
                         </span>
                       </div>
@@ -1052,7 +1052,7 @@ export default function HelpCenterModal({
 
                     <button
                       onClick={onClose}
-                      className="px-6 py-2.5 bg-[#1C120C] hover:bg-black text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-colors cursor-pointer"
+                      className="px-6 py-2.5 bg-[#1E293B] hover:bg-black text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-colors cursor-pointer"
                     >
                       Close
                     </button>

@@ -357,42 +357,24 @@ const TraderVerification = () => {
 
   return (
     <div className="page-container">
-      <h1>Trader Verification</h1>
-      <p className="page-description">
-        View and verify purchase orders for trader approvals.
-      </p>
+      <div className="dk-panel mb-5">
+        <h1>Trader Verification</h1>
+        <p className="page-description">
+          View and verify purchase orders for trader approvals.
+        </p>
+      </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: '16px', marginBottom: '24px', borderBottom: '1px solid #e2e8f0' }}>
+      <div className="dk-tabs">
         <button
           onClick={() => setActiveTab('pending')}
-          style={{
-            padding: '12px 24px',
-            background: 'none',
-            border: 'none',
-            borderBottom: activeTab === 'pending' ? '2px solid #4f46e5' : '2px solid transparent',
-            color: activeTab === 'pending' ? '#4f46e5' : '#64748b',
-            fontWeight: '600',
-            fontSize: '15px',
-            cursor: 'pointer',
-            transition: 'all 0.2s'
-          }}
+          aria-pressed={activeTab === 'pending'}
         >
           Pending ({pendingData.length})
         </button>
         <button
           onClick={() => setActiveTab('history')}
-          style={{
-            padding: '12px 24px',
-            background: 'none',
-            border: 'none',
-            borderBottom: activeTab === 'history' ? '2px solid #4f46e5' : '2px solid transparent',
-            color: activeTab === 'history' ? '#4f46e5' : '#64748b',
-            fontWeight: '600',
-            fontSize: '15px',
-            cursor: 'pointer',
-            transition: 'all 0.2s'
-          }}
+          aria-pressed={activeTab === 'history'}
         >
           History ({historyData.length})
         </button>

@@ -414,7 +414,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
   const totalPages = Math.ceil(totalCount / pageSize) || 1;
 
   return (
-    <div className="p-4 sm:p-6 bg-slate-50 min-h-screen space-y-5 font-sans">
+    <div className="min-w-0 space-y-5 font-sans">
       {/* Toast Notification */}
       {toastMsg && (
         <div
@@ -428,11 +428,11 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
       )}
 
       {/* Page Header */}
-      <div className="rounded-2xl border border-[#C9A84C]/25 shadow-md overflow-hidden">
+      <div className="rounded-2xl border border-[#4353FF]/25 shadow-md overflow-hidden">
         {/* Gradient Banner */}
-        <div className="bg-gradient-to-r from-[#1C120C] via-[#2C1D11] to-[#1C120C] px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-gradient-to-r from-[#1E293B] via-[#1E293B] to-[#1E293B] px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#C9A84C]/20 border border-[#C9A84C]/40 text-[#C9A84C] flex items-center justify-center shadow-inner">
+            <div className="w-10 h-10 rounded-xl bg-[#4353FF]/20 border border-[#4353FF]/40 text-[#4353FF] flex items-center justify-center shadow-xs">
               <TicketCheck size={22} />
             </div>
             <div>
@@ -446,7 +446,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[#C9A84C]/70 mt-0.5 font-mono">
+              <p className="text-[11px] text-[#4353FF]/70 mt-0.5 font-mono">
                 Database-level querying · employee support ticketing system
               </p>
             </div>
@@ -474,19 +474,19 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
         </div>
 
         {/* Tab Navigation */}
-        <div className="bg-[#150E08] px-4 py-2 flex items-center gap-2 border-t border-[#C9A84C]/15">
+        <div className="bg-[#150E08] px-4 py-2 flex items-center gap-2 border-t border-[#4353FF]/15">
           <Link
             to="/systems/business-overview/help-center/all"
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
               activeTab === 'all'
-                ? 'bg-[#C9A84C] text-[#1C120C] shadow-md scale-[1.02]'
+                ? 'bg-[#4353FF] text-white shadow-md scale-[1.02]'
                 : 'text-slate-400 hover:text-white hover:bg-white/10 border border-transparent'
             }`}
           >
             <Layers size={13} />
             <span>All Tickets</span>
             {totalCount > 0 && activeTab === 'all' && (
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-[#1C120C] text-[#C9A84C] leading-none">
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-[#1E293B] text-[#4353FF] leading-none">
                 {totalCount}
               </span>
             )}
@@ -531,20 +531,20 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
       {/* Database Query Filter Bar */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-slate-800 to-slate-700 text-white">
-          <SlidersHorizontal size={14} className="text-[#C9A84C]" />
+          <SlidersHorizontal size={14} className="text-[#4353FF]" />
           <span className="text-xs font-bold uppercase tracking-wider">Server Database Query Filters</span>
         </div>
 
         <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
           {/* Search */}
           <div className="relative col-span-1 sm:col-span-2">
-            <Search className="absolute left-3 top-2.5 text-[#C9A84C]" size={14} />
+            <Search className="absolute left-3 top-2.5 text-[#4353FF]" size={14} />
             <input
               type="text"
               placeholder="Search Ticket ID, Employee, Assigned To, Subject, Shop..."
               value={search}
               onChange={(e) => handleFilterChange(setSearch, e.target.value)}
-              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C] bg-white text-slate-800 placeholder-slate-400"
+              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#4353FF] bg-white text-slate-800 placeholder-slate-400"
             />
           </div>
 
@@ -553,7 +553,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
             <select
               value={shopFilter}
               onChange={(e) => handleFilterChange(setShopFilter, e.target.value)}
-              className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C] bg-white text-slate-800 cursor-pointer"
+              className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#4353FF] bg-white text-slate-800 cursor-pointer"
             >
               <option value="">{userAssignedShops && userAssignedShops.length > 0 ? 'All Assigned Shops' : 'All Shops'}</option>
               {shops.map(s => (
@@ -567,7 +567,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
             <select
               value={categoryFilter}
               onChange={(e) => handleFilterChange(setCategoryFilter, e.target.value)}
-              className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C] bg-white text-slate-800 truncate cursor-pointer"
+              className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#4353FF] bg-white text-slate-800 truncate cursor-pointer"
             >
               <option value="">All Categories</option>
               {categories.map(c => (
@@ -581,7 +581,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
             <select
               value={assignedToFilter}
               onChange={(e) => handleFilterChange(setAssignedToFilter, e.target.value)}
-              className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C] bg-white text-slate-800 truncate font-medium cursor-pointer"
+              className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#4353FF] bg-white text-slate-800 truncate font-medium cursor-pointer"
             >
               <option value="">All Assignees</option>
               {assignedUsers.map((uName) => (
@@ -596,7 +596,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
               value={activeTab === 'completed' ? 'Resolved' : activeTab === 'follow-up' ? statusFilter || '' : statusFilter}
               disabled={activeTab !== 'all'}
               onChange={(e) => handleFilterChange(setStatusFilter, e.target.value)}
-              className={`w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#C9A84C] font-medium ${
+              className={`w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#4353FF] font-medium ${
                 activeTab !== 'all' ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white text-slate-800 cursor-pointer'
               }`}
             >
@@ -615,7 +615,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
               type="date"
               value={fromDate}
               onChange={(e) => handleFilterChange(setFromDate, e.target.value)}
-              className="w-1/2 px-2 py-2 border border-slate-300 rounded-lg text-[11px] focus:outline-none focus:ring-2 focus:ring-[#C9A84C] bg-white"
+              className="w-1/2 px-2 py-2 border border-slate-300 rounded-lg text-[11px] focus:outline-none focus:ring-2 focus:ring-[#4353FF] bg-white"
               title="From Date"
             />
             <span className="text-slate-400 text-xs font-bold">→</span>
@@ -623,7 +623,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
               type="date"
               value={toDate}
               onChange={(e) => handleFilterChange(setToDate, e.target.value)}
-              className="w-1/2 px-2 py-2 border border-slate-300 rounded-lg text-[11px] focus:outline-none focus:ring-2 focus:ring-[#C9A84C] bg-white"
+              className="w-1/2 px-2 py-2 border border-slate-300 rounded-lg text-[11px] focus:outline-none focus:ring-2 focus:ring-[#4353FF] bg-white"
               title="To Date"
             />
           </div>
@@ -640,7 +640,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
                 ? 'bg-amber-50 text-amber-800 border-amber-300'
                 : activeTab === 'completed'
                   ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                  : 'bg-[#C9A84C]/10 text-[#8C6D23] border-[#C9A84C]/30'
+                  : 'bg-[#4353FF]/10 text-[#3544D9] border-[#4353FF]/30'
             }`}>
               <TicketCheck size={13} />
               <span>{totalCount} Ticket{totalCount !== 1 ? 's' : ''} Found</span>
@@ -655,14 +655,14 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
               <button
                 disabled={page <= 1 || loading}
                 onClick={() => setPage(p => Math.max(1, p - 1))}
-                className="p-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 hover:border-[#C9A84C] disabled:opacity-40 cursor-pointer transition-colors"
+                className="p-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 hover:border-[#4353FF] disabled:opacity-40 cursor-pointer transition-colors"
               >
                 <ChevronLeft size={14} />
               </button>
               <button
                 disabled={page >= totalPages || loading}
                 onClick={() => setPage(p => p + 1)}
-                className="p-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 hover:border-[#C9A84C] disabled:opacity-40 cursor-pointer transition-colors"
+                className="p-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 hover:border-[#4353FF] disabled:opacity-40 cursor-pointer transition-colors"
               >
                 <ChevronRight size={14} />
               </button>
@@ -677,20 +677,20 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
               <tr>
                 {/* Actions Column (1st Column) - Allowed on 'all' and 'follow-up' tabs */}
                 {isModifyAllowed && (activeTab === 'all' || activeTab === 'follow-up') && (
-                  <th className="px-3 py-3 font-bold uppercase tracking-widest text-center w-[85px] text-[#C9A84C] text-[10px]">Actions</th>
+                  <th className="px-3 py-3 font-bold uppercase tracking-wider text-center w-[85px] text-[#4353FF] text-[10px]">Actions</th>
                 )}
 
-                <th className="px-3 py-3 font-bold uppercase tracking-widest text-center w-[95px] text-[#C9A84C] text-[10px]">Ticket ID</th>
-                <th className="px-3 py-3 font-bold uppercase tracking-widest text-center w-[95px] text-slate-300 text-[10px]">Date</th>
-                <th className="px-3 py-3 font-bold uppercase tracking-widest w-[140px] text-slate-300 text-[10px]">Employee</th>
-                <th className="px-3 py-3 font-bold uppercase tracking-widest w-[120px] text-slate-300 text-[10px]">Shop</th>
-                <th className="px-3 py-3 font-bold uppercase tracking-widest w-[160px] whitespace-nowrap text-slate-300 text-[10px]">Category</th>
-                <th className="px-3 py-3 font-bold uppercase tracking-widest w-[220px] text-slate-300 text-[10px]">Subject & Details</th>
+                <th className="px-3 py-3 font-bold uppercase tracking-wider text-center w-[95px] text-[#4353FF] text-[10px]">Ticket ID</th>
+                <th className="px-3 py-3 font-bold uppercase tracking-wider text-center w-[95px] text-slate-300 text-[10px]">Date</th>
+                <th className="px-3 py-3 font-bold uppercase tracking-wider w-[140px] text-slate-300 text-[10px]">Employee</th>
+                <th className="px-3 py-3 font-bold uppercase tracking-wider w-[120px] text-slate-300 text-[10px]">Shop</th>
+                <th className="px-3 py-3 font-bold uppercase tracking-wider w-[160px] whitespace-nowrap text-slate-300 text-[10px]">Category</th>
+                <th className="px-3 py-3 font-bold uppercase tracking-wider w-[220px] text-slate-300 text-[10px]">Subject & Details</th>
 
                 {/* Assigned To, Status and Remarks on All Tabs */}
-                <th className="px-3 py-3 font-bold uppercase tracking-widest w-[140px] text-slate-300 text-[10px]">Assigned To</th>
-                <th className="px-3 py-3 font-bold uppercase tracking-widest text-center w-[110px] text-slate-300 text-[10px]">Status</th>
-                <th className="px-3 py-3 font-bold uppercase tracking-widest min-w-[220px] text-slate-300 text-[10px]">Remarks</th>
+                <th className="px-3 py-3 font-bold uppercase tracking-wider w-[140px] text-slate-300 text-[10px]">Assigned To</th>
+                <th className="px-3 py-3 font-bold uppercase tracking-wider text-center w-[110px] text-slate-300 text-[10px]">Status</th>
+                <th className="px-3 py-3 font-bold uppercase tracking-wider min-w-[220px] text-slate-300 text-[10px]">Remarks</th>
               </tr>
             </thead>
 
@@ -699,7 +699,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
                 <tr>
                   <td colSpan={11} className="py-16 text-center text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-2">
-                      <RefreshCw size={22} className="animate-spin text-[#C9A84C]" />
+                      <RefreshCw size={22} className="animate-spin text-[#4353FF]" />
                       <span className="text-xs font-semibold uppercase tracking-wider">Querying Help Center Records...</span>
                     </div>
                   </td>
@@ -718,7 +718,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
                   return (
                     <tr
                       key={r.ticket_id}
-                      className="hover:bg-amber-50/30 transition-colors border-l-2 border-l-transparent hover:border-l-[#C9A84C]"
+                      className="hover:bg-amber-50/30 transition-colors border-l-2 border-l-transparent hover:border-l-[#4353FF]"
                     >
                       {/* Actions Column (1st Column) */}
                       {isModifyAllowed && (activeTab === 'all' || activeTab === 'follow-up') && (
@@ -732,7 +732,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
                                   setFollowUpStatus(r.status || 'In Progress');
                                   setFollowUpAssignedTo(r.assigned_to || '');
                                 }}
-                                className="px-2.5 py-1 rounded bg-[#1C120C] text-[#C9A84C] hover:bg-black font-bold text-xs shadow-2xs transition-colors cursor-pointer flex items-center gap-1"
+                                className="px-2.5 py-1 rounded bg-[#1E293B] text-[#4353FF] hover:bg-black font-bold text-xs shadow-2xs transition-colors cursor-pointer flex items-center gap-1"
                                 title="View & Process Follow-Up"
                               >
                                 <span>Action</span>
@@ -770,7 +770,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
                       )}
 
                       {/* Ticket ID */}
-                      <td className="px-3 py-2 text-center font-mono font-bold text-[#8C6D23] whitespace-nowrap text-xs">
+                      <td className="px-3 py-2 text-center font-mono font-bold text-[#3544D9] whitespace-nowrap text-xs">
                         {r.ticket_id}
                       </td>
 
@@ -866,21 +866,21 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
             {' '}to{' '}
             <strong className="text-slate-800">{Math.min(page * pageSize, totalCount)}</strong>
             {' '}of{' '}
-            <strong className="text-[#8C6D23]">{totalCount}</strong>{' '}entries
+            <strong className="text-[#3544D9]">{totalCount}</strong>{' '}entries
           </div>
 
           <div className="flex items-center gap-2">
             <button
               disabled={page <= 1 || loading}
               onClick={() => setPage(p => Math.max(1, p - 1))}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 hover:border-[#C9A84C] text-xs font-semibold disabled:opacity-40 cursor-pointer transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 hover:border-[#4353FF] text-xs font-semibold disabled:opacity-40 cursor-pointer transition-all"
             >
               <ChevronLeft size={13} /> Previous
             </button>
             <button
               disabled={page >= totalPages || loading}
               onClick={() => setPage(p => p + 1)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 hover:border-[#C9A84C] text-xs font-semibold disabled:opacity-40 cursor-pointer transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 hover:border-[#4353FF] text-xs font-semibold disabled:opacity-40 cursor-pointer transition-all"
             >
               Next <ChevronRight size={13} />
             </button>
@@ -906,11 +906,11 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn font-sans">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[80vh]">
             {/* Header */}
-            <div className="bg-[#1C120C] text-white px-5 py-4 flex items-center justify-between border-b border-[#C9A84C]/30">
+            <div className="bg-[#1E293B] text-white px-5 py-4 flex items-center justify-between border-b border-[#4353FF]/30">
               <div className="flex items-center gap-2">
-                <HelpCircle size={20} className="text-[#C9A84C]" />
+                <HelpCircle size={20} className="text-[#4353FF]" />
                 <div>
-                  <h3 className="font-bold text-sm text-[#C9A84C] tracking-wide uppercase">
+                  <h3 className="font-bold text-sm text-[#4353FF] tracking-wide uppercase">
                     Follow-Up Action Details
                   </h3>
                   <p className="text-[11px] text-slate-300 font-mono">
@@ -947,7 +947,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
                   </div>
                   <div>
                     <span className="text-slate-400 font-medium block text-[10px] uppercase">Assigned To</span>
-                    <span className="font-semibold text-[#8C6D23]">{followUpRecord.assigned_to || 'Unassigned'}</span>
+                    <span className="font-semibold text-[#3544D9]">{followUpRecord.assigned_to || 'Unassigned'}</span>
                   </div>
                 </div>
 
@@ -972,7 +972,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
                   <label className="block text-xs font-bold text-slate-800">
                     Assign To User
                   </label>
-                  <span className="text-[11px] text-[#8C6D23] font-semibold">
+                  <span className="text-[11px] text-[#3544D9] font-semibold">
                     Shop: {followUpRecord.shop || 'ALL'}
                   </span>
                 </div>
@@ -980,7 +980,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
                   value={followUpAssignedTo}
                   onChange={(e) => setFollowUpAssignedTo(e.target.value)}
                   disabled={loadingShopEmployees}
-                  className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white focus:ring-2 focus:ring-[#C9A84C] focus:outline-none cursor-pointer disabled:bg-slate-100 disabled:opacity-75"
+                  className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white focus:ring-2 focus:ring-[#4353FF] focus:outline-none cursor-pointer disabled:bg-slate-100 disabled:opacity-75"
                 >
                   <option value="">
                     {loadingShopEmployees ? 'Loading shop employees...' : 'Select User Assignee'}
@@ -1006,7 +1006,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
                 <select
                   value={followUpStatus}
                   onChange={(e) => setFollowUpStatus(e.target.value)}
-                  className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white focus:ring-2 focus:ring-[#C9A84C] focus:outline-none cursor-pointer"
+                  className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white focus:ring-2 focus:ring-[#4353FF] focus:outline-none cursor-pointer"
                 >
                   <option value="In Progress">In Progress (Keep in Follow-Up)</option>
                   <option value="Hold">Hold</option>
@@ -1024,7 +1024,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
                   value={followUpRemarks}
                   onChange={(e) => setFollowUpRemarks(e.target.value)}
                   placeholder="Enter follow-up remarks, actions taken, or resolution note..."
-                  className="w-full p-2.5 border border-slate-300 rounded-lg text-xs text-slate-800 bg-white focus:ring-2 focus:ring-[#C9A84C] focus:outline-none resize-none"
+                  className="w-full p-2.5 border border-slate-300 rounded-lg text-xs text-slate-800 bg-white focus:ring-2 focus:ring-[#4353FF] focus:outline-none resize-none"
                 />
               </div>
             </div>
@@ -1070,7 +1070,7 @@ export default function HelpCenterRecords({ activeTab: propActiveTab = 'all' }) 
                     setUpdatingFollowUp(false);
                   }
                 }}
-                className="px-5 py-2 rounded-lg bg-[#1C120C] text-[#C9A84C] hover:bg-black font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                className="px-5 py-2 rounded-lg bg-[#1E293B] text-[#4353FF] hover:bg-black font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
               >
                 {updatingFollowUp ? (
                   <RefreshCw size={14} className="animate-spin" />

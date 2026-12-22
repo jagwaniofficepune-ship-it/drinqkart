@@ -771,7 +771,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
   // Render
   // --------------------------------------------------------------------------
   return (
-    <div className="p-4 sm:p-6 bg-[#FAFAFA] min-h-screen text-[#1A1A1A] font-sans flex flex-col gap-5">
+    <div className="min-w-0 text-[#1E293B] font-sans flex flex-col gap-5">
       {/* View-only banner when modify is denied */}
       {!canModify && canView && <ViewOnlyBanner />}
 
@@ -779,10 +779,10 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1c120c]">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1E293B]">
               Document Manager
             </h1>
-            <span className="bg-[#C9A84C]/15 text-[#8C6D23] font-semibold text-xs px-2.5 py-0.5 rounded-full border border-[#C9A84C]/30 flex items-center gap-1">
+            <span className="bg-[#4353FF]/15 text-[#3544D9] font-semibold text-xs px-2.5 py-0.5 rounded-full border border-[#4353FF]/30 flex items-center gap-1">
               <ShieldCheck size={13} />
               {currentPageLabel}
             </span>
@@ -827,7 +827,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                 setFormEntries([makeBlankEntry()]);
                 changePage('add');
               }}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[#C9A84C] hover:bg-[#b8953d] text-[#1c120c] text-xs font-bold rounded-lg shadow-xs transition cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 bg-[#4353FF] hover:bg-[#b8953d] text-white text-xs font-bold rounded-lg shadow-xs transition cursor-pointer"
             >
               <Plus size={15} />
               <span>Add Document</span>
@@ -860,11 +860,11 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
               onClick={() => {
                 changePage('documents', { filterRenewal: '' });
               }}
-              className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-[#C9A84C]/50 transition cursor-pointer flex items-center justify-between"
+              className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-[#4353FF]/50 transition cursor-pointer flex items-center justify-between"
             >
               <div>
                 <p className="text-xs font-medium text-slate-500">Total Documents</p>
-                <h3 className="text-2xl font-bold text-[#1c120c] mt-1">{stats.totalDocs}</h3>
+                <h3 className="text-2xl font-bold text-[#1E293B] mt-1">{stats.totalDocs}</h3>
                 <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
                   View complete vault <ChevronRight size={12} />
                 </p>
@@ -879,11 +879,11 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
               onClick={() => {
                 changePage('documents', { filterRenewal: '' });
               }}
-              className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-[#C9A84C]/50 transition cursor-pointer flex items-center justify-between"
+              className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-[#4353FF]/50 transition cursor-pointer flex items-center justify-between"
             >
               <div>
                 <p className="text-xs font-medium text-slate-500">Recent Uploads</p>
-                <h3 className="text-2xl font-bold text-[#1c120c] mt-1">{stats.recentUploads}</h3>
+                <h3 className="text-2xl font-bold text-[#1E293B] mt-1">{stats.recentUploads}</h3>
                 <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
                   In last 7 days <ChevronRight size={12} />
                 </p>
@@ -896,11 +896,11 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
             {/* 3. Shared Documents */}
             <div
               onClick={() => changePage('shared')}
-              className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-[#C9A84C]/50 transition cursor-pointer flex items-center justify-between"
+              className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-[#4353FF]/50 transition cursor-pointer flex items-center justify-between"
             >
               <div>
                 <p className="text-xs font-medium text-slate-500">Shared Documents</p>
-                <h3 className="text-2xl font-bold text-[#1c120c] mt-1">{stats.uniqueSharedDocs}</h3>
+                <h3 className="text-2xl font-bold text-[#1E293B] mt-1">{stats.uniqueSharedDocs}</h3>
                 <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
                   {stats.totalShares} total transmissions <ChevronRight size={12} />
                 </p>
@@ -959,8 +959,8 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
             <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-[#1c120c] flex items-center gap-2">
-                    <Building size={16} className="text-[#C9A84C]" />
+                  <h3 className="text-sm font-bold text-[#1E293B] flex items-center gap-2">
+                    <Building size={16} className="text-[#4353FF]" />
                     Document Distribution by Category
                   </h3>
                   <span className="text-xs text-slate-400 font-medium">Top categories</span>
@@ -982,7 +982,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                         </div>
                         <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-gradient-to-r from-[#C9A84C] to-[#8C6D23] rounded-full"
+                            className="h-full bg-gradient-to-r from-[#4353FF] to-[#3544D9] rounded-full"
                             style={{ width: `${Math.max(pct, 4)}%` }}
                           />
                         </div>
@@ -997,7 +997,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                 <button
                   type="button"
                   onClick={() => changePage('masters')}
-                  className="text-[#8C6D23] font-semibold hover:underline flex items-center gap-1"
+                  className="text-[#3544D9] font-semibold hover:underline flex items-center gap-1"
                 >
                   Manage Categories <ChevronRight size={13} />
                 </button>
@@ -1008,7 +1008,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
             <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-[#1c120c] flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-[#1E293B] flex items-center gap-2">
                     <CalendarClock size={16} className="text-rose-600" />
                     Critical Renewals Attention
                   </h3>
@@ -1017,7 +1017,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                     onClick={() => {
                       changePage('renewal', { filterRenewal: 'needs' });
                     }}
-                    className="text-xs text-[#8C6D23] font-semibold hover:underline"
+                    className="text-xs text-[#3544D9] font-semibold hover:underline"
                   >
                     View all
                   </button>
@@ -1102,7 +1102,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search by name, serial, category, person..."
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#C9A84C] transition"
+                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#4353FF] transition"
                 />
                 {searchQuery && (
                   <button
@@ -1119,7 +1119,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
               <select
                 value={filterCategory}
                 onChange={(e) => setFilterCategory(e.target.value)}
-                className="bg-white border border-slate-300 rounded-lg text-xs px-3 py-2 text-slate-700 focus:outline-none focus:border-[#C9A84C] cursor-pointer"
+                className="bg-white border border-slate-300 rounded-lg text-xs px-3 py-2 text-slate-700 focus:outline-none focus:border-[#4353FF] cursor-pointer"
               >
                 <option value="">All Categories</option>
                 {categories.map((c) => (
@@ -1133,7 +1133,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
-                className="bg-white border border-slate-300 rounded-lg text-xs px-3 py-2 text-slate-700 focus:outline-none focus:border-[#C9A84C] cursor-pointer"
+                className="bg-white border border-slate-300 rounded-lg text-xs px-3 py-2 text-slate-700 focus:outline-none focus:border-[#4353FF] cursor-pointer"
               >
                 <option value="">All Document Types</option>
                 {documentTypes.map((t) => (
@@ -1147,7 +1147,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
               <select
                 value={filterRenewal}
                 onChange={(e) => setFilterRenewal(e.target.value)}
-                className="bg-white border border-slate-300 rounded-lg text-xs px-3 py-2 text-slate-700 focus:outline-none focus:border-[#C9A84C] cursor-pointer"
+                className="bg-white border border-slate-300 rounded-lg text-xs px-3 py-2 text-slate-700 focus:outline-none focus:border-[#4353FF] cursor-pointer"
               >
                 <option value="">All Renewal States</option>
                 <option value="needs">Needs Renewal (Any)</option>
@@ -1179,8 +1179,8 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
 
           {/* Batch Actions Bar (when rows are selected) */}
           {selectedDocIds.length > 0 && (
-            <div className="px-4 py-2.5 bg-[#C9A84C]/10 border-b border-[#C9A84C]/25 flex items-center justify-between gap-3 text-xs">
-              <span className="font-bold text-[#8C6D23]">
+            <div className="px-4 py-2.5 bg-[#4353FF]/10 border-b border-[#4353FF]/25 flex items-center justify-between gap-3 text-xs">
+              <span className="font-bold text-[#3544D9]">
                 {selectedDocIds.length} document{selectedDocIds.length > 1 ? 's' : ''} selected
               </span>
 
@@ -1191,7 +1191,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                     const selectedDocs = documents.filter((d) => selectedDocIds.includes(d.id));
                     setShareModalState({ docs: selectedDocs, channel: 'email' });
                   }}
-                  className="px-3 py-1.5 bg-white border border-[#C9A84C]/40 text-[#8C6D23] hover:bg-[#C9A84C]/10 font-semibold rounded-md shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 bg-white border border-[#4353FF]/40 text-[#3544D9] hover:bg-[#4353FF]/10 font-semibold rounded-md shadow-2xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <Mail size={13} />
                   <span>Share via Email</span>
@@ -1252,7 +1252,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                         type="checkbox"
                         checked={selectedDocIds.length === paginatedDocs.length && paginatedDocs.length > 0}
                         onChange={handleToggleSelectAll}
-                        className="rounded border-slate-300 text-[#C9A84C] focus:ring-[#C9A84C] cursor-pointer"
+                        className="rounded border-slate-300 text-[#4353FF] focus:ring-[#4353FF] cursor-pointer"
                       />
                     </th>
                     <th className="py-3 px-3">Serial No</th>
@@ -1274,7 +1274,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                       <tr
                         key={doc.id}
                         className={`hover:bg-slate-50/70 transition-colors ${
-                          isSelected ? 'bg-[#C9A84C]/5' : ''
+                          isSelected ? 'bg-[#4353FF]/5' : ''
                         }`}
                       >
                         <td className="py-3 px-3 text-center">
@@ -1282,7 +1282,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => handleToggleSelectDoc(doc.id)}
-                            className="rounded border-slate-300 text-[#C9A84C] focus:ring-[#C9A84C] cursor-pointer"
+                            className="rounded border-slate-300 text-[#4353FF] focus:ring-[#4353FF] cursor-pointer"
                           />
                         </td>
                         <td className="py-3 px-3">
@@ -1298,7 +1298,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                             }}
                             className="group cursor-pointer"
                           >
-                            <p className="font-semibold text-slate-900 group-hover:text-[#8C6D23] transition flex items-center gap-1.5">
+                            <p className="font-semibold text-slate-900 group-hover:text-[#3544D9] transition flex items-center gap-1.5">
                               {doc.name}
                             </p>
                             <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
@@ -1434,7 +1434,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                         onClick={() => setCurrentPage(p)}
                         className={`px-3 py-1 rounded-md font-semibold ${
                           p === currentPage
-                            ? 'bg-[#2C1D11] text-[#C9A84C]'
+                            ? 'bg-[#1E293B] text-[#4353FF]'
                             : 'border border-slate-300 hover:bg-white text-slate-700'
                         }`}
                       >
@@ -1463,8 +1463,8 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
         <form onSubmit={handleSaveForm} className="space-y-5">
           <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-[#1c120c] flex items-center gap-2">
-                <FilePlus size={18} className="text-[#C9A84C]" />
+              <h2 className="text-base font-bold text-[#1E293B] flex items-center gap-2">
+                <FilePlus size={18} className="text-[#4353FF]" />
                 {editingDoc ? `Edit Document: ${editingDoc.name}` : 'Add New Document(s)'}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1484,7 +1484,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                 <button
                   type="submit"
                   disabled={savingForm}
-                  className="px-5 py-2 bg-[#C9A84C] hover:bg-[#b8953d] text-[#1c120c] text-xs font-bold rounded-lg shadow-xs transition flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-5 py-2 bg-[#4353FF] hover:bg-[#b8953d] text-white text-xs font-bold rounded-lg shadow-xs transition flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {savingForm ? <RefreshCw size={14} className="animate-spin" /> : <Check size={15} />}
                   <span>{editingDoc ? 'Save Changes' : `Submit (${formEntries.length})`}</span>
@@ -1531,7 +1531,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                         placeholder="e.g. FSSAI Food License 2025"
                         className={`w-full px-3 py-2 bg-white border ${
                           err.name ? 'border-rose-400 bg-rose-50/20' : 'border-slate-300'
-                        } rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#C9A84C]`}
+                        } rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#4353FF]`}
                       />
                       {err.name && <p className="text-[11px] text-rose-600 mt-1">{err.name}</p>}
                     </div>
@@ -1546,7 +1546,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                         onChange={(e) => handleUpdateEntryField(entry.tempId, { typeId: e.target.value })}
                         className={`w-full px-3 py-2 bg-white border ${
                           err.typeId ? 'border-rose-400 bg-rose-50/20' : 'border-slate-300'
-                        } rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#C9A84C] cursor-pointer`}
+                        } rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#4353FF] cursor-pointer`}
                       >
                         <option value="">Select Document Type</option>
                         {documentTypes.map((t) => (
@@ -1568,7 +1568,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                         onChange={(e) => handleUpdateEntryField(entry.tempId, { categoryId: e.target.value })}
                         className={`w-full px-3 py-2 bg-white border ${
                           err.categoryId ? 'border-rose-400 bg-rose-50/20' : 'border-slate-300'
-                        } rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#C9A84C] cursor-pointer`}
+                        } rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#4353FF] cursor-pointer`}
                       >
                         <option value="">Select Category</option>
                         {categories.map((c) => (
@@ -1592,7 +1592,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                         value={entry.personName}
                         onChange={(e) => handleUpdateEntryField(entry.tempId, { personName: e.target.value })}
                         placeholder="e.g. Ramesh Patil / Balaji Wines"
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#C9A84C]"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#4353FF]"
                       />
                     </div>
 
@@ -1606,7 +1606,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                             onChange={(e) =>
                               handleUpdateEntryField(entry.tempId, { needsRenewal: e.target.checked })
                             }
-                            className="rounded border-slate-300 text-[#C9A84C] focus:ring-[#C9A84C]"
+                            className="rounded border-slate-300 text-[#4353FF] focus:ring-[#4353FF]"
                           />
                           <span>Document requires renewal tracking</span>
                         </label>
@@ -1618,7 +1618,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                             type="date"
                             value={entry.renewalDate}
                             onChange={(e) => handleUpdateEntryField(entry.tempId, { renewalDate: e.target.value })}
-                            className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#C9A84C]"
+                            className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#4353FF]"
                           />
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-[10px] text-slate-400">Quick set:</span>
@@ -1651,7 +1651,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                       Attached Files {!editingDoc && <span className="text-rose-500">*</span>}
                     </label>
 
-                    <div className="border-2 border-dashed border-slate-200 hover:border-[#C9A84C] rounded-xl p-5 text-center bg-slate-50/50 hover:bg-slate-50 transition cursor-pointer relative">
+                    <div className="border-2 border-dashed border-slate-200 hover:border-[#4353FF] rounded-xl p-5 text-center bg-slate-50/50 hover:bg-slate-50 transition cursor-pointer relative">
                       <input
                         type="file"
                         multiple
@@ -1879,7 +1879,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                 onClick={() => setMasterTab('categories')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                   masterTab === 'categories'
-                    ? 'bg-[#2C1D11] text-[#C9A84C]'
+                    ? 'bg-[#1E293B] text-[#4353FF]'
                     : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'
                 }`}
               >
@@ -1890,7 +1890,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                 onClick={() => setMasterTab('types')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                   masterTab === 'types'
-                    ? 'bg-[#2C1D11] text-[#C9A84C]'
+                    ? 'bg-[#1E293B] text-[#4353FF]'
                     : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'
                 }`}
               >
@@ -1906,7 +1906,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                   value={masterSearch}
                   onChange={(e) => setMasterSearch(e.target.value)}
                   placeholder={`Search ${masterTab}...`}
-                  className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#C9A84C]"
+                  className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#4353FF]"
                 />
               </div>
 
@@ -1919,7 +1919,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                       item: null
                     })
                   }
-                  className="px-3 py-1.5 bg-[#C9A84C] hover:bg-[#b8953d] text-[#1c120c] font-bold text-xs rounded-lg shadow-2xs flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 bg-[#4353FF] hover:bg-[#b8953d] text-white font-bold text-xs rounded-lg shadow-2xs flex items-center gap-1 cursor-pointer"
                 >
                   <Plus size={14} />
                   <span>Add {masterTab === 'categories' ? 'Category' : 'Document Type'}</span>
@@ -1956,7 +1956,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                         <td className="py-3 px-4 text-slate-400 font-mono text-[11px]">{idx + 1}</td>
                         <td className="py-3 px-4 font-semibold text-slate-900">{item.name}</td>
                         {masterTab === 'categories' && (
-                          <td className="py-3 px-4 font-mono font-bold text-[#8C6D23]">
+                          <td className="py-3 px-4 font-mono font-bold text-[#3544D9]">
                             {item.prefix || '—'}
                           </td>
                         )}
@@ -2120,7 +2120,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                           onClick={() => setPreviewActiveFileId(file.id)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shrink-0 cursor-pointer ${
                             previewActiveFileId === file.id
-                              ? 'bg-[#2C1D11] text-[#C9A84C]'
+                              ? 'bg-[#1E293B] text-[#4353FF]'
                               : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                           }`}
                         >
@@ -2179,7 +2179,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                                 <a
                                   href={previewFileBlobUrl}
                                   download={activeFile?.name || 'document'}
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#C9A84C] text-[#1c120c] font-bold text-xs rounded-lg hover:bg-[#b8953d] transition"
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#4353FF] text-white font-bold text-xs rounded-lg hover:bg-[#b8953d] transition"
                                 >
                                   <Download size={14} />
                                   <span>Download {activeFile?.name}</span>
@@ -2272,7 +2272,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                   if (cb) cb();
                 }}
                 className={`px-4 py-2 text-xs font-bold rounded-lg transition text-white ${
-                  confirmDialog.isDanger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#C9A84C] text-[#1c120c]'
+                  confirmDialog.isDanger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#4353FF] text-white'
                 }`}
               >
                 {confirmDialog.confirmLabel || 'Confirm'}
@@ -2334,7 +2334,7 @@ function ShareDialog({ shareConfig, onClose, onShare }) {
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
-            <Share2 size={18} className="text-[#8C6D23]" />
+            <Share2 size={18} className="text-[#3544D9]" />
             <h3 className="text-sm font-bold text-slate-900">
               Share {docs.length} Document{docs.length > 1 ? 's' : ''}
             </h3>
@@ -2392,7 +2392,7 @@ function ShareDialog({ shareConfig, onClose, onShare }) {
             value={recipient}
             onChange={(e) => setRecipient(e.target.value)}
             placeholder={channel === 'email' ? 'finance@company.com' : '9876543210'}
-            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#C9A84C]"
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#4353FF]"
           />
         </div>
 
@@ -2406,7 +2406,7 @@ function ShareDialog({ shareConfig, onClose, onShare }) {
             onChange={(e) => setMessage(e.target.value)}
             rows={3}
             placeholder="Please find attached documents for review..."
-            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#C9A84C]"
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#4353FF]"
           />
         </div>
 
@@ -2474,7 +2474,7 @@ function RenewalDialog({ doc, onClose, onSave }) {
             type="date"
             value={renewalDate}
             onChange={(e) => setRenewalDate(e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#C9A84C]"
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#4353FF]"
           />
         </div>
 
@@ -2508,7 +2508,7 @@ function RenewalDialog({ doc, onClose, onSave }) {
           <button
             type="button"
             onClick={() => onSave(doc.id, renewalDate)}
-            className="px-4 py-2 text-xs font-bold rounded-lg text-[#1c120c] bg-[#C9A84C] hover:bg-[#b8953d] transition"
+            className="px-4 py-2 text-xs font-bold rounded-lg text-[#1E293B] bg-[#4353FF] hover:bg-[#b8953d] transition"
           >
             Update Date
           </button>
@@ -2567,7 +2567,7 @@ function MasterItemDialog({ config, onClose, onSave }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={`Enter ${isCategory ? 'category' : 'type'} name`}
-            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#C9A84C]"
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#4353FF]"
           />
         </div>
 
@@ -2582,7 +2582,7 @@ function MasterItemDialog({ config, onClose, onSave }) {
               value={prefix}
               onChange={(e) => setPrefix(e.target.value.toUpperCase())}
               placeholder="PN"
-              className="w-full px-3 py-2 font-mono uppercase bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#C9A84C]"
+              className="w-full px-3 py-2 font-mono uppercase bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#4353FF]"
             />
             <p className="text-[10px] text-slate-400 mt-1">
               Generates serial numbers like: {prefix || 'PN'}-001, {prefix || 'PN'}-002
@@ -2600,7 +2600,7 @@ function MasterItemDialog({ config, onClose, onSave }) {
           </button>
           <button
             type="submit"
-            className="px-4 py-2 text-xs font-bold rounded-lg text-[#1c120c] bg-[#C9A84C] hover:bg-[#b8953d] transition"
+            className="px-4 py-2 text-xs font-bold rounded-lg text-[#1E293B] bg-[#4353FF] hover:bg-[#b8953d] transition"
           >
             Save
           </button>

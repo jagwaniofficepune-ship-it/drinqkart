@@ -112,7 +112,7 @@ export default function SignaturePadModal({ isOpen, onClose, onSave }) {
         <div className="p-6 bg-slate-50 flex flex-col items-center">
           <p className="text-xs text-gray-500 mb-3 font-medium">Use your finger or mouse cursor to sign on the white pad below.</p>
           
-          <div className="bg-white p-2 rounded-xl border border-gray-200 shadow-inner">
+          <div className="bg-white p-2 rounded-xl border border-gray-200 shadow-xs">
             <canvas
               ref={canvasRef}
               width={400}

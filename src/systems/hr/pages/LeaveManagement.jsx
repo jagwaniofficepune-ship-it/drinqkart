@@ -369,22 +369,22 @@ export default function LeaveManagement() {
   }
 
   return (
-    <div className="p-10 pt-5">
+    <div className="dk-leave min-w-0 space-y-3">
       {/* Header Section */}
-      <div className="flex justify-between items-center mb-6">
+      <div className="dk-panel flex flex-wrap justify-between items-center gap-2">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Calendar size={28} />
+          <h1 className="text-lg font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+            <Calendar size={20} />
             Leave Management
           </h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className="text-slate-500 text-xs mt-1">
             Apply, track, and manage employee leave requests. Employee status auto-updates to Inactive on approved leave.
           </p>
         </div>
         {canModify && (
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white  hover:bg-indigo-700 transition-colors"
+          className="flex items-center gap-2 rounded-xl text-xs font-bold px-3 py-2 bg-indigo-600 text-white  hover:bg-indigo-700 transition-colors"
         >
           <Plus size={18} />
           New Leave Request
@@ -393,7 +393,7 @@ export default function LeaveManagement() {
       </div>
 
       {/* Filter and Search Section */}
-      <div className="flex gap-4 mb-4 items-center flex-wrap">
+      <div className="dk-panel flex gap-2 items-center flex-wrap">
         {/* Status Filter Dropdown */}
         <div className="relative">
           <select
@@ -415,7 +415,7 @@ export default function LeaveManagement() {
         </div>
 
         {/* Search Bar */}
-        <div className="relative flex-1 max-w-sm">
+        <div className="relative flex-1 min-w-[min(100%,220px)] sm:max-w-sm">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
@@ -428,8 +428,8 @@ export default function LeaveManagement() {
       </div>
 
       {/* Main Table Section */}
-      <div className="bg-white  border border-gray-200 overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="dk-panel p-0 overflow-x-auto">
+        <table className="w-full whitespace-nowrap text-xs">
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
               <th className="text-left px-4 py-3 font-medium text-gray-600">Employee ID</th>
@@ -446,7 +446,7 @@ export default function LeaveManagement() {
           <tbody className="divide-y divide-gray-100">
             {loading ? (
               <tr>
-                <td colSpan="8" className="text-center py-8 text-gray-500">
+                <td colSpan="9" className="text-center py-8 text-gray-500">
                   <div className="flex items-center justify-center gap-2">
                     <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
                     Loading...
@@ -455,7 +455,7 @@ export default function LeaveManagement() {
               </tr>
             ) : filteredLeaves.length === 0 ? (
               <tr>
-                <td colSpan="8" className="text-center py-8 text-gray-500">
+                <td colSpan="9" className="text-center py-8 text-gray-500">
                   No leave requests found
                 </td>
               </tr>
@@ -472,12 +472,12 @@ export default function LeaveManagement() {
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <span className="inline-block px-2 py-1 bg-gray-100 text-gray-700  text-xs">
+                    <span className="inline-flex rounded-full px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs font-semibold whitespace-nowrap">
                       {leave.leave_type}
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold ${
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${
                       leave.is_payable === 'Payable' || leave.leave_type === 'Sick Leave'
                         ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
                         : 'bg-slate-100 text-slate-600 border border-slate-200'
@@ -541,7 +541,7 @@ export default function LeaveManagement() {
       {/* New Request Modal */}
       {showForm && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
-          <div className="bg-white  max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center p-4 border-b sticky top-0 bg-white z-10">
               <h2 className="text-lg font-semibold flex items-center gap-2">
                 <Calendar size={20} className="text-indigo-600" />
@@ -553,9 +553,9 @@ export default function LeaveManagement() {
             </div>
 
             <form onSubmit={handleSubmit}>
-              <div className="p-6 space-y-4">
+              <div className="p-4 space-y-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Select Employee <span className="text-red-500">*</span>
                   </label>
                   <select
@@ -593,7 +593,7 @@ export default function LeaveManagement() {
                 )}
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Leave Type <span className="text-red-500">*</span>
                   </label>
                   <select
@@ -613,7 +613,7 @@ export default function LeaveManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Payable Status <span className="text-red-500">*</span>
                   </label>
                   <select
@@ -631,7 +631,7 @@ export default function LeaveManagement() {
                     <option value="Payable">Payable (Paid Leave)</option>
                     <option value="Non Payable">Non Payable (Unpaid Leave)</option>
                   </select>
-                  {/* <p className="text-xs text-gray-500 mt-1">
+                  {/* <p className="text-xs font-semibold text-slate-500 mt-1">
                     {formData.leave_type === 'Sick Leave' 
                       ? '✓ Sick leave is automatically marked as Payable (Paid).'
                       : 'ℹ Selected leave type defaults to Non Payable.'}
@@ -640,7 +640,7 @@ export default function LeaveManagement() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       From Date <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -653,7 +653,7 @@ export default function LeaveManagement() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       To Date <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -668,7 +668,7 @@ export default function LeaveManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Total Leave Days
                   </label>
                   <input
@@ -681,7 +681,7 @@ export default function LeaveManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Reason for Leave
                   </label>
                   <textarea
@@ -719,7 +719,7 @@ export default function LeaveManagement() {
       {/* Details View Modal */}
       {detailsLeave && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setDetailsLeave(null)}>
-          <div className="bg-white  max-w-md w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center p-4 border-b sticky top-0 bg-white">
               <h2 className="text-lg font-semibold flex items-center gap-2">
                 <FileText size={20} className="text-indigo-600" />
@@ -729,29 +729,29 @@ export default function LeaveManagement() {
                 <X size={18} />
               </button>
             </div>
-            <div className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+            <div className="p-4 space-y-3">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-gray-500">Employee Name</label>
+                  <label className="text-xs font-semibold text-slate-500">Employee Name</label>
                   <p className="font-semibold text-gray-900">{detailsLeave.name}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-500">Employee ID</label>
+                  <label className="text-xs font-semibold text-slate-500">Employee ID</label>
                   <p className="font-mono font-medium text-gray-900">{detailsLeave.employee_id}</p>
                 </div>
               </div>
 
               <div className="border-t border-gray-100"></div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-gray-500">Leave Type</label>
-                  <p><span className="inline-block px-2 py-1 bg-gray-100 text-gray-700  text-xs mt-1">{detailsLeave.leave_type}</span></p>
+                  <label className="text-xs font-semibold text-slate-500">Leave Type</label>
+                  <p><span className="inline-flex rounded-full px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs font-semibold whitespace-nowrap mt-1">{detailsLeave.leave_type}</span></p>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-500">Payable Status</label>
+                  <label className="text-xs font-semibold text-slate-500">Payable Status</label>
                   <p>
-                    <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold mt-1 ${
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold mt-1 ${
                       detailsLeave.is_payable === 'Payable' || detailsLeave.leave_type === 'Sick Leave'
                         ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
                         : 'bg-slate-100 text-slate-600 border border-slate-200'
@@ -761,20 +761,20 @@ export default function LeaveManagement() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-500">Total Duration</label>
+                  <label className="text-xs font-semibold text-slate-500">Total Duration</label>
                   <p className="font-semibold text-gray-800">{detailsLeave.days} {detailsLeave.days === 1 ? 'day' : 'days'}</p>
                 </div>
               </div>
 
               <div className="border-t border-gray-100"></div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-gray-500">Start Date</label>
+                  <label className="text-xs font-semibold text-slate-500">Start Date</label>
                   <p className="text-gray-700">{detailsLeave.from_date}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-500">End Date</label>
+                  <label className="text-xs font-semibold text-slate-500">End Date</label>
                   <p className="text-gray-700">{detailsLeave.to_date}</p>
                 </div>
               </div>
@@ -782,7 +782,7 @@ export default function LeaveManagement() {
               <div className="border-t border-gray-100"></div>
 
               <div>
-                <label className="text-xs text-gray-500">Reason</label>
+                <label className="text-xs font-semibold text-slate-500">Reason</label>
                 <div className="mt-1 p-3 bg-gray-50 border border-gray-100  text-gray-700 text-sm">
                   {detailsLeave.reason || <em className="text-gray-400">No reason provided</em>}
                 </div>
@@ -792,7 +792,7 @@ export default function LeaveManagement() {
 
               <div className="flex justify-between items-center pt-2">
                 <div>
-                  <label className="text-xs text-gray-500">Status</label>
+                  <label className="text-xs font-semibold text-slate-500">Status</label>
                   <p className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeClass(detailsLeave.status)} mt-1`}>
                     {detailsLeave.status}
                   </p>

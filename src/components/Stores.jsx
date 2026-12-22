@@ -27,8 +27,8 @@ const Stores = () => {
         viewport={{ once: true }}
         className="mb-12"
       >
-        <span className="text-[#C9A84C] uppercase tracking-[0.3em] text-[10px] font-bold mb-4 block border-t-[0.5px] border-[#C9A84C] w-12 pt-2">Locations</span>
-        <h2 className="text-4xl md:text-5xl font-serif text-[#1A1A1A]">Stores</h2>
+        <span className="text-[#4353FF] uppercase tracking-wide text-[10px] font-bold mb-4 block border-t-[0.5px] border-[#4353FF] w-12 pt-2">Locations</span>
+        <h2 className="text-4xl md:text-5xl font-sans text-[#1E293B]">Stores</h2>
       </motion.div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
@@ -41,7 +41,7 @@ const Stores = () => {
             transition={{ delay: idx * 0.1 }}
             className="flex flex-col group"
           >
-            <h3 className="text-2xl font-serif text-[#1A1A1A] mb-4 uppercase tracking-wide">
+            <h3 className="text-2xl font-sans text-[#1E293B] mb-4 uppercase tracking-wide">
               {store.title}
             </h3>
             
@@ -55,7 +55,7 @@ const Stores = () => {
               )}
             </div>
             
-            <p className="text-[#1A1A1A]/70 text-sm leading-relaxed mb-6 h-16">
+            <p className="text-[#1E293B]/70 text-sm leading-relaxed mb-6 h-16">
               {store.address}
             </p>
             
@@ -63,7 +63,7 @@ const Stores = () => {
               href={store.mapLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center w-full md:w-auto px-8 py-3 border border-[#C9A84C] text-[#C9A84C] hover:bg-[#C9A84C] hover:text-white transition-colors duration-300 font-sans text-xs uppercase tracking-widest"
+              className="inline-flex items-center justify-center w-full md:w-auto px-8 py-3 border border-[#4353FF] text-[#4353FF] hover:bg-[#4353FF] hover:text-white transition-colors duration-300 font-sans text-xs uppercase tracking-wider"
             >
               View Map
             </a>

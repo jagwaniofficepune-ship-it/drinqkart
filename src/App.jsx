@@ -90,19 +90,19 @@ const ConsoleRoute = ({ children, systemId }) => {
   );
 
   return (
-    <div className="flex flex-col h-dvh w-full bg-gray-100 font-sans overflow-hidden">
+    <div className="dk-portal flex flex-col h-dvh w-full bg-gray-100 font-sans overflow-hidden">
       <AppHeader
         isMobileMenuOpen={isMobileMenuOpen}
         onToggleMobileMenu={() => setIsMobileMenuOpen((prev) => !prev)}
       />
-      <div className="flex flex-1 relative min-h-0 overflow-hidden">
+      <div className="dk-body flex flex-1 relative min-h-0 overflow-hidden">
         <AppSidebar
           isMobileMenuOpen={isMobileMenuOpen}
           onCloseMobileMenu={() => setIsMobileMenuOpen(false)}
           externalCollapsed={isSidebarCollapsed}
           onExternalCollapse={setIsSidebarCollapsed}
         />
-        <main className={`flex-1 bg-gray-100 min-w-0 min-h-0 touch-pan-y ${targetSysId === 'whatsapp' ? 'overflow-hidden flex flex-col p-0' : 'overflow-y-auto overflow-x-hidden'}`}>
+        <main data-module={targetSysId || "profile"} className={`dk-content flex-1 bg-gray-100 min-w-0 min-h-0 touch-pan-y ${targetSysId === 'whatsapp' ? 'overflow-hidden flex flex-col p-0' : 'overflow-y-auto overflow-x-hidden'}`}>
           <div className={`min-w-0 max-w-full ${targetSysId === 'whatsapp' ? 'h-full flex flex-col p-0 overflow-hidden' : 'p-1.5 sm:p-3 md:p-4'}`}>
             {childrenWithProps}
           </div>

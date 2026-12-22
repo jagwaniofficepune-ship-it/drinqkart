@@ -61,7 +61,7 @@ const ShopFilter = ({ isCollapsed = false }) => {
     const singleShop = shops[0];
     if (isCollapsed) {
       return (
-        <div className="p-2 border-b border-[#C9A84C]/20 flex justify-center">
+        <div className="p-2 border-b border-[#4353FF]/20 flex justify-center">
           <div
             title={`Assigned Store: ${singleShop}`}
             className="p-2 rounded-lg bg-blue-50 text-blue-700 relative flex items-center justify-center cursor-default"
@@ -74,7 +74,7 @@ const ShopFilter = ({ isCollapsed = false }) => {
     }
 
     return (
-      <div className="p-3 border-b border-[#C9A84C]/20 bg-slate-50/50">
+      <div className="p-3 border-b border-[#4353FF]/20 bg-slate-50/50">
         <div className="flex items-center gap-1.5 mb-1.5">
           <Store className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
@@ -92,7 +92,7 @@ const ShopFilter = ({ isCollapsed = false }) => {
   // 3. Multi-shop mode (Admin or Manager/User with multiple assigned shops)
   if (isCollapsed) {
     return (
-      <div className="p-2 border-b border-[#C9A84C]/20 flex justify-center">
+      <div className="p-2 border-b border-[#4353FF]/20 flex justify-center">
         <button
           type="button"
           title={`Shop Filter: ${selectedShop}`}
@@ -115,7 +115,7 @@ const ShopFilter = ({ isCollapsed = false }) => {
   }
 
   return (
-    <div className="p-3 border-b border-[#C9A84C]/20 bg-slate-50/50">
+    <div className="p-3 border-b border-[#4353FF]/20 bg-slate-50/50">
       <div className="flex items-center gap-1.5 mb-2">
         <Store className="w-3.5 h-3.5 text-slate-400 shrink-0" />
         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">

@@ -297,7 +297,7 @@ export default function SchemeMasterSettings({ readOnly = false }) {
   }, [activeTab, traders, companies, brands, searchTerm]);
 
   return (
-    <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-6 bg-slate-50 min-h-screen text-slate-900 font-sans">
+    <div className="space-y-5 text-slate-900 font-sans">
       {/* Toast Alert */}
       {alert && (
         <div
@@ -316,10 +316,10 @@ export default function SchemeMasterSettings({ readOnly = false }) {
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#C9A84C]/15 text-[#8C6D23] rounded-xl border border-[#C9A84C]/30 text-lg">
+            <span className="p-2 bg-[#4353FF]/15 text-[#3544D9] rounded-xl border border-[#4353FF]/30 text-lg">
               🍾
             </span>
-            <h1 className="text-xl md:text-2xl font-bold font-serif text-slate-900 tracking-tight">
+            <h1 className="text-xl md:text-lg font-extrabold font-sans text-slate-900 tracking-tight">
               Scheme Parties Master
             </h1>
           </div>
@@ -331,15 +331,15 @@ export default function SchemeMasterSettings({ readOnly = false }) {
         {/* Stats Badges & Add Button */}
         <div className="flex items-center gap-2.5 flex-wrap">
           <div className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-semibold text-slate-700 border border-slate-200 flex items-center gap-1.5">
-            <Briefcase size={14} className="text-[#C9A84C]" />
+            <Briefcase size={14} className="text-[#4353FF]" />
             <span>{traders.length} Traders</span>
           </div>
           <div className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-semibold text-slate-700 border border-slate-200 flex items-center gap-1.5">
-            <Building2 size={14} className="text-[#C9A84C]" />
+            <Building2 size={14} className="text-[#4353FF]" />
             <span>{companies.length} Companies</span>
           </div>
           <div className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-semibold text-slate-700 border border-slate-200 flex items-center gap-1.5">
-            <Tag size={14} className="text-[#C9A84C]" />
+            <Tag size={14} className="text-[#4353FF]" />
             <span>{brands.length} Brands</span>
           </div>
 
@@ -347,7 +347,7 @@ export default function SchemeMasterSettings({ readOnly = false }) {
             <button
               type="button"
               onClick={openAddModal}
-              className="px-4 py-2 bg-[#C9A84C] hover:bg-[#b0913b] text-slate-950 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 bg-[#4353FF] hover:bg-[#3544D9] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <Plus size={16} />
               <span>
@@ -368,7 +368,7 @@ export default function SchemeMasterSettings({ readOnly = false }) {
           }}
           className={`px-4 py-2 text-xs md:text-sm font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
             activeTab === 'traders'
-              ? 'bg-charcoal text-[#C9A84C] shadow-xs'
+              ? 'bg-charcoal text-[#4353FF] shadow-xs'
               : 'text-slate-600 hover:bg-slate-200/60'
           }`}
         >
@@ -384,7 +384,7 @@ export default function SchemeMasterSettings({ readOnly = false }) {
           }}
           className={`px-4 py-2 text-xs md:text-sm font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
             activeTab === 'companies'
-              ? 'bg-charcoal text-[#C9A84C] shadow-xs'
+              ? 'bg-charcoal text-[#4353FF] shadow-xs'
               : 'text-slate-600 hover:bg-slate-200/60'
           }`}
         >
@@ -400,7 +400,7 @@ export default function SchemeMasterSettings({ readOnly = false }) {
           }}
           className={`px-4 py-2 text-xs md:text-sm font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
             activeTab === 'brands'
-              ? 'bg-charcoal text-[#C9A84C] shadow-xs'
+              ? 'bg-charcoal text-[#4353FF] shadow-xs'
               : 'text-slate-600 hover:bg-slate-200/60'
           }`}
         >
@@ -418,7 +418,7 @@ export default function SchemeMasterSettings({ readOnly = false }) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={`Search ${activeTab}...`}
-            className="w-full pl-9 pr-3 py-2 text-xs md:text-sm border border-slate-200 rounded-xl bg-slate-50/50 focus:bg-white focus:border-[#C9A84C] focus:ring-1 focus:ring-[#C9A84C] outline-none transition-all"
+            className="w-full pl-9 pr-3 py-2 text-xs md:text-sm border border-slate-200 rounded-xl bg-slate-50/50 focus:bg-white focus:border-[#4353FF] focus:ring-1 focus:ring-[#4353FF] outline-none transition-all"
           />
         </div>
 
@@ -430,7 +430,7 @@ export default function SchemeMasterSettings({ readOnly = false }) {
       {/* Table / List View */}
       {loading ? (
         <div className="p-12 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
-          <RefreshCw className="animate-spin mx-auto mb-2 text-[#C9A84C]" size={28} />
+          <RefreshCw className="animate-spin mx-auto mb-2 text-[#4353FF]" size={28} />
           <p className="text-sm font-medium">Loading scheme options...</p>
         </div>
       ) : currentList.length === 0 ? (
@@ -471,7 +471,7 @@ export default function SchemeMasterSettings({ readOnly = false }) {
                           type="button"
                           onClick={() => openEditModal(item)}
                           title="Edit"
-                          className="p-1.5 text-[#8C6D23] hover:text-[#C9A84C] hover:bg-[#C9A84C]/10 rounded-lg cursor-pointer transition-all"
+                          className="p-1.5 text-[#3544D9] hover:text-[#4353FF] hover:bg-[#4353FF]/10 rounded-lg cursor-pointer transition-all"
                         >
                           <Edit2 size={15} />
                         </button>
@@ -498,7 +498,7 @@ export default function SchemeMasterSettings({ readOnly = false }) {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-scale-up space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold font-serif text-slate-900">
+              <h3 className="text-base font-bold font-sans text-slate-900">
                 {editingItem
                   ? `Edit ${activeTab === 'traders' ? 'Trader' : activeTab === 'companies' ? 'Company' : 'Brand'}`
                   : `New ${activeTab === 'traders' ? 'Trader' : activeTab === 'companies' ? 'Company' : 'Brand'}`}
@@ -529,7 +529,7 @@ export default function SchemeMasterSettings({ readOnly = false }) {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder={`Enter ${activeTab === 'traders' ? 'trader' : activeTab === 'companies' ? 'company' : 'brand'} name...`}
-                  className="w-full text-xs md:text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white outline-none focus:border-[#C9A84C]"
+                  className="w-full text-xs md:text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white outline-none focus:border-[#4353FF]"
                 />
               </div>
 
@@ -544,7 +544,7 @@ export default function SchemeMasterSettings({ readOnly = false }) {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 bg-[#C9A84C] hover:bg-[#b0913b] text-slate-950 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  className="px-5 py-2 bg-[#4353FF] hover:bg-[#3544D9] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                 >
                   <Save size={15} />
                   <span>{saving ? 'Saving...' : editingItem ? 'Save Changes' : 'Add Item'}</span>

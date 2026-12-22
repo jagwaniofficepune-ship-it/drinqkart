@@ -182,6 +182,7 @@ const Payroll = () => {
         const empDoj = row[17] && row[17] !== '-' ? row[17] : null;
 
         const empObj = {
+            employee_id: empId,
             id: empId,
             code: empId,
             name: empName,

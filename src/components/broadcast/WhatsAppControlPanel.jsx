@@ -2,10 +2,11 @@ import React, { useEffect, useState, useRef } from 'react'
 import { useChatStore } from '../../store/useChatStore'
 import { supabase } from '../../lib/supabase'
 import {
+  ArrowLeft,
   Search,
   UserPlus,
   Send,
-  Plus,
+  Paperclip,
   Smile,
   FileText,
   Music,
@@ -14,8 +15,6 @@ import {
   Check,
   CheckCheck,
   MessageSquare,
-  Phone,
-  MoreVertical,
   AlertCircle,
   Edit2,
   Image as ImageIcon
@@ -24,6 +23,7 @@ import EditContactModal from './EditContactModal'
 import WhatsAppContactAvatar from './WhatsAppContactAvatar'
 
 export default function WhatsAppControlPanel() {
+  const [showList, setShowList] = useState(false)
   const {
     whatsappConversations,
     selectedConversationId,
@@ -298,27 +298,27 @@ export default function WhatsAppControlPanel() {
       {/* ======================================================== */}
       {/* LEFT SIDEBAR: CONVERSATIONS LIST                          */}
       {/* ======================================================== */}
-      <div className="w-full md:w-72 lg:w-80 border-r border-gray-100 flex flex-col h-full bg-white shrink-0 min-h-0 overflow-hidden">
+      <div className={`w-full md:w-1/3 md:min-w-[250px] border-r border-slate-200 flex-col h-full bg-white shrink-0 min-h-0 overflow-hidden ${selectedConversationId && !showList ? "hidden md:flex" : "flex"}`}>
         {/* Sidebar Header - Fixed Position */}
-        <div className="sticky top-0 z-10 shrink-0 p-3.5 border-b border-gray-100 flex items-center justify-between bg-white">
-          <h2 className="text-sm font-bold text-gray-900 tracking-tight flex items-center gap-2">
+        <div className="sticky top-0 z-10 shrink-0 px-3 pt-2 pb-1 flex items-center justify-between gap-1 bg-slate-50">
+          <h2 className="wa-list-title text-slate-800">
             <span>💬</span> WhatsApp Live Chats
           </h2>
 
           <button
             onClick={() => setIsNewContactModalOpen(true)}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-[#25D366] hover:bg-green-600 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
+            className="flex items-center gap-1 p-1.5 text-emerald-700 hover:bg-emerald-100 text-xs font-bold rounded-lg transition-all cursor-pointer"
             title="Start new WhatsApp Chat"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            <span>+ New Chat</span>
+            <span>New chat</span>
           </button>
         </div>
 
         {/* Search Bar - Fixed Position */}
-        <div className="shrink-0 p-3 border-b border-gray-100 bg-gray-50/50">
+        <div className="shrink-0 px-3 pb-3 border-b border-slate-100 bg-slate-50">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-gray-400" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               placeholder="Search chat or phone..."
@@ -346,8 +346,8 @@ export default function WhatsAppControlPanel() {
               return (
                 <div
                   key={conv.id}
-                  onClick={() => selectWhatsAppConversation(conv.id)}
-                  className={`p-3 flex items-center gap-3 cursor-pointer transition-all hover:bg-emerald-50/60 ${isSelected ? 'bg-emerald-50/90 border-l-4 border-[#25D366]' : ''
+                  onClick={() => { setShowList(false); selectWhatsAppConversation(conv.id) }}
+                  className={`px-3 py-3 flex items-center gap-2.5 cursor-pointer transition-colors hover:bg-slate-50 ${isSelected ? 'bg-emerald-50 hover:bg-emerald-50' : ''
                     }`}
                 >
                   {/* Clickable Avatar to view profile & edit */}
@@ -380,11 +380,11 @@ export default function WhatsAppControlPanel() {
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <div className="text-xs text-gray-500 truncate max-w-[180px]">
+                      <div className="text-[11px] text-slate-500 truncate">
                         {renderConversationPreview(conv.last_message_text)}
                       </div>
                       {hasUnread && (
-                        <span className="ml-2 w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0 shadow-sm">
+                        <span className="ml-2 min-w-4 px-1 h-4 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0 shadow-sm">
                           {conv.unread_count}
                         </span>
                       )}
@@ -401,11 +401,14 @@ export default function WhatsAppControlPanel() {
       {/* RIGHT MAIN VIEW: ACTIVE CHAT FEED & COMPOSER             */}
       {/* ======================================================== */}
       {selectedConversationId ? (
-        <div className="flex-1 flex flex-col h-full min-h-0 bg-[#efeae2]/30 relative overflow-hidden">
+        <div className={`flex-1 min-w-0 flex-col h-full min-h-0 bg-[#EFEAE2] relative overflow-hidden ${showList ? "hidden md:flex" : "flex"}`}>
           {/* Chat Header - Fixed Position */}
-          <div className="sticky top-0 z-20 shrink-0 p-3.5 bg-white border-b border-gray-100 flex items-center justify-between shadow-xs">
-            <div className="flex items-center gap-3">
-              {/* Clickable Profile Picture */}
+          <div className="sticky top-0 z-20 shrink-0 px-3 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between shadow-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <button type="button" aria-label="Back to conversations" onClick={() => setShowList(true)}
+                className="md:hidden shrink-0 p-2 text-slate-600">
+                <ArrowLeft size={18} />
+              </button>
               <div
                 onClick={() => handleOpenContactProfile(activeConversation || { id: selectedConversationId, whatsapp_contacts: activeContact })}
                 title="Click to view profile & edit contact"
@@ -419,16 +422,14 @@ export default function WhatsAppControlPanel() {
                   className="ring-2 ring-transparent hover:ring-emerald-500 transition-all"
                 />
               </div>
-              <div>
-                <h3 
-                  onClick={() => handleOpenContactProfile(activeConversation || { id: selectedConversationId, whatsapp_contacts: activeContact })}
-                  className="text-sm font-bold text-gray-900 cursor-pointer hover:text-emerald-700 transition-colors"
+              <div className="min-w-0">
+                <h3 onClick={() => handleOpenContactProfile(activeConversation || { id: selectedConversationId, whatsapp_contacts: activeContact })}
+                  className="truncate text-sm font-bold text-gray-900 cursor-pointer hover:text-emerald-700 transition-colors"
                   title="Click to edit contact"
                 >
                   {activeContact?.name || selectedConversationId.split('@')[0]}
                 </h3>
-                <p className="text-[11px] text-gray-500 font-medium flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                <p className="text-[10px] text-emerald-700 font-semibold truncate">
                   +{activeContact?.phone_number || selectedConversationId.split('@')[0]}
                 </p>
               </div>
@@ -437,16 +438,16 @@ export default function WhatsAppControlPanel() {
             <div className="flex items-center">
               <button
                 onClick={() => handleOpenContactProfile(activeConversation || { id: selectedConversationId, whatsapp_contacts: activeContact })}
-                className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-2 py-2 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
               >
                 <Edit2 className="w-3.5 h-3.5" />
-                <span>Edit Contact</span>
+                <span className="sr-only sm:not-sr-only">Edit Contact</span>
               </button>
             </div>
           </div>
 
           {/* Messages Scroll Feed */}
-          <div ref={messagesContainerRef} className="flex-1 p-4 overflow-y-auto space-y-3 min-h-0">
+          <div ref={messagesContainerRef} className="flex-1 p-3 sm:p-4 overflow-y-auto space-y-3 min-h-0">
             {whatsappMessages.length === 0 ? (
               <div className="h-full flex items-center justify-center text-center text-gray-400">
                 <div>
@@ -465,9 +466,9 @@ export default function WhatsAppControlPanel() {
                     className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[75%] sm:max-w-[65%] px-3.5 py-2 rounded-2xl shadow-xs text-xs relative ${isMe
-                          ? 'bg-gradient-to-r from-[#25D366] to-emerald-600 text-white rounded-tr-none'
-                          : 'bg-white text-gray-900 rounded-tl-none border border-gray-100'
+                      className={`max-w-[min(85%,28rem)] px-3.5 py-2.5 rounded-2xl shadow-sm text-xs relative ${isMe
+                          ? 'bg-[#D9FDD3] text-slate-900 rounded-tr-sm'
+                          : 'bg-white text-slate-800 rounded-tl-sm'
                         }`}
                     >
                       {/* Smart Media Component (Video/GIF, Audio, Document, Image) */}
@@ -482,8 +483,7 @@ export default function WhatsAppControlPanel() {
 
                       {/* Message Footer (Time & Read Status Ticks) */}
                       <div
-                        className={`flex items-center justify-end gap-1 mt-1 text-[9px] ${isMe ? 'text-emerald-100' : 'text-gray-400'
-                          }`}
+                        className="flex items-center justify-end gap-1 mt-1 text-[10px] text-slate-500"
                       >
                         <span>{formatMessageTime(msg.timestamp)}</span>
 
@@ -491,14 +491,14 @@ export default function WhatsAppControlPanel() {
                           <span className="ml-1">
                             {msg.status === 'failed' ? (
                               <span title={msg.error_message || "Delivery failed (SafeMode Volume Cap or invalid number)"}>
-                                <AlertCircle className="w-3.5 h-3.5 text-red-300 inline" />
+                                <AlertCircle className="w-3.5 h-3.5 text-red-600 inline" />
                               </span>
                             ) : msg.status === 'seen' || msg.ack_code === 3 ? (
-                              <CheckCheck className="w-3.5 h-3.5 text-cyan-300 inline" />
+                              <CheckCheck className="w-3.5 h-3.5 text-sky-500 inline" />
                             ) : msg.status === 'reached' || msg.ack_code === 2 ? (
-                              <CheckCheck className="w-3.5 h-3.5 text-white/80 inline" />
+                              <CheckCheck className="w-3.5 h-3.5 text-slate-500 inline" />
                             ) : (
-                              <Check className="w-3.5 h-3.5 text-white/70 inline" />
+                              <Check className="w-3.5 h-3.5 text-slate-500 inline" />
                             )}
                           </span>
                         )}
@@ -512,7 +512,7 @@ export default function WhatsAppControlPanel() {
           </div>
 
           {/* Bottom Message Input Bar - Fixed bottom */}
-          <div className="sticky bottom-0 z-20 shrink-0 p-3 bg-white border-t border-gray-100 relative">
+          <div className="bottom-0 z-20 shrink-0 p-2 bg-white border-t border-gray-100 relative">
             {/* Attachment Menu Popup */}
             {showAttachmentMenu && (
               <div className="absolute bottom-16 left-3 bg-white border border-gray-200 rounded-2xl p-3 shadow-xl flex flex-col gap-2 z-30 animate-in fade-in slide-in-from-bottom-2 min-w-[200px]">
@@ -586,7 +586,7 @@ export default function WhatsAppControlPanel() {
 
             {/* Emoji Picker Popup */}
             {showEmojiPicker && (
-              <div className="absolute bottom-16 left-12 bg-white border border-gray-200 rounded-2xl p-3 shadow-xl z-30 animate-in fade-in slide-in-from-bottom-2 w-72 sm:w-80 flex flex-col gap-2">
+              <div className="absolute bottom-16 left-2 sm:left-12 bg-white border border-gray-200 rounded-2xl p-3 shadow-xl z-30 animate-in fade-in slide-in-from-bottom-2 w-72 max-w-[calc(100%-1rem)] sm:w-80 flex flex-col gap-2">
                 <div className="flex justify-between items-center pb-1.5 border-b border-gray-100">
                   <span className="text-xs font-bold text-gray-800">Select Emoji</span>
                   <button
@@ -677,7 +677,7 @@ export default function WhatsAppControlPanel() {
                   }`}
                 title="Attach Media or File"
               >
-                <Plus className="w-5 h-5" />
+                <Paperclip className="w-4 h-4" />
               </button>
 
               {/* Emoji Button */}
@@ -691,31 +691,31 @@ export default function WhatsAppControlPanel() {
                   }`}
                 title="Add Emoji"
               >
-                <Smile className="w-5 h-5" />
+                <Smile className="w-4 h-4" />
               </button>
 
               {/* Message Input Box */}
               <input
                 type="text"
-                placeholder="Type a WhatsApp message..."
+                placeholder={`Message ${activeContact?.name || selectedConversationId.split("@")[0]}...`}
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                className="flex-1 px-4 py-2.5 bg-gray-100 border border-transparent focus:border-emerald-500 focus:bg-white rounded-xl text-xs font-medium outline-none transition-all"
+                className="min-w-0 flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:bg-white rounded-xl text-xs font-medium outline-none transition-all"
               />
 
               {/* Send Button */}
               <button
                 type="submit"
                 disabled={isSending || isUploading || (!inputText.trim() && !mediaUrlInput.trim())}
-                className="p-2.5 bg-gradient-to-r from-[#25D366] to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-xl shadow-md shadow-green-500/20 disabled:opacity-40 transition-all flex items-center justify-center cursor-pointer"
+                className="p-2.5 sm:px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold gap-1.5 disabled:opacity-40 transition-all flex items-center justify-center cursor-pointer"
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-4 h-4" /><span className="sr-only sm:not-sr-only">Send</span>
               </button>
             </form>
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex items-center justify-center bg-gray-50 text-center p-8">
+        <div className="flex-1 hidden md:flex items-center justify-center bg-[#EFEAE2] text-center p-4">
           <div>
             <MessageSquare className="w-16 h-16 text-emerald-500/30 mx-auto mb-3" />
             <h3 className="text-base font-bold text-gray-800 mb-1">Select a Conversation</h3>

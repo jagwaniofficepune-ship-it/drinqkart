@@ -498,7 +498,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
   const activeCount = items.filter((it) => it.is_active !== false).length;
 
   return (
-    <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-6 bg-slate-50 min-h-screen text-slate-900 font-sans">
+    <div className="space-y-5 text-slate-900 font-sans">
       {/* Toast Alert */}
       {alert && (
         <div
@@ -517,10 +517,10 @@ export default function ShopVisitSettings({ readOnly = false }) {
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#C9A84C]/15 text-[#8C6D23] rounded-xl border border-[#C9A84C]/30 text-lg">
+            <span className="p-2 bg-[#4353FF]/15 text-[#3544D9] rounded-xl border border-[#4353FF]/30 text-lg">
               🏪
             </span>
-            <h1 className="text-xl md:text-2xl font-bold font-serif text-slate-900 tracking-tight">
+            <h1 className="text-xl md:text-lg font-extrabold font-sans text-slate-900 tracking-tight">
               Shop Visit Checklist Master
             </h1>
           </div>
@@ -532,7 +532,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
         {/* Stats Badges & Actions */}
         <div className="flex items-center gap-2.5 flex-wrap">
           <div className="px-3 py-1.5 bg-slate-100 rounded-lg text-xs font-semibold text-slate-700 border border-slate-200 flex items-center gap-1.5">
-            <Layers size={14} className="text-[#C9A84C]" />
+            <Layers size={14} className="text-[#4353FF]" />
             <span>{existingGroups.length} Categories</span>
           </div>
           <div className="px-3 py-1.5 bg-emerald-50 rounded-lg text-xs font-semibold text-emerald-800 border border-emerald-200 flex items-center gap-1.5">
@@ -544,7 +544,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
             <button
               type="button"
               onClick={openAddModal}
-              className="px-4 py-2 bg-[#C9A84C] hover:bg-[#b0913b] text-slate-950 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 bg-[#4353FF] hover:bg-[#3544D9] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <Plus size={16} />
               <span>Add Checklist Option</span>
@@ -562,7 +562,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search checklist options by name, category, or ID..."
-            className="w-full pl-9 pr-3 py-2 text-xs md:text-sm border border-slate-200 rounded-xl bg-slate-50/50 focus:bg-white focus:border-[#C9A84C] focus:ring-1 focus:ring-[#C9A84C] outline-none transition-all"
+            className="w-full pl-9 pr-3 py-2 text-xs md:text-sm border border-slate-200 rounded-xl bg-slate-50/50 focus:bg-white focus:border-[#4353FF] focus:ring-1 focus:ring-[#4353FF] outline-none transition-all"
           />
         </div>
 
@@ -572,7 +572,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
           <select
             value={selectedGroup}
             onChange={(e) => setSelectedGroup(e.target.value)}
-            className="text-xs font-medium border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-800 outline-none focus:border-[#C9A84C] cursor-pointer"
+            className="text-xs font-medium border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-800 outline-none focus:border-[#4353FF] cursor-pointer"
           >
             <option value="ALL">All Categories ({totalCount})</option>
             {existingGroups.map((grp) => {
@@ -590,7 +590,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
       {/* Checklist Content by Category */}
       {loading ? (
         <div className="p-12 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
-          <RefreshCw className="animate-spin mx-auto mb-2 text-[#C9A84C]" size={28} />
+          <RefreshCw className="animate-spin mx-auto mb-2 text-[#4353FF]" size={28} />
           <p className="text-sm font-medium">Loading shop visit checklist options...</p>
         </div>
       ) : Object.keys(groupedView).length === 0 ? (
@@ -610,8 +610,8 @@ export default function ShopVisitSettings({ readOnly = false }) {
               {/* Category Header */}
               <div className="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#C9A84C]" />
-                  <h2 className="text-sm font-bold font-serif text-slate-800 uppercase tracking-wide">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#4353FF]" />
+                  <h2 className="text-sm font-bold font-sans text-slate-800 uppercase tracking-wide">
                     {groupName}
                   </h2>
                   <span className="text-xs text-slate-500 font-mono">({groupItems.length} items)</span>
@@ -695,7 +695,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
                           type="button"
                           onClick={() => openEditModal(item)}
                           title="Edit Item"
-                          className="p-1.5 text-[#8C6D23] hover:text-[#C9A84C] hover:bg-[#C9A84C]/10 rounded-lg cursor-pointer transition-all"
+                          className="p-1.5 text-[#3544D9] hover:text-[#4353FF] hover:bg-[#4353FF]/10 rounded-lg cursor-pointer transition-all"
                         >
                           <Edit2 size={16} />
                         </button>
@@ -726,7 +726,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <span className="text-xl">{formIcon || '📋'}</span>
-                <h3 className="text-base font-bold font-serif text-slate-900">
+                <h3 className="text-base font-bold font-sans text-slate-900">
                   {editingItem ? 'Edit Checklist Option' : 'New Shop Visit Checklist Option'}
                 </h3>
               </div>
@@ -748,7 +748,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
                 <select
                   value={formGroup}
                   onChange={(e) => setFormGroup(e.target.value)}
-                  className="w-full text-xs md:text-sm border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-800 outline-none focus:border-[#C9A84C]"
+                  className="w-full text-xs md:text-sm border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-800 outline-none focus:border-[#4353FF]"
                 >
                   {existingGroups.map((grp) => (
                     <option key={grp} value={grp}>
@@ -765,7 +765,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
                     value={formCustomGroup}
                     onChange={(e) => setFormCustomGroup(e.target.value)}
                     placeholder="Enter new category name (e.g. Electrical & Generator)..."
-                    className="w-full mt-2 text-xs md:text-sm border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 outline-none focus:border-[#C9A84C]"
+                    className="w-full mt-2 text-xs md:text-sm border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 outline-none focus:border-[#4353FF]"
                   />
                 )}
               </div>
@@ -776,12 +776,12 @@ export default function ShopVisitSettings({ readOnly = false }) {
                   <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Checklist Item Name <span className="text-rose-500">*</span>
                   </label>
-                  <label className="text-[11px] text-[#8C6D23] font-medium flex items-center gap-1 cursor-pointer">
+                  <label className="text-[11px] text-[#3544D9] font-medium flex items-center gap-1 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={autoIconEnabled}
                       onChange={(e) => setAutoIconEnabled(e.target.checked)}
-                      className="rounded text-[#C9A84C]"
+                      className="rounded text-[#4353FF]"
                     />
                     <span>Auto-suggest icon from name</span>
                   </label>
@@ -792,7 +792,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
                   value={formLabel}
                   onChange={(e) => handleLabelChange(e.target.value)}
                   placeholder="e.g. Inverter Battery Water, CCTV Backup Screen..."
-                  className="w-full text-xs md:text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white outline-none focus:border-[#C9A84C]"
+                  className="w-full text-xs md:text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white outline-none focus:border-[#4353FF]"
                 />
               </div>
 
@@ -800,7 +800,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
               <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1">
-                    <Sparkles size={14} className="text-[#C9A84C]" />
+                    <Sparkles size={14} className="text-[#4353FF]" />
                     <span>Relevant Icon / Emoji</span>
                   </label>
                   <div className="flex items-center gap-2">
@@ -843,7 +843,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
                             }}
                             className={`w-7 h-7 text-base rounded-md flex items-center justify-center transition-all ${
                               formIcon === em
-                                ? 'bg-[#C9A84C] text-slate-950 scale-110 shadow-xs'
+                                ? 'bg-[#4353FF] text-white scale-110 shadow-xs'
                                 : 'bg-white hover:bg-slate-200 text-slate-800 border border-slate-200'
                             }`}
                           >
@@ -882,7 +882,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
                   id="formIsActive"
                   checked={formIsActive}
                   onChange={(e) => setFormIsActive(e.target.checked)}
-                  className="rounded text-[#C9A84C] focus:ring-[#C9A84C] w-4 h-4 cursor-pointer"
+                  className="rounded text-[#4353FF] focus:ring-[#4353FF] w-4 h-4 cursor-pointer"
                 />
                 <label htmlFor="formIsActive" className="text-xs font-semibold text-slate-800 cursor-pointer">
                   Item is active (shown in shop visit check list)
@@ -901,7 +901,7 @@ export default function ShopVisitSettings({ readOnly = false }) {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 bg-[#C9A84C] hover:bg-[#b0913b] text-slate-950 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  className="px-5 py-2 bg-[#4353FF] hover:bg-[#3544D9] text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                 >
                   <Save size={15} />
                   <span>{saving ? 'Saving...' : editingItem ? 'Save Changes' : 'Create Option'}</span>

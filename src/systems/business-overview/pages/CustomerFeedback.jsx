@@ -291,20 +291,20 @@ export default function CustomerFeedback() {
   };
 
   return (
-    <div className="p-4 bg-[#FAFAFA] min-h-screen text-[#1A1A1A] font-sans flex flex-col gap-4">
+    <div className="min-w-0 text-[#1E293B] font-sans flex flex-col gap-4">
       {/* 1. Header & Top Control Bar */}
-      <div className="bg-white p-4 border-[0.5px] border-[#1A1A1A]/10 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+      <div className="bg-white p-4 border border-slate-200 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         {/* Left Side Filters */}
         <div className="flex flex-wrap items-center gap-3 flex-1">
           {/* Search bar */}
           <div className="relative flex-1 min-w-[200px] max-w-sm">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#1A1A1A]/40" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#1E293B]/40" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name, contact, ID..."
-              className="w-full pl-9 pr-3 py-2 bg-white border border-[#1A1A1A]/20 rounded-md text-xs text-[#1A1A1A] placeholder-[#1A1A1A]/40 focus:outline-none focus:border-[#C9A84C] transition-colors"
+              className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-md text-xs text-[#1E293B] placeholder-[#1E293B]/40 focus:outline-none focus:border-[#4353FF] transition-colors"
             />
           </div>
 
@@ -314,7 +314,7 @@ export default function CustomerFeedback() {
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="bg-white border border-[#1A1A1A]/20 rounded-md text-xs px-3 py-2 text-[#1A1A1A] focus:outline-none focus:border-[#C9A84C] min-w-[130px]"
+              className="bg-white border border-slate-200 rounded-md text-xs px-3 py-2 text-[#1E293B] focus:outline-none focus:border-[#4353FF] min-w-[130px]"
             />
           </div>
 
@@ -323,7 +323,7 @@ export default function CustomerFeedback() {
             <select
               value={selectedStore}
               onChange={(e) => setSelectedStore(e.target.value)}
-              className="bg-white border border-[#1A1A1A]/20 rounded-md text-xs px-3 py-2 text-[#1A1A1A] focus:outline-none focus:border-[#C9A84C] cursor-pointer"
+              className="bg-white border border-slate-200 rounded-md text-xs px-3 py-2 text-[#1E293B] focus:outline-none focus:border-[#4353FF] cursor-pointer"
             >
               <option value="">All Stores</option>
               {shops.map((shop) => (
@@ -354,7 +354,7 @@ export default function CustomerFeedback() {
         {canView && (
           <button
             onClick={handleOpenAdd}
-            className="flex items-center justify-center gap-1.5 px-4 py-2 bg-[#C9A84C] hover:bg-[#b8973b] text-[#1c120c] font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-xs cursor-pointer shrink-0"
+            className="flex items-center justify-center gap-1.5 px-4 py-2 bg-[#4353FF] hover:bg-[#3544D9] text-white font-bold text-xs uppercase tracking-wider rounded-md transition-colors shadow-xs cursor-pointer shrink-0"
           >
             <Plus size={14} />
             <span>Add Feedback</span>
@@ -363,11 +363,11 @@ export default function CustomerFeedback() {
       </div>
 
       {/* 2. Main Data Table */}
-      <div className="bg-white border-[0.5px] border-[#1A1A1A]/10 shadow-xs overflow-hidden flex-1 flex flex-col rounded-md">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex-1 flex flex-col rounded-md">
         <div className="overflow-x-auto custom-scrollbar flex-1">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#1A1A1A] border-b border-[#1A1A1A] text-[#C9A84C] uppercase tracking-wider font-semibold text-[10px]">
+              <tr className="bg-slate-800 border-b border-[#1E293B] text-white uppercase tracking-wider font-semibold text-[10px]">
                 <th className="py-3 px-3 w-10 text-center">#</th>
                 <th className="py-3 px-3 min-w-[100px]">Feedback Date</th>
                 <th className="py-3 px-3 min-w-[100px]">Complaint ID</th>
@@ -385,7 +385,7 @@ export default function CustomerFeedback() {
               {loading ? (
                 <tr>
                   <td colSpan={canModify ? 11 : 10} className="py-16 text-center text-slate-400">
-                    <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-[#C9A84C]" />
+                    <RefreshCw size={20} className="animate-spin mx-auto mb-2 text-[#4353FF]" />
                     <span className="font-medium">Loading feedback records...</span>
                   </td>
                 </tr>
@@ -403,7 +403,7 @@ export default function CustomerFeedback() {
                       <td className="py-3.5 px-3 font-medium whitespace-nowrap">
                         {row.feedback_date ? new Date(row.feedback_date).toLocaleDateString('en-GB') : '—'}
                       </td>
-                      <td className="py-3.5 px-3 font-semibold text-[#8C6D23] font-mono">
+                      <td className="py-3.5 px-3 font-semibold text-[#3544D9] font-mono">
                         {row.complaint_id || '—'}
                       </td>
                       <td className="py-3.5 px-3 whitespace-nowrap">{row.store_name || '—'}</td>
@@ -437,7 +437,7 @@ export default function CustomerFeedback() {
                           <div className="flex items-center justify-center gap-2">
                             <button
                               onClick={() => handleOpenEdit(row)}
-                              className="p-1 text-slate-400 hover:text-[#C9A84C] transition-colors rounded hover:bg-slate-100"
+                              className="p-1 text-slate-400 hover:text-[#4353FF] transition-colors rounded hover:bg-slate-100"
                               title="Edit Record"
                             >
                               <Edit3 size={14} />
@@ -459,19 +459,19 @@ export default function CustomerFeedback() {
             </tbody>
           </table>
         </div>
-        <div className="p-3 bg-slate-50 border-t border-[#1A1A1A]/10 text-center shrink-0">
-          <p className="text-[10px] text-gray-400 font-sans">Powered by <span className="font-bold text-[#8C6D23]">Botivate</span></p>
+        <div className="p-3 bg-slate-50 border-t border-slate-200 text-center shrink-0">
+          <p className="text-[10px] text-gray-400 font-sans">Powered by <span className="font-bold text-[#3544D9]">Botivate</span></p>
         </div>
       </div>
 
       {/* 3. Single-View Add/Edit Feedback Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#1A1A1A]/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#1E293B]/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-lg shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden flex flex-col">
             {/* Modal Header */}
-            <div className="bg-[#1C120C] text-white px-5 py-4 flex items-center justify-between border-b border-[#C9A84C]/30">
-              <h3 className="text-sm font-bold tracking-wider uppercase font-serif text-white flex items-center gap-2">
-                <MessageSquare size={16} className="text-[#C9A84C]" />
+            <div className="bg-[#1E293B] text-white px-5 py-4 flex items-center justify-between border-b border-[#4353FF]/30">
+              <h3 className="text-sm font-bold tracking-wider uppercase font-sans text-white flex items-center gap-2">
+                <MessageSquare size={16} className="text-[#4353FF]" />
                 {editingRow ? 'Edit Customer Feedback' : 'Add Customer Feedback'}
               </h3>
               <button
@@ -494,7 +494,7 @@ export default function CustomerFeedback() {
                   value={formValues.store_name}
                   onChange={handleInputChange}
                   required
-                  className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#C9A84C] rounded-md"
+                  className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#4353FF] rounded-md"
                 >
                   <option value="" disabled>-- Select Store --</option>
                   {shops.map((shop) => (
@@ -517,7 +517,7 @@ export default function CustomerFeedback() {
                   onChange={handleInputChange}
                   required
                   placeholder="Enter customer name"
-                  className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#C9A84C] rounded-md placeholder-slate-400"
+                  className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#4353FF] rounded-md placeholder-slate-400"
                 />
               </div>
 
@@ -534,7 +534,7 @@ export default function CustomerFeedback() {
                   required
                   maxLength={15}
                   placeholder="Enter mobile number"
-                  className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs font-mono focus:outline-none focus:border-[#C9A84C] rounded-md placeholder-slate-400"
+                  className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs font-mono focus:outline-none focus:border-[#4353FF] rounded-md placeholder-slate-400"
                 />
               </div>
 
@@ -549,7 +549,7 @@ export default function CustomerFeedback() {
                   value={formValues.feedback_date}
                   onChange={handleInputChange}
                   required
-                  className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#C9A84C] rounded-md"
+                  className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#4353FF] rounded-md"
                 />
               </div>
 
@@ -564,7 +564,7 @@ export default function CustomerFeedback() {
                     onClick={() => setFormValues((prev) => ({ ...prev, preferred_brand: 'Yes / हाँ' }))}
                     className={`py-2 text-xs font-bold border rounded-md transition-all cursor-pointer ${
                       formValues.preferred_brand === 'Yes / हाँ'
-                        ? 'bg-[#1C120C] text-[#C9A84C] border-[#C9A84C]'
+                        ? 'bg-[#1E293B] text-[#4353FF] border-[#4353FF]'
                         : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
                     }`}
                   >
@@ -575,7 +575,7 @@ export default function CustomerFeedback() {
                     onClick={() => setFormValues((prev) => ({ ...prev, preferred_brand: 'No / नहीं' }))}
                     className={`py-2 text-xs font-bold border rounded-md transition-all cursor-pointer ${
                       formValues.preferred_brand === 'No / नहीं'
-                        ? 'bg-[#1C120C] text-[#C9A84C] border-[#C9A84C]'
+                        ? 'bg-[#1E293B] text-[#4353FF] border-[#4353FF]'
                         : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
                     }`}
                   >
@@ -595,7 +595,7 @@ export default function CustomerFeedback() {
                     onClick={() => setFormValues((prev) => ({ ...prev, beer_chilled: 'Yes / हाँ' }))}
                     className={`py-2 text-xs font-bold border rounded-md transition-all cursor-pointer ${
                       formValues.beer_chilled === 'Yes / हाँ'
-                        ? 'bg-[#1C120C] text-[#C9A84C] border-[#C9A84C]'
+                        ? 'bg-[#1E293B] text-[#4353FF] border-[#4353FF]'
                         : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
                     }`}
                   >
@@ -606,7 +606,7 @@ export default function CustomerFeedback() {
                     onClick={() => setFormValues((prev) => ({ ...prev, beer_chilled: 'No / नहीं' }))}
                     className={`py-2 text-xs font-bold border rounded-md transition-all cursor-pointer ${
                       formValues.beer_chilled === 'No / नहीं'
-                        ? 'bg-[#1C120C] text-[#C9A84C] border-[#C9A84C]'
+                        ? 'bg-[#1E293B] text-[#4353FF] border-[#4353FF]'
                         : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
                     }`}
                   >
@@ -630,7 +630,7 @@ export default function CustomerFeedback() {
                         onClick={() => setFormValues((prev) => ({ ...prev, staff_behaviour: beh }))}
                         className={`py-2 text-xs font-bold border rounded-md transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-[#1C120C] text-[#C9A84C] border-[#C9A84C]'
+                            ? 'bg-[#1E293B] text-[#4353FF] border-[#4353FF]'
                             : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
                         }`}
                       >
@@ -652,7 +652,7 @@ export default function CustomerFeedback() {
                   onChange={handleInputChange}
                   rows={3}
                   placeholder="Enter your suggestion..."
-                  className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#C9A84C] rounded-md placeholder-slate-400"
+                  className="w-full bg-white border border-slate-300 text-slate-800 px-3.5 py-2 text-xs focus:outline-none focus:border-[#4353FF] rounded-md placeholder-slate-400"
                 />
               </div>
 
@@ -668,7 +668,7 @@ export default function CustomerFeedback() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-6 py-2 bg-[#C9A84C] hover:bg-[#b8973b] text-[#1c120c] text-xs font-bold uppercase tracking-wider rounded-md transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  className="px-6 py-2 bg-[#4353FF] hover:bg-[#3544D9] text-white text-xs font-bold uppercase tracking-wider rounded-md transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
                 >
                   {submitting ? 'Saving...' : editingRow ? 'Save Changes' : 'Submit Feedback'}
                 </button>

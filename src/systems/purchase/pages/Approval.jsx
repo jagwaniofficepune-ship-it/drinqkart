@@ -1192,15 +1192,15 @@ const Approval = () => {
 
   return (
     <div
-      className="page-container"
+      className="page-container dk-approval"
       style={{
-        padding: "20px",
+        padding: 0,
         maxWidth: "100%",
         boxSizing: "border-box",
         position: "relative",
       }}
     >
-      <div style={{ marginBottom: "24px" }}>
+      <div className="dk-panel mb-5">
         <h1
           style={{
             margin: 0,
@@ -1218,49 +1218,16 @@ const Approval = () => {
       </div>
 
       {/* Tabs */}
-      <div
-        style={{
-          display: "flex",
-          gap: "16px",
-          marginBottom: "24px",
-          borderBottom: "1px solid #e2e8f0",
-        }}
-      >
+      <div className="dk-tabs">
         <button
           onClick={() => setActiveTab("pending")}
-          style={{
-            padding: "12px 24px",
-            background: "none",
-            border: "none",
-            borderBottom:
-              activeTab === "pending"
-                ? "2px solid #4f46e5"
-                : "2px solid transparent",
-            color: activeTab === "pending" ? "#4f46e5" : "#64748b",
-            fontWeight: "600",
-            fontSize: "15px",
-            cursor: "pointer",
-            transition: "all 0.2s",
-          }}
+          aria-pressed={activeTab === "pending"}
         >
           Pending ({pendingBatches.length})
         </button>
         <button
           onClick={() => setActiveTab("history")}
-          style={{
-            padding: "12px 24px",
-            background: "none",
-            border: "none",
-            borderBottom:
-              activeTab === "history"
-                ? "2px solid #4f46e5"
-                : "2px solid transparent",
-            color: activeTab === "history" ? "#4f46e5" : "#64748b",
-            fontWeight: "600",
-            fontSize: "15px",
-            cursor: "pointer",
-            transition: "all 0.2s",
-          }}
+          aria-pressed={activeTab === "history"}
         >
           History ({historyBatches.length})
         </button>

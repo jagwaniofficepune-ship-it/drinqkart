@@ -1,6 +1,7 @@
+import { ModuleIcon, Inner3DIcon } from './PortalIcons'
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, ListTodo, LayoutGrid, BarChart3, User, X, ChevronRight } from 'lucide-react';
+import { X, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { getVisibleSystems, getActiveSystem } from './systemsConfig';
@@ -79,7 +80,6 @@ export default function MobileBottomNav() {
               </div>
               <div className="overflow-y-auto px-4 py-3 space-y-1.5">
                 {visibleSystems.map((sys) => {
-                  const Icon = sys.icon || LayoutGrid;
                   const isActive = activeSystem?.id === sys.id;
                   return (
                     <button
@@ -98,7 +98,7 @@ export default function MobileBottomNav() {
                             isActive ? 'bg-indigo-600 text-white' : 'bg-white text-indigo-600 shadow-xs'
                           }`}
                         >
-                          <Icon className="w-4 h-4" />
+                          <ModuleIcon id={sys.id} size={26} />
                         </div>
                         <span className="text-sm truncate">{sys.label || sys.name}</span>
                       </div>
@@ -126,7 +126,7 @@ export default function MobileBottomNav() {
               isHome ? 'text-indigo-600' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
-            <Home className="w-5 h-5" />
+            <Inner3DIcon kind="shop-store" size={25} />
             <span>Home</span>
           </button>
 
@@ -138,7 +138,7 @@ export default function MobileBottomNav() {
               isTasks ? 'text-indigo-600' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
-            <ListTodo className="w-5 h-5" />
+            <Inner3DIcon kind="all-tasks" size={25} />
             <span>All Tasks</span>
           </button>
 
@@ -151,13 +151,13 @@ export default function MobileBottomNav() {
               aria-label="Open systems menu"
             >
               <span
-                className={`w-13 h-13 rounded-2xl flex items-center justify-center shadow-lg transition-transform active:scale-95 ${
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center shadow-lg transition-transform active:scale-95 ${
                   isMenuOpen
-                    ? 'bg-indigo-700 text-white ring-4 ring-indigo-100'
-                    : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                    ? 'bg-white ring-4 ring-indigo-200'
+                    : 'bg-white ring-2 ring-indigo-100 hover:bg-indigo-50'
                 }`}
               >
-                <LayoutGrid className="w-6 h-6" />
+                <Inner3DIcon kind="dashboard-grid" size={32} />
               </span>
               <span
                 className={`text-[11px] font-semibold mt-1 ${
@@ -182,7 +182,7 @@ export default function MobileBottomNav() {
                 : 'text-gray-500 hover:text-gray-800'
             }`}
           >
-            <BarChart3 className="w-5 h-5" />
+            <Inner3DIcon kind="mis-chart" size={25} />
             <span>Dashboard</span>
           </button>
 
@@ -194,7 +194,7 @@ export default function MobileBottomNav() {
               isProfile ? 'text-indigo-600' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
-            <User className="w-5 h-5" />
+            <Inner3DIcon kind="user-shield" size={25} />
             <span>Profile</span>
           </button>
         </div>

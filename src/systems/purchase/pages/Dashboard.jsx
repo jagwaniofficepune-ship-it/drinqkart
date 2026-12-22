@@ -1056,7 +1056,7 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="w-full max-w-[1750px] mx-auto px-3 sm:px-4 md:px-6 py-4 font-sans space-y-4">
+    <div className="w-full min-w-0 font-sans space-y-5">
       
       {/* ── Top Dashboard Header ──────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200/80 shadow-xs">
@@ -1097,11 +1097,11 @@ const Dashboard = () => {
       </div>
 
       {/* ── Metric Summary Cards ──────────────────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
         {/* Total Items */}
         <div 
           onClick={() => handleStatusChange("All")}
-          className={`p-3.5 bg-linear-to-b from-white to-slate-50/50 rounded-2xl border transition-all cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 ${
+          className={`p-4 bg-slate-50 rounded-2xl border transition-all cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 ${
             filterStatus === "All"
               ? "border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/20"
               : "border-slate-200 hover:border-indigo-300"
@@ -1120,7 +1120,7 @@ const Dashboard = () => {
         {/* Order Generated (Pending Approval) */}
         <div 
           onClick={() => handleStatusChange(filterStatus === "PendingApproval" ? "All" : "PendingApproval")}
-          className={`p-3.5 bg-linear-to-b from-white to-blue-50/20 rounded-2xl border transition-all cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 ${
+          className={`p-4 bg-blue-50 rounded-2xl border transition-all cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 ${
             filterStatus === "PendingApproval"
               ? "border-blue-500 ring-2 ring-blue-500/20 bg-blue-50/30"
               : "border-slate-200 hover:border-blue-300"
@@ -1139,7 +1139,7 @@ const Dashboard = () => {
         {/* Approved (Ready for PO) */}
         <div 
           onClick={() => handleStatusChange(filterStatus === "ApprovedReady" ? "All" : "ApprovedReady")}
-          className={`p-3.5 bg-linear-to-b from-white to-emerald-50/20 rounded-2xl border transition-all cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 ${
+          className={`p-4 bg-emerald-50 rounded-2xl border transition-all cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 ${
             filterStatus === "ApprovedReady"
               ? "border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/30"
               : "border-slate-200 hover:border-emerald-300"
@@ -1158,7 +1158,7 @@ const Dashboard = () => {
         {/* PO Completed */}
         <div 
           onClick={() => handleStatusChange(filterStatus === "Completed" ? "All" : "Completed")}
-          className={`p-3.5 bg-linear-to-b from-white to-indigo-50/20 rounded-2xl border transition-all cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 ${
+          className={`p-4 bg-indigo-50 rounded-2xl border transition-all cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 ${
             filterStatus === "Completed"
               ? "border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/30"
               : "border-slate-200 hover:border-indigo-300"
@@ -1177,7 +1177,7 @@ const Dashboard = () => {
         {/* Modified / Dropped */}
         <div 
           onClick={() => handleStatusChange(filterStatus === "Modified" ? "All" : "Modified")}
-          className={`p-3.5 bg-linear-to-b from-white to-amber-50/20 rounded-2xl border transition-all cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 ${
+          className={`p-4 bg-amber-50 rounded-2xl border transition-all cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 ${
             filterStatus === "Modified"
               ? "border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/30"
               : "border-slate-200 hover:border-amber-300"
@@ -1196,7 +1196,7 @@ const Dashboard = () => {
         {/* Rejected / Deleted */}
         <div 
           onClick={() => handleStatusChange(filterStatus === "RejectedApproval" ? "All" : "RejectedApproval")}
-          className={`p-3.5 bg-linear-to-b from-white to-rose-50/20 rounded-2xl border transition-all cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 ${
+          className={`p-4 bg-rose-50 rounded-2xl border transition-all cursor-pointer shadow-xs hover:shadow-md hover:-translate-y-0.5 ${
             filterStatus === "RejectedApproval"
               ? "border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/30"
               : "border-slate-200 hover:border-rose-300"

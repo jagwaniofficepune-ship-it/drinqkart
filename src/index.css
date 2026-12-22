@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --color-charcoal: #1A1A1A;
+  --color-charcoal: #0F172A;
   --color-charcoal-light: #2D2D2D;
-  --color-gold: #C9A84C;
+  --color-gold: #4353FF;
   --color-cream: #FFFFFF; /* Now pure white for the light theme */
   --color-cream-dark: #FAFAFA; /* Off-white for subtle contrasts */
   --color-wine: #2D0B14;
@@ -24,12 +24,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-serif);
-}
-
-button {
-  border-radius: 2px !important;
+@layer base {
+  button { border-radius: 12px; }
+  h1, h2, h3, h4, h5, h6 { font-family: inherit; font-weight: 800; }
 }
 
 .border-half {
@@ -39,12 +36,12 @@ button {
 /* Base custom classes to avoid overly long class strings */
 .btn-gold {
   background-color: var(--color-gold);
-  color: #FFFFFF; /* White text on gold button for better contrast in light theme */
+  color: #FFFFFF;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   transition: all 0.3s ease;
-  border: 0.5px solid var(--color-gold);
+  border: 1px solid var(--color-gold);
 }
 .btn-gold:hover {
   background-color: transparent;
@@ -78,7 +75,7 @@ button {
   border-radius: 3px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(201, 168, 76, 0.6);
+  background: rgba(67, 83, 255, 0.6);
 }
 .custom-scrollbar {
   scrollbar-width: thin;
