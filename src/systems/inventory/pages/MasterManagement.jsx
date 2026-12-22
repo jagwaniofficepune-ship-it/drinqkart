@@ -1,3 +1,4 @@
+import InventoryHeader from '../components/ui/InventoryHeader';
 import React, { useState, useEffect, useMemo } from 'react';
 import Toast from '../components/ui/Toast';
 import {
@@ -344,27 +345,17 @@ export default function MasterManagement({ currentUser }) {
     <div className="relative">
       <Toast notification={notification} onClose={() => setNotification(null)} />
 
-      <div className="max-w-6xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-none overflow-hidden mb-10">
-        {/* Banner Section */}
-        <div className="p-6 md:p-8 border-b border-slate-200 bg-slate-50/55 text-center relative overflow-hidden">
-          <div className="inline-flex items-center justify-center p-3.5 bg-indigo-600 rounded-2xl ring-1 ring-indigo-400/20 mb-4">
-            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-            </svg>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Master Catalog Directory</h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Add, modify, and manage inventory items and registered vendors</p>
-        </div>
-
+      <div className="snacks-stack">
+        <InventoryHeader title="Master Items" description="Manage inventory items and registered vendors" />
         {/* Navigation Tab & Search bar wrapper */}
-        <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-50/20">
+        <div className="dk-panel snacks-tools">
           {/* Tabs */}
-          <div className="flex bg-slate-100 p-1.5 rounded-xl self-start">
+          <div className="snacks-tabs">
             {isMasterItemsAllowed && (
               <button
                 onClick={() => { setActiveTab('items'); setSearchQuery(''); }}
                 className={`px-4.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeTab === 'items'
-                  ? 'bg-white text-slate-900 shadow-sm'
+                  ? 'snacks-selected'
                   : 'text-slate-500 hover:text-slate-800'
                   }`}
               >
@@ -375,7 +366,7 @@ export default function MasterManagement({ currentUser }) {
               <button
                 onClick={() => { setActiveTab('vendors'); setSearchQuery(''); }}
                 className={`px-4.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeTab === 'vendors'
-                  ? 'bg-white text-slate-900 shadow-sm'
+                  ? 'snacks-selected'
                   : 'text-slate-500 hover:text-slate-800'
                   }`}
               >
@@ -458,7 +449,7 @@ export default function MasterManagement({ currentUser }) {
                 {filteredItems.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-6 py-12 text-center text-slate-400 italic">
-                      No items matching search query found.
+                      <span className="snacks-empty">No items matching search query found.</span>
                     </td>
                   </tr>
                 ) : (
@@ -523,7 +514,7 @@ export default function MasterManagement({ currentUser }) {
                 {filteredVendors.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-6 py-12 text-center text-slate-400 italic">
-                      No vendors matching search query found.
+                      <span className="snacks-empty">No vendors matching search query found.</span>
                     </td>
                   </tr>
                 ) : (

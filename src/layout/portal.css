@@ -62,14 +62,17 @@
   height: 40px;
   border-radius: 12px;
   color: white;
-  background: linear-gradient(135deg,var(--dk-blue),#4f46e5);
-  box-shadow: 0 4px 10px #6366f140;
+}
+.dk-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .dk-top, .dk-body, .dk-dock {
-  width: min(100%, 1440px);
+  width: 100%;
   margin-inline: auto;
 }
-.dk-top { padding: 8px 20px 10px }
+.dk-top { padding: 8px 12px 10px }
 .dk-top > div > div:has(img), .dk-top > div > div.text-xs {
   padding: 4px 10px;
   border-radius: 12px;
@@ -77,7 +80,7 @@
   border: 1px solid var(--dk-line);
 }
 .dk-dock {
-  width: min(calc(100% - 40px),1400px);
+  width: calc(100% - 24px);
   background: white;
   border-radius: 24px;
   border: 1px solid var(--dk-line);
@@ -109,7 +112,7 @@
   background: currentColor;
   border-radius: 3px 3px 0 0;
 }
-.dk-body { padding: 12px 20px 10px; gap: 12px }
+.dk-body { padding: 12px 12px 10px; gap: 12px }
 .dk-body > main { background: var(--dk-page) }
 .dk-body > main > .md\:p-4 { padding: 0 0 12px }
 .dk-badge {
@@ -128,8 +131,6 @@
 .dk-side a.bg-\[\#4353FF\] { box-shadow: 0 4px 10px #4353ff38 }
 @media (max-width: 1023px) {
   .dk-body { padding: 8px; gap: 8px }
-  .dk-top { padding-inline: 12px }
-  .dk-dock { width: calc(100% - 24px) }
 }
 @media (max-width: 767px) {
   .dk-logo { width: 30px; height: 30px; border-radius: 9px }

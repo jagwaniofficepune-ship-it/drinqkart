@@ -1,3 +1,4 @@
+import InventoryHeader from '../ui/InventoryHeader';
 import React, { useState, useEffect, useMemo } from 'react';
 import SearchableDropdown from '../ui/SearchableDropdown';
 import Toast from '../ui/Toast';
@@ -282,20 +283,17 @@ export default function CurrentStockItems({ hideHeader = false, currentUser, sho
   };
 
   return (
-    <div className="space-y-8 relative">
+    <div className="snacks-stack relative">
       <Toast notification={notification} onClose={() => setNotification(null)} />
 
       {/* Page Header */}
       {!hideHeader && (
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Current Stock Details</h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Real-time live inventory stock valuations and metrics</p>
-        </div>
+        <InventoryHeader title="Current Stock Details" description="Real-time live inventory stock valuations and metrics" />
       )}
 
       {/* Filters Form */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Inventory Query Filters</h3>
+      <div className="dk-panel snacks-filters">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Filters</h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {/* Shop Selector */}
@@ -340,7 +338,7 @@ export default function CurrentStockItems({ hideHeader = false, currentUser, sho
                 onClick={clearFilters}
                 className="inline-flex items-center justify-center px-6 py-2.5 rounded-xl text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 border border-slate-200 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
               >
-                Reset Search Filters
+                Reset filters
               </button>
             </div>
           </div>
@@ -349,7 +347,7 @@ export default function CurrentStockItems({ hideHeader = false, currentUser, sho
 
       {/* Stock Data Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-none overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="snacks-results border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <h3 className="font-bold text-slate-800 flex items-center">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-500 mr-2.5 inline-block" />
             Live Inventory Items ({filteredStockItems.length})
@@ -415,7 +413,7 @@ export default function CurrentStockItems({ hideHeader = false, currentUser, sho
               ) : filteredStockItems.length === 0 ? (
                 <tr>
                   <td colSpan={showActions ? 8 : 7} className="px-6 py-12 text-center text-slate-400 font-medium">
-                    No active stock items found. Check database or filter criteria.
+                    <span className="snacks-empty">No active stock items match these filters.</span>
                   </td>
                 </tr>
               ) : (

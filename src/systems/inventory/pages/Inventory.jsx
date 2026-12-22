@@ -1,3 +1,5 @@
+import InventoryHeader from '../components/ui/InventoryHeader';
+import { Inner3DIcon } from '../../../layout/PortalIcons';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import SearchableDropdown from '../components/ui/SearchableDropdown';
 import Toast from '../components/ui/Toast';
@@ -693,64 +695,16 @@ export default function Inventory({ currentUser }) {
       )}
 
       {/* Main Content */}
-      <div className="max-w-10xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-none overflow-hidden mb-10">
-
-        {/* ── Banner with Open Form Button ─────────────────────────────── */}
-        <div className="p-4 md:p-8 border-b border-slate-200 bg-slate-50/55 relative overflow-hidden">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="text-center md:text-left">
-              <div className="inline-flex items-center justify-center p-3.5 bg-amber-500 rounded-2xl ring-1 ring-amber-400/20 mb-2 md:mb-0">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                </svg>
-              </div>
-              <div className="md:ml-4 md:inline-block">
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                  {!isUserShopScoped(currentUser) ? 'Snacks Inventory System' : `${currentShopName.toUpperCase()} Snacks Inventory System`}
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Daily operational entry desk</p>
-              </div>
-            </div>
-
-            {/* Desktop Open Form Button */}
-            <button
-              onClick={() => setIsFormOpen(true)}
-              className="hidden md:inline-flex items-center justify-center px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 cursor-pointer"
-            >
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              Open Entry Form
-            </button>
-          </div>
-
-          {/* ── Paytm-Style Mobile Form Action Card (< 768px) ── */}
-          <div className="md:hidden mt-4 pt-4 border-t border-slate-200">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-indigo-600 animate-ping" />
-                Form Action
-              </span>
-              <span className="text-[10px] font-bold text-slate-400">Tap to open form</span>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setIsFormOpen(true)}
-                className="bg-indigo-50 p-3 rounded-2xl border border-indigo-100 shadow-xs flex flex-col items-center justify-center text-center active:scale-95 transition-all group cursor-pointer w-28 h-28"
-              >
-                <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md mb-2 group-hover:scale-105 transition-transform">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                  </svg>
-                </div>
-                <span className="text-[11px] font-bold text-slate-800 leading-tight">Entry Form</span>
-                <span className="text-[9px] text-indigo-600 font-semibold mt-0.5">Form</span>
-              </button>
-            </div>
-          </div>
-
+      <div className="snacks-stack">
+        <InventoryHeader
+          title={!isUserShopScoped(currentUser) ? 'Snacks Inventory' : currentShopName.toUpperCase() + ' Snacks Inventory'}
+          description="Daily entry and stock records"
+        >
+          <button className="snacks-primary" type="button" onClick={() => setIsFormOpen(true)}>
+            <span aria-hidden="true" className="text-lg leading-none">+</span> Open Entry Form
+          </button>
+        </InventoryHeader>
+        <div className="empty:hidden">
           {(isLoadingItems || isLoadingLedger) && (
             <div className="mt-3 inline-flex items-center text-xs font-semibold text-slate-400">
               <svg className="animate-spin h-3.5 w-3.5 mr-1.5 text-indigo-500" fill="none" viewBox="0 0 24 24">
@@ -763,62 +717,38 @@ export default function Inventory({ currentUser }) {
         </div>
 
         {/* ── Main Content Area ────────────────────────────────────────── */}
-        <div className="p-6 md:p-8">
+        <div className="snacks-stack">
           {/* Sub-tab navigation */}
-          <div className="flex border-b border-slate-200 mb-6 space-x-6 overflow-x-auto scrollbar-none">
+          <div className="snacks-tabs">
             {isPurchaseAllowed && (
               <button
                 onClick={() => setDashboardTab('purchases')}
-                className={`pb-3 text-sm font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${dashboardTab === 'purchases'
-                  ? 'border-indigo-600 text-indigo-600 font-extrabold'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 font-semibold'
-                  }`}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                </svg>
+                aria-pressed={dashboardTab === "purchases"}>
+                <Inner3DIcon kind="cart-blue" size={22} />
                 Purchase Logs
               </button>
             )}
             {isClosingAllowed && (
               <button
                 onClick={() => setDashboardTab('closing')}
-                className={`pb-3 text-sm font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${dashboardTab === 'closing'
-                  ? 'border-amber-600 text-amber-600 font-extrabold'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 font-semibold'
-                  }`}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                </svg>
+                aria-pressed={dashboardTab === "closing"}>
+                <Inner3DIcon kind="box-3d" size={22} />
                 Current Stock Details
               </button>
             )}
             {isClosingAllowed && (
               <button
                 onClick={() => setDashboardTab('closing_logs')}
-                className={`pb-3 text-sm font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${dashboardTab === 'closing_logs'
-                  ? 'border-amber-600 text-amber-600 font-extrabold'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 font-semibold'
-                  }`}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
+                aria-pressed={dashboardTab === "closing_logs"}>
+                <Inner3DIcon kind="form-entry" size={22} />
                 Closing Stock
               </button>
             )}
             {isCashTallyAllowed && (
               <button
                 onClick={() => setDashboardTab('cashtally')}
-                className={`pb-3 text-sm font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${dashboardTab === 'cashtally'
-                  ? 'border-emerald-600 text-emerald-600 font-extrabold'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 font-semibold'
-                  }`}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+                aria-pressed={dashboardTab === "cashtally"}>
+                <Inner3DIcon kind="coin-stack" size={22} />
                 Cash Tally Logs
               </button>
             )}
@@ -838,7 +768,7 @@ export default function Inventory({ currentUser }) {
 
       {/* ── FORM POPUP MODAL ────────────────────────────────────────────── */}
       {isFormOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-10">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
           {/* Background overlay */}
           <div
             className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] transition-opacity"
@@ -846,7 +776,7 @@ export default function Inventory({ currentUser }) {
           />
 
           {/* Modal panel */}
-          <div className="relative bg-white shadow-2xl rounded-2xl w-full max-w-7xl max-h-[90vh] flex flex-col overflow-hidden transform transition-all z-10">
+          <div className="relative bg-white shadow-2xl rounded-2xl w-full max-w-7xl max-h-[94dvh] flex flex-col overflow-hidden transform transition-all z-10">
             {/* Modal Header */}
             <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
               <div>
@@ -864,7 +794,7 @@ export default function Inventory({ currentUser }) {
             </div>
 
             {/* Modal Body - Form */}
-            <div className="flex-1 overflow-y-auto px-6 py-6">
+            <div className="flex-1 overflow-y-auto p-3">
               <form onSubmit={handleSubmit} className="space-y-8">
                 {/* ── Common Header ─────────────────────────────────────── */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 bg-slate-50 p-5 rounded-xl border border-slate-200">
@@ -1112,7 +1042,7 @@ export default function Inventory({ currentUser }) {
                   <div className="space-y-6">
                     <div className="pb-3 border-b border-slate-200">
                       <h3 className="text-lg font-bold text-slate-800 flex items-center">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 mr-2.5 inline-block" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 mr-2.5 inline-block" />
                         Closing Quantity
                       </h3>
                     </div>
@@ -1439,7 +1369,7 @@ export default function Inventory({ currentUser }) {
                     className={`flex-1 inline-flex items-center justify-center px-8 py-3.5 rounded-xl text-sm font-bold text-white transition-all duration-300 cursor-pointer ${(quantityType === 'Closing Quantity' && isClosingOverflow) ||
                       (quantityType === 'Sale Amount' && (salesByDate.entryExists || (!isCheckingClosingStock && !closingStockEntered)))
                       ? 'bg-slate-300 cursor-not-allowed opacity-60'
-                      : 'bg-gradient-to-r from-emerald-600 to-indigo-600 hover:from-emerald-700 hover:to-indigo-700'
+                      : 'bg-indigo-600 hover:bg-indigo-700'
                       }`}
                   >
                     <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">

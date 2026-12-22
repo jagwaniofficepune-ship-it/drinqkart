@@ -156,7 +156,7 @@ const AppSidebar = ({ isMobileMenuOpen, onCloseMobileMenu, externalCollapsed, on
                   <ModuleIcon id={iconSystem || activeSystem.id} size={24} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold leading-none text-white">{displayedMobileSystem?.label}</h3>
+                  <h3 className="text-sm font-bold leading-none text-white">{displayedMobileSystem?.displayLabel || displayedMobileSystem?.label}</h3>
                   <p className="text-[10px] text-[#4353FF]/80 uppercase tracking-wider mt-0.5">Enterprise Console</p>
                 </div>
               </div>
@@ -221,7 +221,7 @@ const AppSidebar = ({ isMobileMenuOpen, onCloseMobileMenu, externalCollapsed, on
                           }`}
                       >
                         <ModuleIcon id={sys.id} size={24} />
-                        <span className="truncate">{sys.label}</span>
+                        <span className="truncate">{sys.displayLabel || sys.label}</span>
                       </Link>
                     );
                   })}
@@ -365,7 +365,7 @@ const AppSidebar = ({ isMobileMenuOpen, onCloseMobileMenu, externalCollapsed, on
               {!isCollapsed && (
                 <div className="min-w-0 flex-1">
                   <h2 className="text-sm font-bold leading-tight truncate text-black">
-                    {activeSystem.label}
+                    {activeSystem.displayLabel || activeSystem.label}
                   </h2>
                 </div>
               )}
@@ -442,7 +442,7 @@ const AppSidebar = ({ isMobileMenuOpen, onCloseMobileMenu, externalCollapsed, on
                         }`}
                     >
                       <ModuleIcon id={sys.id} size={24} />
-                      {!isCollapsed && <span className="truncate">{sys.label}</span>}
+                      {!isCollapsed && <span className="truncate">{sys.displayLabel || sys.label}</span>}
                     </Link>
                   );
                 })}

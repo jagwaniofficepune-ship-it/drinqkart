@@ -1,3 +1,4 @@
+import InventoryHeader from '../components/ui/InventoryHeader';
 import React, { useState, useEffect, useMemo } from 'react';
 import Toast from '../components/ui/Toast';
 import {
@@ -361,20 +362,8 @@ export default function UserManagement({ currentUser }) {
     <div className="relative space-y-6 max-w-7xl mx-auto pb-12">
       <Toast notification={notification} onClose={() => setNotification(null)} />
 
-      {/* Banner Section */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="inline-flex items-center justify-center p-4 bg-amber-500 text-slate-950 rounded-2xl shadow-md shadow-amber-500/10">
-            <svg className="w-8 h-8" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-          </div>
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">System User Management</h1>
-            <p className="text-xs text-slate-500 mt-1 font-medium">Create new credentials, assign outlet restrictions, and configure granular page permissions.</p>
-          </div>
-        </div>
-
+      <div className="snacks-stack">
+        <InventoryHeader title="User Management" description="Manage access, outlets and permissions" />
         {/* Stats Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full md:w-auto">
           <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-center min-w-28">
@@ -539,7 +528,7 @@ export default function UserManagement({ currentUser }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full flex justify-center items-center py-3.5 px-4 rounded-xl text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-98 focus:outline-none transition-all cursor-pointer shadow-md disabled:opacity-50"
+              className="w-full flex justify-center items-center py-3.5 px-4 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-98 focus:outline-none transition-all cursor-pointer shadow-md disabled:opacity-50"
             >
               {isSubmitting ? (
                 <div className="flex items-center gap-2">

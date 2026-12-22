@@ -1,3 +1,4 @@
+import InventoryHeader from '../ui/InventoryHeader';
 import React, { useState, useEffect, useMemo } from 'react';
 import Toast from '../ui/Toast';
 import SortableTh from '../ui/SortableTh';
@@ -321,21 +322,18 @@ export default function CashTallyItems({ hideHeader = false, currentUser, showAc
   };
 
   return (
-    <div className="space-y-8 relative">
+    <div className="snacks-stack relative">
       <Toast notification={notification} onClose={() => setNotification(null)} />
 
       {/* Page Header */}
       {!hideHeader && (
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight font-sans">Cash Tally Logs</h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium font-sans">Record registry of daily shop sales summaries and operational tallies</p>
-        </div>
+        <InventoryHeader title="Cash Tally Logs" description="Record registry of daily shop sales summaries and operational tallies" />
       )}
 
 
       {/* Filters Form */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Log Query Filters</h3>
+      <div className="dk-panel snacks-filters">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Filters</h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-end">
           {/* From Date */}
@@ -396,7 +394,7 @@ export default function CashTallyItems({ hideHeader = false, currentUser, showAc
 
       {/* Cash Tally Data Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-none overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-200 flex items-center justify-between">
+        <div className="snacks-results border-b border-slate-200 flex items-center justify-between">
           <h3 className="font-bold text-slate-800 flex items-center">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 mr-2.5 inline-block" />
             Cash Tally Sheets ({records.length})
@@ -455,7 +453,7 @@ export default function CashTallyItems({ hideHeader = false, currentUser, showAc
               {records.length === 0 ? (
                 <tr>
                   <td colSpan={showActions ? 8 : 7} className="px-6 py-12 text-center text-slate-400 font-medium">
-                    No matching cash tally sheets found. Try adjusting filter selections.
+                    <span className="snacks-empty">No matching cash tally sheets found. Try adjusting filter selections.</span>
                   </td>
                 </tr>
               ) : (

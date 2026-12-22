@@ -63,6 +63,7 @@ export const systems = [
   {
     id: 'inventory',
     label: 'SNACKS INVENTRY',
+    displayLabel: 'Snacks Inventory',
     base: '/systems/inventory',
     icon: Store,
     subtabs: [

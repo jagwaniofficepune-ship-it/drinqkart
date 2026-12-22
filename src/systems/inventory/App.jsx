@@ -1,3 +1,4 @@
+import './inventory.css';
 import { useState, useEffect } from 'react';
 import Inventory from './pages/Inventory';
 import StockLedger from './pages/StockLedger';
@@ -232,12 +233,8 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 antialiased font-sans selection:bg-amber-500/20 selection:text-amber-900">
-      <div className="min-h-screen flex flex-col transition-all duration-300">
-        <main className="flex-1 min-w-0 w-full mx-auto">
-          {renderPage()}
-        </main>
-      </div>
+    <div className="snacks-ui">
+      {renderPage()}
     </div>
   );
 }

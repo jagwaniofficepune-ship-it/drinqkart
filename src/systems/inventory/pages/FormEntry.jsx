@@ -1,3 +1,4 @@
+import InventoryHeader from '../components/ui/InventoryHeader';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import SearchableDropdown from '../components/ui/SearchableDropdown';
 import Toast from '../components/ui/Toast';
@@ -614,13 +615,8 @@ export default function FormEntry({ currentUser }) {
       )}
 
       {/* Standalone Card Container */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-10">
-        {/* Header Banner */}
-        <div className="bg-slate-50/50 border-b border-slate-200 px-6 py-5 flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-slate-900">{currentShopName.toUpperCase()} - Form Entry Desk</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Record daily operational logs and store counts</p>
-          </div>
+      <div className="snacks-stack">
+        <InventoryHeader title="Form Entry" description={currentShopName.toUpperCase() + ' - Daily operations and stock counts'}>
           {(isLoadingItems || isLoadingLedger || isLoadingShops) && (
             <div className="inline-flex items-center text-xs font-semibold text-slate-400 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm animate-pulse">
               <svg className="animate-spin h-3.5 w-3.5 mr-1.5 text-indigo-500" fill="none" viewBox="0 0 24 24">
@@ -630,10 +626,9 @@ export default function FormEntry({ currentUser }) {
               Syncing stock...
             </div>
           )}
-        </div>
+        </InventoryHeader>
 
-        {/* Form Body wrapper */}
-        <div className="p-6 md:p-8">
+        <div className="dk-panel">
           {!isCurrentTypeModifyAllowed && (
             <ViewOnlyBanner
               pageTitle={quantityType}
@@ -883,7 +878,7 @@ export default function FormEntry({ currentUser }) {
               <div className="space-y-6">
                 <div className="pb-3 border-b border-slate-200">
                   <h3 className="text-lg font-bold text-slate-800 flex items-center">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500 mr-2.5 inline-block" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 mr-2.5 inline-block" />
                     Closing Quantity
                   </h3>
                 </div>
@@ -1203,7 +1198,7 @@ export default function FormEntry({ currentUser }) {
                     : (quantityType === 'Closing Quantity' && isClosingOverflow) ||
                       (quantityType === 'Sale Amount' && (salesByDate.entryExists || (!isCheckingClosingStock && !closingStockEntered)))
                     ? 'bg-slate-300 cursor-not-allowed opacity-60'
-                    : 'bg-gradient-to-r from-emerald-600 to-indigo-600 hover:from-emerald-700 hover:to-indigo-700 shadow-md hover:shadow-lg'
+                    : 'bg-indigo-600 hover:bg-indigo-700 shadow-md hover:shadow-lg'
                 }`}
               >
                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -1,3 +1,4 @@
+import InventoryHeader from '../ui/InventoryHeader';
 import React, { useState, useEffect, useMemo } from 'react';
 import { getCurrentStockItems, getStockLedger, getShops } from '../../services/dbService';
 import { isUserShopScoped, getUserAssignedShops } from '../../../../utils/permissionUtils';
@@ -205,20 +206,14 @@ export default function RequiredSnacks({ currentUser }) {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">Required Snacks</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Matched sales &amp; current stock ({dayCount} {dayCount === 1 ? 'day' : 'days'} window, {thresholdDays} days threshold)
-            </p>
-          </div>
+      <div className="snacks-stack">
+        <InventoryHeader title="Required Snacks" description={`Sales and stock over ${dayCount} ${dayCount === 1 ? 'day' : 'days'} · ${thresholdDays}-day threshold`}>
           <div className="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg">
             Matched Items: <span className="text-slate-900 font-bold">{computedRows.length}</span>
           </div>
-        </div>
+        </InventoryHeader>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="dk-panel grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
               Shop Outlet
@@ -317,7 +312,7 @@ export default function RequiredSnacks({ currentUser }) {
               ) : computedRows.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-slate-400 font-medium">
-                    No matching items found for the selected date range and filters.
+                    <span className="snacks-empty">No matching items found for the selected date range and filters.</span>
                   </td>
                 </tr>
               ) : (

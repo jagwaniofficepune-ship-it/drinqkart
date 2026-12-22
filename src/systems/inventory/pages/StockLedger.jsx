@@ -1,3 +1,5 @@
+import { Inner3DIcon } from '../../../layout/PortalIcons';
+import InventoryHeader from '../components/ui/InventoryHeader';
 import React, { useState, useEffect, useMemo } from 'react';
 import { isUserShopScoped, getUserAssignedShops } from '../../../utils/permissionUtils';
 import SearchableDropdown from '../components/ui/SearchableDropdown';
@@ -619,31 +621,16 @@ export default function StockLedger({ currentUser }) {
     <div className="space-y-8 relative">
       <Toast notification={notification} onClose={() => setNotification(null)} />
 
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Stock Ledger Reports</h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Historical audit of item transactions & stock levels</p>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="border-b border-slate-200">
-        <nav className="-mb-px flex flex-wrap space-x-6 sm:space-x-8" aria-label="Tabs">
+      <InventoryHeader title="Stock Ledger" description="Item transactions and stock levels" />
+      <div>
+        <nav className="snacks-tabs" aria-label="Stock reports">
           {isTableAllowed && (
             <button
               onClick={() => setActiveTab('table')}
-              className={`
-          py-4 px-1 border-b-2 font-bold text-xs sm:text-sm uppercase tracking-wider
-          ${activeTab === 'table'
-                  ? 'border-indigo-600 text-indigo-600 font-extrabold'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'}
-        `}
+              aria-pressed={activeTab === "table"}
             >
               <span className="flex items-center gap-2">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-                </svg>
+                <Inner3DIcon kind="master-doc" size={22} />
                 Table View
               </span>
             </button>
@@ -651,17 +638,10 @@ export default function StockLedger({ currentUser }) {
           {isReportsAllowed && (
             <button
               onClick={() => setActiveTab('reports')}
-              className={`
-          py-4 px-1 border-b-2 font-bold text-xs sm:text-sm uppercase tracking-wider
-          ${activeTab === 'reports'
-                  ? 'border-indigo-600 text-indigo-600 font-extrabold'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'}
-        `}
+              aria-pressed={activeTab === "reports"}
             >
               <span className="flex items-center gap-2">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
+                <Inner3DIcon kind="mis-chart" size={22} />
                 Reports & Charts
               </span>
             </button>
@@ -669,17 +649,10 @@ export default function StockLedger({ currentUser }) {
           {isPurchasesAllowed && (
             <button
               onClick={() => setActiveTab('purchases')}
-              className={`
-          py-4 px-1 border-b-2 font-bold text-xs sm:text-sm uppercase tracking-wider
-          ${activeTab === 'purchases'
-                  ? 'border-indigo-600 text-indigo-600 font-extrabold'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'}
-        `}
+              aria-pressed={activeTab === "purchases"}
             >
               <span className="flex items-center gap-2">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                </svg>
+                <Inner3DIcon kind="cart-blue" size={22} />
                 Purchase Items
               </span>
             </button>
@@ -687,17 +660,10 @@ export default function StockLedger({ currentUser }) {
           {isSalesAllowed && (
             <button
               onClick={() => setActiveTab('sales')}
-              className={`
-          py-4 px-1 border-b-2 font-bold text-xs sm:text-sm uppercase tracking-wider
-          ${activeTab === 'sales'
-                  ? 'border-indigo-600 text-indigo-600 font-extrabold'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'}
-        `}
+              aria-pressed={activeTab === "sales"}
             >
               <span className="flex items-center gap-2">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
+                <Inner3DIcon kind="coin-stack" size={22} />
                 Sales History
               </span>
             </button>
@@ -705,17 +671,10 @@ export default function StockLedger({ currentUser }) {
           {isClosingAllowed && (
             <button
               onClick={() => setActiveTab('closing')}
-              className={`
-          py-4 px-1 border-b-2 font-bold text-xs sm:text-sm uppercase tracking-wider
-          ${activeTab === 'closing'
-                  ? 'border-indigo-600 text-indigo-600 font-extrabold'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'}
-        `}
+              aria-pressed={activeTab === "closing"}
             >
               <span className="flex items-center gap-2">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                </svg>
+                <Inner3DIcon kind="box-3d" size={22} />
                 Current Stock Details
               </span>
             </button>
@@ -724,17 +683,10 @@ export default function StockLedger({ currentUser }) {
           {isManagerReportAllowed && (
             <button
               onClick={() => setActiveTab('Inventory_manager_report')}
-              className={`
-          py-4 px-1 border-b-2 font-bold text-xs sm:text-sm uppercase tracking-wider
-          ${(activeTab === 'Inventory_manager_report' || activeTab === 'manager_report')
-                  ? 'border-indigo-600 text-indigo-600 font-extrabold'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'}
-        `}
+              aria-pressed={activeTab === "Inventory_manager_report" || activeTab === "manager_report"}
             >
               <span className="flex items-center gap-2">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
-                </svg>
+                <Inner3DIcon kind="fin-report" size={22} />
                 Manager Report
               </span>
             </button>
@@ -744,8 +696,8 @@ export default function StockLedger({ currentUser }) {
 
       {/* Filter Options Desk */}
       {(activeTab === 'table' || activeTab === 'reports') && (
-        <div className="bg-white border border-slate-200 p-6 space-y-6">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Report Filter Settings</h3>
+        <div className="dk-panel snacks-filters">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Filters</h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
             {/* Shop Outlet */}
@@ -814,7 +766,7 @@ export default function StockLedger({ currentUser }) {
                   onClick={clearFilters}
                   className="inline-flex items-center justify-center px-4 rounded-sm text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 active:scale-95 border border-slate-200 transition-all cursor-pointer whitespace-nowrap"
                 >
-                  Reset Filters
+                  Reset filters
                 </button>
               </div>
             </div>
@@ -859,7 +811,7 @@ export default function StockLedger({ currentUser }) {
                 {filteredLedgerData.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-6 py-12 text-center text-slate-400 font-medium">
-                      No matching ledger rows found in range. Try adjusting filter date range or mode.
+                      <span className="snacks-empty">No matching ledger rows found in range. Try adjusting filter date range or mode.</span>
                     </td>
                   </tr>
                 ) : (
@@ -960,28 +912,16 @@ export default function StockLedger({ currentUser }) {
         // Reports View
         <div className="space-y-6">
           {/* Reports Sub-tabs */}
-          <div className="flex border-b border-slate-200">
+          <div className="snacks-tabs">
             <button
               onClick={() => setReportsSubTab('overview')}
-              className={`
-                py-2.5 px-4 font-bold text-xs uppercase tracking-wider border-b-2
-                ${reportsSubTab === 'overview'
-                  ? 'border-indigo-600 text-indigo-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-700'}
-                transition-all duration-200 cursor-pointer
-              `}
+              aria-pressed={reportsSubTab === "overview"}
             >
               Overview
             </button>
             <button
               onClick={() => setReportsSubTab('sales')}
-              className={`
-                py-2.5 px-4 font-bold text-xs uppercase tracking-wider border-b-2
-                ${reportsSubTab === 'sales'
-                  ? 'border-indigo-600 text-indigo-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-700'}
-                transition-all duration-200 cursor-pointer
-              `}
+              aria-pressed={reportsSubTab === "sales"}
             >
               Sales
             </button>
