@@ -1,5 +1,4 @@
 import { ModuleIcon } from './PortalIcons'
-import { Sparkles } from 'lucide-react'
 import './portal.css'
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -201,7 +200,7 @@ const AppHeader = ({ isMobileMenuOpen, onToggleMobileMenu }) => {
           </button>
 
           <Link to="/" className="flex items-center gap-2">
-            <span className="dk-logo"><Sparkles size={20} /></span>
+            <span className="dk-logo"><img src="/logo-clean.png" alt="DrinqKart" width="40" height="40" /></span>
             <span className="text-lg font-extrabold tracking-tight leading-none text-slate-900">Drinq<span className="text-[#4353FF]">Kart</span></span>
           </Link>
         </div>
@@ -228,7 +227,7 @@ const AppHeader = ({ isMobileMenuOpen, onToggleMobileMenu }) => {
 
           {activeSystem && (
             <div className="hidden lg:block px-2.5 py-1 bg-[#334155] text-[#4353FF] rounded-full text-[11px] font-bold shadow-xs">
-              <span className="truncate max-w-25 block">{activeSystem.label}</span>
+              <span className="truncate max-w-25 block">{activeSystem.displayLabel || activeSystem.label}</span>
             </div>
           )}
 
@@ -276,7 +275,7 @@ const AppHeader = ({ isMobileMenuOpen, onToggleMobileMenu }) => {
       {/* Desktop Upper Bar (>= 768px): Unchanged desktop view */}
       <div className="dk-top hidden md:flex px-6 py-2.5 items-center justify-between">
         <Link to="/" className="flex items-center gap-3 group">
-          <span className="dk-logo"><Sparkles size={20} /></span>
+          <span className="dk-logo"><img src="/logo-clean.png" alt="DrinqKart" width="40" height="40" /></span>
           <div className="flex flex-col">
             <span className="text-lg font-extrabold tracking-tight leading-none text-slate-900">Drinq<span className="text-[#4353FF]">Kart</span></span>
             <span className="text-[9px] uppercase tracking-widest text-[#334155]/50 font-sans">
@@ -402,7 +401,7 @@ const AppHeader = ({ isMobileMenuOpen, onToggleMobileMenu }) => {
                 className="dk-tab"
               >
                 <ModuleIcon id={system.id} active={isActive} />
-                <span>{system.label}</span>
+                <span>{system.displayLabel || system.label}</span>
               </Link>
             );
           })}

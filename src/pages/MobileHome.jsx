@@ -48,7 +48,7 @@ export default function MobileHome() {
                     <ModuleIcon id={sys.id} size={40} />
                   </div>
                   <span className="text-[11px] sm:text-xs font-semibold text-gray-800 leading-tight line-clamp-2">
-                    {sys.label || sys.name}
+                    {sys.displayLabel || sys.label || sys.name}
                   </span>
                 </button>
               );
@@ -76,7 +76,7 @@ export default function MobileHome() {
                     <ModuleIcon id={sys.id} size={30} />
                   </div>
                   <span className="text-[10px] sm:text-[11px] font-medium text-gray-700 leading-tight line-clamp-2">
-                    {sys.label || sys.name}
+                    {sys.displayLabel || sys.label || sys.name}
                   </span>
                 </button>
               );

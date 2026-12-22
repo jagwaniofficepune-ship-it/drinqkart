@@ -420,7 +420,7 @@ export const AuthProvider = ({ children }) => {
     return () => { active = false; };
   }, []);
 
-  const tryChecklistLogin = async (trimmedInput, password, selectedRole = null) => {
+  const tryChecklistLogin = async (trimmedInput, password) => {
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
     const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
     if (supabaseUrl && supabaseAnonKey) {
@@ -443,7 +443,7 @@ export const AuthProvider = ({ children }) => {
           return {
             success: false,
             isInactive: Boolean(data?.isInactive),
-            message: data?.message || "Invalid mobile number or password",
+            message: data?.message || "Invalid username or password",
           };
         }
       } catch (edgeErr) {
@@ -451,25 +451,12 @@ export const AuthProvider = ({ children }) => {
       }
     }
 
-    const cleanDigits = trimmedInput.replace(/\D/g, "");
-
-    // 1. Resolve candidate user accounts by matching entered input against employee_id, user_name, email_id or number
     let candidates = [];
     try {
-      const orConditions = [
-        `user_name.ilike.${trimmedInput}`,
-        `email_id.ilike.${trimmedInput}`,
-        `employee_id.eq.${trimmedInput}`,
-      ];
-      if (cleanDigits) {
-        orConditions.push(`employee_id.eq.${cleanDigits}`);
-        orConditions.push(`number.eq.${cleanDigits}`);
-      }
-
       const { data: matchedUsers } = await supabase
         .from("users")
-        .select("id, user_name, email_id, number, status, role, employee_id")
-        .or(orConditions.join(","));
+        .select("user_name, email_id, status")
+        .ilike("user_name", trimmedInput.replace(/[\\%_*]/g, char => "\\" + char));
 
       if (matchedUsers && Array.isArray(matchedUsers) && matchedUsers.length > 0) {
         const activeUsers = matchedUsers.filter(
@@ -479,21 +466,7 @@ export const AuthProvider = ({ children }) => {
           return { success: false, isInactive: true };
         }
 
-        if (selectedRole) {
-          const targetRole = selectedRole.toLowerCase().trim();
-          const roleMatched = activeUsers.filter((u) => {
-            const uRole = (u.role || "").toLowerCase().trim();
-            if (targetRole === "hod") return uRole === "hod";
-            if (targetRole === "admin") return uRole === "admin" || uRole === "superadmin" || uRole === "masteradmin";
-            if (targetRole === "manager") return uRole === "manager";
-            if (targetRole === "user") return uRole === "user" || uRole === "employee";
-            return uRole === targetRole;
-          });
-          const others = activeUsers.filter((u) => !roleMatched.includes(u));
-          candidates = [...roleMatched, ...others];
-        } else {
-          candidates = activeUsers;
-        }
+        candidates = activeUsers;
       }
     } catch (err) {
       console.error("Error matching user in users table:", err);
@@ -554,41 +527,10 @@ export const AuthProvider = ({ children }) => {
     return { success: false };
   };
 
-  const login = async (identifier, password, selectedRole = "user") => {
-    const trimmedInput = identifier.trim();
-
-    const checklistRes = await tryChecklistLogin(trimmedInput, password, selectedRole);
+  const login = async (username, password) => {
+    const checklistRes = await tryChecklistLogin(username.trim(), password);
     if (checklistRes.success) {
       const userObj = { ...checklistRes.user, system: "checklist" };
-      const userRole = (userObj.role || "user").toLowerCase().trim();
-      const isMaster =
-        (userObj.user_name || userObj.username || "").toLowerCase().trim() ===
-        "masteradmin";
-
-      // Strict role matching check
-      let isRoleValid = false;
-      if (selectedRole === "admin") {
-        isRoleValid = isMaster || userRole === "admin" || userRole === "superadmin";
-      } else if (selectedRole === "HOD") {
-        isRoleValid = userRole === "hod";
-      } else if (selectedRole === "manager") {
-        isRoleValid = userRole === "manager";
-      } else if (selectedRole === "user") {
-        isRoleValid =
-          !isMaster &&
-          userRole !== "admin" &&
-          userRole !== "manager" &&
-          userRole !== "hod" &&
-          userRole !== "superadmin";
-      }
-
-      if (!isRoleValid) {
-        return {
-          success: false,
-          message: `Access Denied: Your account role (${userObj.role || "user"}) cannot log in as ${selectedRole.toUpperCase()}. Please select ${userRole.toUpperCase()} option.`,
-        };
-      }
-
       const serverUser = await issueSessionCookie(userObj.id);
       const mergedUser = { ...userObj, ...(serverUser || {}), system: "checklist" };
       const { password: _pwd, token: _tok, session_token: _stok, ...safeUserObj } = mergedUser;
@@ -608,72 +550,7 @@ export const AuthProvider = ({ children }) => {
       };
     }
 
-    // Only attempt @gmail.com fallback if input is an alphabetic username (NOT a phone number or employee ID)
-    const isDigitsOnly = /^\d+$/.test(trimmedInput);
-    const isEmpId = /^emp[-_ ]?\d+$/i.test(trimmedInput);
-    const couldBeEmailUsername =
-      !trimmedInput.includes("@") &&
-      !isDigitsOnly &&
-      !isEmpId &&
-      /[a-zA-Z]/.test(trimmedInput);
-
-    if (couldBeEmailUsername) {
-      const fallbackChecklistRes = await tryChecklistLogin(
-        `${trimmedInput}@gmail.com`,
-        password,
-        selectedRole,
-      );
-      if (fallbackChecklistRes.success) {
-        const userObj = { ...fallbackChecklistRes.user, system: "checklist" };
-        const userRole = (userObj.role || "user").toLowerCase().trim();
-        const isMaster =
-          (userObj.user_name || userObj.username || "").toLowerCase().trim() ===
-          "masteradmin";
-
-        let isRoleValid = false;
-        if (selectedRole === "admin") {
-          isRoleValid = isMaster || userRole === "admin" || userRole === "superadmin";
-        } else if (selectedRole === "HOD") {
-          isRoleValid = userRole === "hod";
-        } else if (selectedRole === "manager") {
-          isRoleValid = userRole === "manager";
-        } else if (selectedRole === "user") {
-          isRoleValid =
-            !isMaster &&
-            userRole !== "admin" &&
-            userRole !== "manager" &&
-            userRole !== "hod" &&
-            userRole !== "superadmin";
-        }
-
-        if (!isRoleValid) {
-          return {
-            success: false,
-            message: `Access Denied: Your account role (${userObj.role || "user"}) cannot log in as ${selectedRole.toUpperCase()}. Please select ${userRole.toUpperCase()} option.`,
-          };
-        }
-
-        const serverUser = await issueSessionCookie(userObj.id);
-        const mergedUser = { ...userObj, ...(serverUser || {}), system: "checklist" };
-        const { password: _pwd, token: _tok, session_token: _stok, ...safeUserObj } = mergedUser;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(safeUserObj));
-        syncSubsystemSessions(safeUserObj);
-        setUser(safeUserObj);
-        const visibleSystems = isUserSuperadmin(safeUserObj) ? null : getVisibleSystems(safeUserObj);
-        const redirect = (!visibleSystems || visibleSystems.some((s) => s.id === "checklist"))
-          ? "/dashboard/admin"
-          : (visibleSystems[0]?.subtabs?.find((st) => st.to && st.type !== "header")?.to || "/systems/profile");
-        return { success: true, redirect };
-      } else if (fallbackChecklistRes && fallbackChecklistRes.isInactive) {
-        return {
-          success: false,
-          message:
-            "Account Inactive: Your user account is set to inactive. Access denied. Please contact admin.",
-        };
-      }
-    }
-
-    return { success: false, message: "Invalid mobile number or password" };
+    return { success: false, message: "Invalid username or password" };
   };
 
   const logout = () => {

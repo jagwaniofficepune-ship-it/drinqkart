@@ -100,7 +100,7 @@ export default function MobileBottomNav() {
                         >
                           <ModuleIcon id={sys.id} size={26} />
                         </div>
-                        <span className="text-sm truncate">{sys.label || sys.name}</span>
+                        <span className="text-sm truncate">{sys.displayLabel || sys.label || sys.name}</span>
                       </div>
                       <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
                     </button>

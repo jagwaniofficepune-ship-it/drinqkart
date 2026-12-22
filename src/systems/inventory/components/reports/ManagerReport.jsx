@@ -245,13 +245,13 @@ export default function ManagerReport({ currentUser }) {
   };
 
   return (
-    <div className="space-y-8 relative">
+    <div className="snacks-stack relative">
       <Toast notification={notification} onClose={() => setNotification(null)} />
 
 
 
       {/* Filter Control Desk */}
-      <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-6">
+      <div className="dk-panel snacks-filters">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-indigo-600" />
@@ -310,7 +310,7 @@ export default function ManagerReport({ currentUser }) {
               onClick={clearFilters}
               className="w-full inline-flex items-center justify-center h-[42px] px-4 rounded-xl text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-all cursor-pointer whitespace-nowrap active:scale-95"
             >
-              Reset Filters
+              Reset filters
             </button>
           </div>
         </div>
@@ -319,7 +319,7 @@ export default function ManagerReport({ currentUser }) {
 
       {/* Reports Table Panel */}
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+        <div className="snacks-results border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
           <h3 className="font-bold text-slate-800 flex items-center">
             <span className="w-2.5 h-2.5 rounded-sm bg-indigo-600 mr-2.5 inline-block" />
             Reports Registry ({reportsData.length})
