@@ -130,13 +130,14 @@ export default function MessageComposerPanel() {
 
   return (
     <div className="bg-white rounded-2xl p-2.5 sm:p-3 shadow-xs border border-gray-100 flex flex-col gap-2.5 overflow-hidden h-full min-h-0">
+      <h2 className="shrink-0 text-slate-900">Message</h2>
       {/* Toolbar Row */}
       <div className="relative flex justify-between items-center flex-wrap gap-1.5 sm:gap-2">
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           {/* Templates Button */}
           <button
             onClick={() => togglePopup('templates')}
-            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-semibold transition-all ${activePopup === 'templates'
+            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all ${activePopup === 'templates'
               ? 'bg-[#25D366] text-white shadow-sm'
               : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
               }`}
@@ -148,7 +149,7 @@ export default function MessageComposerPanel() {
           {/* Emoji Button */}
           <button
             onClick={() => togglePopup('emoji')}
-            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-semibold transition-all ${activePopup === 'emoji'
+            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all ${activePopup === 'emoji'
               ? 'bg-[#25D366] text-white shadow-sm'
               : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
               }`}
@@ -160,7 +161,7 @@ export default function MessageComposerPanel() {
           {/* Variables Button */}
           <button
             onClick={() => togglePopup('variables')}
-            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-semibold transition-all ${activePopup === 'variables'
+            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all ${activePopup === 'variables'
               ? 'bg-[#25D366] text-white shadow-sm'
               : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
               }`}
@@ -172,7 +173,7 @@ export default function MessageComposerPanel() {
           {/* Schedule Button */}
           <button
             onClick={openScheduleModal}
-            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-semibold transition-all ${scheduledCampaign
+            className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all ${scheduledCampaign
               ? 'bg-amber-100 text-amber-800 border border-amber-300'
               : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
               }`}
@@ -185,7 +186,7 @@ export default function MessageComposerPanel() {
         {/* History Button */}
         <button
           onClick={openHistoryModal}
-          className="flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] sm:text-xs font-semibold transition-colors ml-auto"
+          className="flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 sm:px-2.5 sm:py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] sm:text-xs font-semibold transition-colors ml-auto"
         >
           <History className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> History
         </button>
@@ -346,7 +347,7 @@ export default function MessageComposerPanel() {
       )}
 
       {/* Message Composer Area */}
-      <div className="flex-1 flex flex-col gap-2.5 sm:gap-3 min-h-0">
+      <div className="flex-1 flex flex-col gap-2 min-h-[160px]">
         {/* Default Quick Variable Chips */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           {['{{Employee Name}}'].map((variable) => (
@@ -365,7 +366,7 @@ export default function MessageComposerPanel() {
           value={composerText}
           onChange={(e) => setComposerText(e.target.value)}
           placeholder="Type your WhatsApp broadcast message here..."
-          className="w-full flex-1 p-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#25D366] text-xs sm:text-sm text-gray-800 leading-relaxed resize-none bg-[#fcfcfc] min-h-[60px] sm:min-h-[80px] font-sans"
+          className="w-full flex-1 p-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#25D366] text-xs text-gray-800 leading-relaxed resize-none bg-[#fcfcfc] min-h-[60px] sm:min-h-[80px] font-sans"
         />
 
         {/* Attachment Section */}
@@ -415,7 +416,7 @@ export default function MessageComposerPanel() {
       </div>
 
       {/* Send Bar */}
-      <div className="bg-gray-900 text-white rounded-xl px-3 sm:px-4 py-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 shadow-lg shrink-0">
+      <div className="bg-slate-800 text-white rounded-xl px-3 sm:px-4 py-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 shadow-lg shrink-0">
         <div className="min-w-0 flex-1">
           <strong className="block text-xs font-bold tracking-tight text-white truncate">
             {activeShopCount} {activeShopCount === 1 ? 'Shop' : 'Shops'} • {activeEmpCount} {activeEmpCount === 1 ? 'Employee' : 'Employees'} • {attachmentCount} {attachmentCount === 1 ? 'Attachment' : 'Attachments'}
@@ -429,7 +430,7 @@ export default function MessageComposerPanel() {
         <button
           onClick={handleSend}
           disabled={activeEmpCount === 0 || (!composerText.trim() && attachmentCount === 0) || sending}
-          className="bg-[#25D366] hover:bg-green-600 disabled:opacity-50 text-white font-bold px-3.5 sm:px-4 py-2 rounded-xl text-xs transition-all shadow-md shadow-green-500/20 flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0 self-stretch sm:self-auto justify-center"
+          className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold px-3.5 sm:px-4 py-2 rounded-xl text-xs transition-all shadow-md shadow-green-500/20 flex items-center gap-1.5 cursor-pointer active:scale-95 shrink-0 self-stretch sm:self-auto justify-center"
         >
           <span className="text-sm leading-none">{sending ? '⏳' : '🟢'}</span>
           {sending ? 'Sending...' : scheduledCampaign ? 'Set Scheduled Broadcast' : 'Send WhatsApp Broadcast'}

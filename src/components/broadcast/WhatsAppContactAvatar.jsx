@@ -47,7 +47,7 @@ export default function WhatsAppContactAvatar({
 
   const sizeClasses = {
     sm: 'w-8 h-8 text-xs',
-    md: 'w-10 h-10 text-xs',
+    md: 'w-9 h-9 text-xs',
     lg: 'w-12 h-12 text-sm',
     xl: 'w-24 h-24 text-3xl',
   };
@@ -64,7 +64,7 @@ export default function WhatsAppContactAvatar({
 
   return (
     <div
-      className={`rounded-full overflow-hidden shrink-0 flex items-center justify-center relative select-none bg-emerald-100 text-emerald-800 font-bold ${currentSizeClass} ${className}`}
+      className={`rounded-full overflow-hidden shrink-0 flex items-center justify-center relative select-none bg-emerald-600 text-white font-extrabold ${currentSizeClass} ${className}`}
     >
       {cleanAvatarUrl && !imgError ? (
         <img
@@ -76,7 +76,7 @@ export default function WhatsAppContactAvatar({
       ) : fallback.type === 'letter' ? (
         <span className="leading-none">{fallback.value}</span>
       ) : (
-        <User className={`${currentIconSize} text-emerald-700 stroke-[2]`} />
+        <User className={`${currentIconSize} text-white stroke-[2]`} />
       )}
     </div>
   );

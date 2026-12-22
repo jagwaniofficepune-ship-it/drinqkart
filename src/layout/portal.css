@@ -1,0 +1,143 @@
+@import "./pages.css";
+    @keyframes pencilWrite {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+      25% { transform: translate(-3px, 2px) rotate(-6deg); }
+      50% { transform: translate(1px, -1px) rotate(3deg); }
+      75% { transform: translate(-2px, 3px) rotate(-4deg); }
+    }
+    @keyframes badgeBounce {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      40% { transform: translateY(-5px) scale(1.12); }
+      70% { transform: translateY(-1px) scale(0.96); }
+    }
+    @keyframes bagSwing {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-4deg); }
+      75% { transform: rotate(4deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.22); }
+    }
+    .icon-transition {
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+                  filter 0.3s ease,
+                  opacity 0.3s ease;
+    }
+    .pencil-active {
+      animation: pencilWrite 1.1s ease-in-out infinite;
+      transform-origin: 76px 74px;
+    }
+    .badge-bounce-active {
+      animation: badgeBounce 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+      transform-origin: 84px 26px;
+    }
+    .bag-swing-active {
+      animation: bagSwing 1.4s ease-in-out infinite;
+      transform-origin: 60px 24px;
+    }
+    .screen-glow-active {
+      animation: pulseGlow 1.5s ease-in-out infinite;
+    }
+
+.dk-portal {
+  --dk-blue: #4353ff;
+  --dk-line: #e8ecf4;
+  --dk-page: #f4f6fb;
+  font-family: Inter, system-ui, sans-serif;
+  color: #0f172a;
+  background: var(--dk-page);
+}
+.dk-header {
+  background: linear-gradient(100deg,#ebf2ff,#f7f9ff,#fff4e8) top / 100% 72% no-repeat;
+}
+.dk-logo, .dk-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.dk-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: white;
+  background: linear-gradient(135deg,var(--dk-blue),#4f46e5);
+  box-shadow: 0 4px 10px #6366f140;
+}
+.dk-top, .dk-body, .dk-dock {
+  width: min(100%, 1440px);
+  margin-inline: auto;
+}
+.dk-top { padding: 8px 20px 10px }
+.dk-top > div > div:has(img), .dk-top > div > div.text-xs {
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #ffffffe6;
+  border: 1px solid var(--dk-line);
+}
+.dk-dock {
+  width: min(calc(100% - 40px),1400px);
+  background: white;
+  border-radius: 24px;
+  border: 1px solid var(--dk-line);
+  padding: 0 12px;
+  box-shadow: 0 14px 34px -12px #0f172a1f;
+}
+.dk-tab {
+  display: flex;
+  position: relative;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 7px;
+  gap: 4px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+.dk-icon { display: inline-flex; transition: transform .3s }
+.dk-tab:is(:hover,:focus-visible,[aria-current]) .dk-icon { transform: translateY(-4px) scale(1.05) }
+.dk-tab[aria-current] { color: var(--dk-blue) }
+.dk-tab[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 12px 0;
+  height: 3px;
+  background: currentColor;
+  border-radius: 3px 3px 0 0;
+}
+.dk-body { padding: 12px 20px 10px; gap: 12px }
+.dk-body > main { background: var(--dk-page) }
+.dk-body > main > .md\:p-4 { padding: 0 0 12px }
+.dk-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: linear-gradient(white,#f8fafc);
+  color: var(--dk-blue);
+  box-shadow: 0 3px 8px -2px #0f172a20,0 0 0 1px #e2e8f0cc;
+  transition: transform .2s;
+}
+.dk-small { width: 24px; height: 24px; border-radius: 7px }
+.dk-side a:hover .dk-badge { transform: translateY(-2px) scale(1.08) }
+.dk-side a:has(.dk-badge) { padding-block: 8px }
+.dk-side a:has(.dk-badge:only-child) { justify-content: center; padding-inline: 0 }
+.dk-side a.bg-\[\#4353FF\] { box-shadow: 0 4px 10px #4353ff38 }
+@media (max-width: 1023px) {
+  .dk-body { padding: 8px; gap: 8px }
+  .dk-top { padding-inline: 12px }
+  .dk-dock { width: calc(100% - 24px) }
+}
+@media (max-width: 767px) {
+  .dk-logo { width: 30px; height: 30px; border-radius: 9px }
+  .dk-header > div:first-child { background: transparent }
+  .dk-header { background-size: 100% 100% }
+  .dk-body { padding: 0 }
+  .dk-body > main > .md\:p-4 { padding: 8px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk-portal .dk-icon, .dk-portal .dk-icon *, .dk-badge { animation: none; transition: none }
+}

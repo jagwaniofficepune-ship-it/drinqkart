@@ -67,7 +67,7 @@ export default function EditContactModal({ isOpen, onClose, contact }) {
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-100 relative">
+      <div className="bg-white rounded-3xl max-w-md w-full max-h-[88dvh] overflow-y-auto p-4 shadow-2xl border border-gray-100 relative">
         {/* Close Button */}
         <button
           type="button"

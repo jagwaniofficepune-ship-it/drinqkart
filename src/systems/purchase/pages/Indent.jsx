@@ -1649,7 +1649,7 @@ const Indent = () => {
   const stats = getStatistics();
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 md:px-6 lg:px-8 py-6">
+    <div className="min-w-0">
       <Toast toasts={toasts} removeToast={removeToast} />
 
       {/* Page Shell */}
@@ -1662,7 +1662,7 @@ const Indent = () => {
         )}
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-3xl lg:text-4xl font-bold bg-gradient-to-r from-[#0f172a] to-[#1e293b] bg-clip-text text-transparent tracking-tight">
+          <h1 className="text-lg font-extrabold text-slate-900 tracking-tight">
             Indent Calculations
           </h1>
           <p className="text-[#64748b] text-sm mt-2">

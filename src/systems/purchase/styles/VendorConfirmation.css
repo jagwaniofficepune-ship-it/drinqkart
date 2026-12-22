@@ -4,7 +4,7 @@
   justify-content: center;
   align-items: flex-start;
   padding: 40px 20px;
-  background-color: #f8fafc;
+  background: linear-gradient(110deg,#ebf2ff,#f7f9ff,#fff4e8) top / 100% 180px no-repeat #f4f6fb;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -12,14 +12,14 @@
   background: white;
   width: 100%;
   max-width: 600px;
-  border-radius: 12px;
+  border-radius: 20px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
   overflow: hidden;
   border: 1px solid #e2e8f0;
 }
 
 .vc-header {
-  background: #1e293b;
+  background: #4353ff;
   color: white;
   padding: 24px;
   text-align: center;
@@ -504,7 +504,7 @@
   font-weight: bold;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: 12px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -532,7 +532,7 @@
 
 .vc-table-qty-input {
   border: 1px solid #e2e8f0;
-  border-radius: 6px;
+  border-radius: 12px;
   width: 46px;
   height: 28px;
   text-align: center;
@@ -560,7 +560,7 @@
   font-weight: 700;
   padding: 0 8px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: 12px;
   cursor: pointer;
   transition: all 0.15s ease;
   text-transform: uppercase;
@@ -649,7 +649,7 @@
     font-size: 11px;
     font-weight: 800;
     padding: 3px 8px;
-    border-radius: 6px;
+    border-radius: 12px;
     text-transform: uppercase;
     white-space: nowrap;
     border: 1px solid #e2e8f0;

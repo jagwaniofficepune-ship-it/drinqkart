@@ -1314,7 +1314,7 @@ const Roster = () => {
                     <button
                         onClick={() => handlePageChange(safeCurrentPage - 1)}
                         disabled={safeCurrentPage === 1}
-                        className="px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all font-semibold !rounded-lg shadow-2xs cursor-pointer flex items-center gap-1 text-[11px] font-sans"
+                        className="px-2.5 py-1 bg-white border border-slate-200 rounded-2xl hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all font-semibold !rounded-lg shadow-2xs cursor-pointer flex items-center gap-1 text-[11px] font-sans"
                     >
                         <ChevronLeft size={13} />
                         Prev
@@ -1349,7 +1349,7 @@ const Roster = () => {
                     <button
                         onClick={() => handlePageChange(safeCurrentPage + 1)}
                         disabled={safeCurrentPage === totalPages}
-                        className="px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all font-semibold !rounded-lg shadow-2xs cursor-pointer flex items-center gap-1 text-[11px] font-sans"
+                        className="px-2.5 py-1 bg-white border border-slate-200 rounded-2xl hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all font-semibold !rounded-lg shadow-2xs cursor-pointer flex items-center gap-1 text-[11px] font-sans"
                     >
                         Next
                         <ChevronRight size={13} />
@@ -1554,7 +1554,7 @@ const Roster = () => {
                                 >
                                     <ChevronLeft size={13} />
                                 </button>
-                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-white border border-slate-200/80 !rounded text-[11px] font-mono font-bold text-slate-800">
+                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-white border border-slate-200 rounded-2xl/80 !rounded text-[11px] font-mono font-bold text-slate-800">
                                     <Calendar size={11} className="text-indigo-600" />
                                     <span>{formatDate(currentWeekStart, 'dd MMM')} - {formatDate(addDays(currentWeekStart, 6), 'dd MMM yyyy')}</span>
                                 </div>
@@ -3825,7 +3825,7 @@ const Roster = () => {
                                                                 {row.shiftSegments.map((seg, sIdx) => {
                                                                     if (seg.type === 'lunch') {
                                                                         return (
-                                                                            <div key={sIdx} className="bg-amber-400 px-3 flex items-center justify-center text-slate-900 text-[10px] font-bold border-x border-amber-300 shadow-inner">
+                                                                            <div key={sIdx} className="bg-amber-400 px-3 flex items-center justify-center text-slate-900 text-[10px] font-bold border-x border-amber-300 shadow-xs">
                                                                                 <span>🥪 {seg.label} ({seg.duration || seg.time})</span>
                                                                             </div>
                                                                         );
@@ -3914,7 +3914,7 @@ const Roster = () => {
                                                                     const lvlTotal = tasksList.filter(t => t.level === lvl).length;
                                                                     const lvlDone = tasksList.filter(t => t.level === lvl && t.checked).length;
                                                                     return (
-                                                                        <div key={lvl} className="bg-white border border-slate-200 px-2.5 py-1 rounded text-center text-xs">
+                                                                        <div key={lvl} className="bg-white border border-slate-200 rounded-2xl px-2.5 py-1 rounded text-center text-xs">
                                                                             <span className="text-slate-400 block text-[9px] uppercase font-bold">L{lvl}</span>
                                                                             <span className="text-slate-800 font-bold">{lvlDone}/{lvlTotal}</span>
                                                                         </div>
@@ -3926,7 +3926,7 @@ const Roster = () => {
                                                         <div className="overflow-x-auto border border-slate-200 rounded-xl">
                                                             <table className="w-full text-left border-collapse text-xs">
                                                                 <thead>
-                                                                    <tr className="bg-[#1C120C] text-[#d4b457] text-[10px] uppercase font-serif tracking-wider border-b border-[#1C120C]">
+                                                                    <tr className="bg-[#1E293B] text-[#3544D9] text-[10px] uppercase font-sans tracking-wider border-b border-[#1E293B]">
                                                                         <th className="py-2.5 px-2 w-[110px]">DEPT</th>
                                                                         <th className="py-2.5 px-2 font-bold">LEVEL 1</th>
                                                                         <th className="py-2.5 px-1 w-8 text-center">✓</th>

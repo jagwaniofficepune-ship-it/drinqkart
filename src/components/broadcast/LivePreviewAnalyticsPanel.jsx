@@ -21,8 +21,9 @@ export default function LivePreviewAnalyticsPanel() {
 
   return (
     <div className="bg-white rounded-2xl p-2.5 shadow-sm border border-gray-100 flex flex-col gap-2 items-center overflow-hidden h-full min-h-0">
+      <h2 className="shrink-0 text-slate-900">Preview & delivery</h2>
       {/* Smartphone Mockup Frame */}
-      <div className="w-[200px] h-[300px] bg-gray-900 rounded-[28px] p-2 relative shadow-lg border-4 border-gray-800 shrink-0">
+      <div className="w-[200px] h-[260px] bg-gray-900 rounded-[28px] p-2 relative shadow-lg border-4 border-gray-800 shrink-0">
         {/* Notch */}
         <div className="w-16 h-2.5 bg-gray-900 rounded-b-xl mx-auto absolute top-0 left-1/2 -translate-x-1/2 z-20" />
 
@@ -107,7 +108,7 @@ export default function LivePreviewAnalyticsPanel() {
       </div>
 
       {/* Recent Campaigns History */}
-      <div className="w-full bg-gray-50 rounded-xl p-2.5 border border-gray-100 flex-1 min-h-0 overflow-y-auto">
+      <div className="w-full bg-gray-50 rounded-xl p-2.5 border border-gray-100 flex-1 min-h-[130px] overflow-y-auto">
         <h3 className="text-[11px] font-bold text-gray-800 mb-1.5 flex items-center gap-1">
           <span>📜</span> Recent Campaigns
         </h3>

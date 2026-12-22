@@ -1,3 +1,4 @@
+import '../components/broadcast/broadcast.css'
 import React, { useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useChatStore } from '../store/useChatStore'
@@ -46,14 +47,14 @@ export default function BroadcastDashboard() {
   }, [loadShopsAndEmployees, fetchTemplates, fetchBroadcastHistory, fetchMessageStats])
 
   return (
-    <div className="h-full max-h-full w-full flex flex-col bg-[#f3f6fb] overflow-hidden">
+    <div className="dk-whatsapp h-full max-h-full w-full min-w-0 overflow-hidden">
       {/* Top Navigation Header with View Toggle */}
       <Header />
 
       {/* Main Content Area */}
-      <main className="flex-1 p-2 overflow-hidden flex flex-col min-h-0">
+      <main className="overflow-hidden flex flex-col min-h-0 min-w-0">
         {activeDashboardTab === 'broadcast' ? (
-          <div className="w-full h-full grid grid-cols-1 lg:grid-cols-[270px_1fr] xl:grid-cols-[280px_1fr_270px] gap-2 overflow-hidden min-h-0">
+          <div className="dk-campaign">
             {/* Left Column: Target Shops & Employees Selector */}
             <ShopEmployeePanel />
 
@@ -61,7 +62,7 @@ export default function BroadcastDashboard() {
             <MessageComposerPanel />
 
             {/* Right Column: Live WhatsApp Smartphone Preview & Campaign Analytics */}
-            <div className="hidden xl:block h-full overflow-hidden min-h-0">
+            <div className="min-w-0">
               <LivePreviewAnalyticsPanel />
             </div>
           </div>

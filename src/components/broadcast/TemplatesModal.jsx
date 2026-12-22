@@ -23,7 +23,7 @@ export default function TemplatesModal() {
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
       {/* Templates Catalog Modal */}
-      <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl flex flex-col gap-4 border border-gray-100 max-h-[85vh] overflow-hidden">
+      <div className="bg-white rounded-3xl p-4 max-w-lg w-full shadow-2xl flex flex-col gap-3 border border-gray-100 max-h-[85vh] overflow-hidden">
         <div className="flex justify-between items-center pb-3 border-b border-gray-100">
           <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
             <span>📋</span> WhatsApp Message Templates

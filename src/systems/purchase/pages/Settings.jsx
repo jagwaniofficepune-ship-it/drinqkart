@@ -1530,21 +1530,21 @@ const Settings = ({ readOnly = false }) => {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-w-0">
+      <div className="space-y-5">
         {/* Page Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-slate-900 text-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-800 gap-4">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center dk-panel text-slate-900 gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight flex items-center gap-3">
-              <SettingsIcon className="text-indigo-400" size={32} />
+              <SettingsIcon className="text-indigo-600" size={22} />
               Settings & Portal Control
             </h1>
-            <p className="text-slate-400 text-xs md:text-sm mt-1">
+            <p className="text-slate-500 text-xs mt-1">
               Configure system user roles, vendors ledger, logistics partners,
               and manage permanent verification portal links.
             </p>
           </div>
-          <span className="bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider">
+          <span className="bg-indigo-50 text-indigo-700 border border-indigo-500/20 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider">
             Admin Console
           </span>
         </div>

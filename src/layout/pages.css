@@ -1,0 +1,186 @@
+﻿/* Console pages share these surfaces. Keep print layouts and PO artwork independent. */
+.dk-content {
+  --dk-shadow: 0 1px 3px rgb(15 23 42 / 6%), 0 1px 2px rgb(15 23 42 / 3%);
+  --dk-title: 18px;
+  --dk-section: 14px;
+  --dk-copy: 12px;
+  --dk-ink: #0f172a;
+  --dk-muted: #64748b;
+  --dk-radius: 16px;
+  --dk-control: 12px;
+  --color-border: var(--dk-line);
+  --color-text-main: var(--dk-ink);
+  --color-text-muted: var(--dk-muted);
+  --color-primary: var(--dk-blue);
+  accent-color: var(--dk-blue);
+}
+.dk-content .dk-panel,
+.dk-content .dk-tabs {
+  background: white;
+  border: 1px solid var(--dk-line);
+  border-radius: var(--dk-radius);
+  padding: 12px;
+  box-shadow: var(--dk-shadow);
+}
+.dk-content .dk-panel.p-0 { padding: 0 }
+.dk-content .dk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  margin-bottom: 12px;
+}
+.dk-content .dk-tabs button {
+  cursor: pointer;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--dk-control);
+  padding: 9px 16px;
+}
+.dk-content .dk-tabs button:is(:hover,:focus-visible) { background: #f1f5f9 }
+.dk-content .dk-tabs button[aria-pressed="true"] {
+  background: var(--dk-blue);
+  color: white;
+}
+@media screen {
+  @scope (.dk-content) to (.po-document, .print-only, [data-pdf], .print-area) {
+    :scope .min-h-screen { min-height: 100%; background-color: var(--dk-page) }
+    :scope .min-h-screen.bg-slate-900 { background-color: var(--dk-ink) }
+    :scope :is(h1,h2,h3) { letter-spacing: -.02em; font-family: inherit }
+    :scope h1 {
+      color: var(--dk-ink);
+      font-size: var(--dk-title);
+      font-weight: 800;
+      line-height: 1.4;
+    }
+    :scope :is(.bg-slate-900,.bg-indigo-600,.bg-gray-900,.text-white) h1,
+    :scope h1.text-white { color: white }
+    :scope :is(h2,h3,h4,h5,h6) {
+      font-size: var(--dk-section);
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: -.01em;
+    }
+    :scope :is(h4,h5,h6,label) {
+      font-family: inherit;
+      font-size: var(--dk-copy);
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    :scope :is(h1,h2,h3) + p { font-size: var(--dk-copy); line-height: 1.5 }
+    :scope :is(input,select,textarea,button,option,table,th,td) { font-family: inherit }
+    :scope :is(button,a)[role=tab], :scope button:is(.px-3,.px-4,.px-5,.px-6) {
+      font-size: var(--dk-copy);
+      font-weight: 700;
+    }
+    :scope :is(.space-y-5,.space-y-6) > :not(:last-child) { margin-block-end: 12px }
+    :scope :is(.dk-panel,.bg-white):is(.p-5,.p-6,.p-8):not(.fixed) { padding: 14px }
+    :scope :is(.gap-5,.gap-6,.gap-8):is(.flex,.grid) { gap: 12px }
+    :scope :is(.mb-5,.mb-6,.mb-8) { margin-bottom: 12px }
+    :scope :is(.mt-5,.mt-6,.mt-8) { margin-top: 12px }
+    :scope .dk-leave { font-size: var(--dk-copy) }
+    :scope .dk-leave :is(input,select,textarea,option,td,button,p) { font-size: var(--dk-copy) }
+    :scope .dk-leave :is(select,input,textarea) { border-radius: 10px; min-width: 0; max-width: 100% }
+    :scope .dk-leave :is(td,th) { padding: 9px 12px }
+    :scope .dk-leave td > span { font-weight: 600; line-height: 1.5 }
+    :scope .dk-leave .fixed .grid > div { min-width: 0; overflow-wrap: anywhere }
+    :scope .dk-leave .fixed :is(.px-6,.p-6) { padding-inline: 16px }
+    @media (max-width: 767px) {
+      :scope :is(.p-5,.p-6,.p-8,.p-10):not(.fixed) { padding: 10px }
+      :scope .dk-leave .dk-panel > .relative { width: 100% }
+      :scope .dk-leave .dk-panel select { width: 100% }
+      :scope :is(input:not([type=checkbox],[type=radio]),textarea,select):focus { font-size: 16px }
+    }
+    :scope :is(.dk-panel,.po-topbar,.poh-topbar) :is(h1 + p,.page-description) {
+      color: var(--dk-muted);
+      font-size: 12px;
+      line-height: 1.5;
+      margin: 3px 0 0;
+    }
+    :scope :is(div,article,section,form,header).bg-white:is(.shadow-xs,.shadow-sm,.shadow-2xs,.shadow-md,.border):not(.rounded-full,.rounded-t-xl,.rounded-b-xl,.border-t-0,.border-b-0,.absolute,.fixed,.w-8,.w-10,.w-6,.w-5) {
+      border-radius: var(--dk-radius);
+      box-shadow: var(--dk-shadow);
+    }
+    :scope .bg-white:is(.border-gray-100,.border-gray-200,.border-slate-100,.border-slate-200) { border-color: var(--dk-line) }
+    :scope .bg-white:is(.shadow-xl,.shadow-2xl):not(.h-full,.rounded-full) {
+      border-radius: 20px;
+      box-shadow: 0 20px 60px -16px #0f172a40;
+    }
+    :scope :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select):is(.border,.border-2,.bg-white,.bg-slate-50,.bg-gray-50),
+    :scope :is(.filter-input,.form-input,.search-input,.poh-filter-select,.poh-search-input) {
+      font-family: inherit;
+      font-size: 12px;
+      border-radius: var(--dk-control);
+    }
+    :scope :is(input,select,textarea):focus-visible {
+      outline: 2px solid #4353ff30;
+      outline-offset: 1px;
+      border-color: var(--dk-blue);
+    }
+    :scope :is(button,a):is(.rounded,.rounded-lg,.rounded-md,.rounded-xl,.btn-primary,.btn-secondary,.btn-success,.po-btn-secondary,.poh-refresh-btn,.poh-pdf-btn,.tab-btn,.refresh-btn,.poh-page-btn),
+    :scope button:is(.px-4,.px-5,.px-6,.px-3):not(.rounded-full) {
+      border-radius: var(--dk-control);
+      letter-spacing: normal;
+      font-weight: 700;
+    }
+    :scope :is(button,a):is(.bg-indigo-600,.bg-blue-600,.btn-primary):not(:hover,:disabled) { background-color: var(--dk-blue) }
+    :scope :is(button,a):focus-visible { outline: 2px solid var(--dk-blue); outline-offset: 2px }
+    :scope :is(.dk-directory,.dk-panel) button { text-transform: none; letter-spacing: normal }
+    :scope .dk-directory :is(input,select,button).py-3 { padding-block: 9px }
+    :scope .dk-directory select { text-transform: none; letter-spacing: normal }
+    :scope .dk-directory tbody td { padding-block: 10px }
+    :scope table { font-family: inherit; font-size: 12px }
+    :scope table thead:not(.sr-only) > tr:only-child:not(:has([colspan])) > th:not(:has(input,select)) {
+      background-color: #1e293b;
+      background-image: none;
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      line-height: 1.5;
+      padding-block: 12px;
+      border-color: #334155;
+    }
+    :scope thead > tr:only-child:not(:has([colspan])) > th:not(:has(input,select)) :is(button,span,div):not([class*="bg-"]) { color: inherit }
+    :scope tbody tr:is(.border-b,.border-t,.border-gray-200) { border-color: #f1f5f9 }
+    :scope tbody tr:is(.hover\:bg-gray-50,.hover\:bg-slate-50,.hover\:bg-blue-50):hover { background: #f8faff }
+    :scope .dk-purchase :is(.po-page,.poh-page,.page-container,.table-page-container) {
+      padding: 0;
+      min-height: auto;
+      background: transparent;
+      font-family: inherit;
+      max-width: none;
+    }
+    :scope .dk-purchase :is(.po-topbar,.poh-topbar,.poh-stat-card,.poh-table-container,.table-container,.table-card,.glass-card,.metric-card,.user-form-container,.users-table-container,.mobile-card,.po-card,.table-controls,.poh-date-filters) {
+      background: white;
+      border: 1px solid var(--dk-line);
+      border-radius: var(--dk-radius);
+      box-shadow: var(--dk-shadow);
+    }
+    :scope .dk-purchase :is(.po-topbar,.poh-topbar,.poh-stat-card,.poh-date-filters,.table-controls) { padding: 12px; margin-bottom: 12px }
+    :scope .dk-purchase :is(.po-btn-secondary,.poh-refresh-btn,.poh-page-btn,.poh-pdf-btn) { font-size: 12px; border-radius: 10px }
+    :scope .dk-purchase :is(.poh-search-input,.poh-filter-select,.search-input,.form-input) { border: 1px solid #e2e8f0; box-shadow: none }
+    :scope .dk-purchase .page-container h1 { margin: 0; font-size: var(--dk-title) !important; font-weight: 800 !important }
+    :scope .dk-approval .dk-panel p { font-size: 12px !important }
+    :scope .dk-purchase .page-container > div[style*="background: white"],
+    :scope .dk-purchase .page-container > div[style*="background-color: white"] {
+      border-radius: var(--dk-radius) !important;
+      border-color: var(--dk-line) !important;
+      box-shadow: var(--dk-shadow) !important;
+    }
+    :scope .dk-purchase .poh-table-container { overflow: hidden }
+    :scope .dk-purchase .po-btn-secondary { background: #eef2ff; color: #3847df; border-color: #e0e7ff }
+    :scope .dk-purchase .po-btn-secondary:hover { background: #e0e7ff }
+    @media (max-width: 767px) {
+      :scope .dk-panel:not(.p-0) { padding: 12px }
+      :scope .dk-directory .dk-panel > div { min-width: 0; max-width: 100% }
+      :scope .dk-purchase :is(.po-topbar,.poh-topbar,.table-controls) { flex-wrap: wrap; padding: 12px }
+    }
+  }
+}
+
+.dk-login { background: linear-gradient(110deg, #ebf2ff, #f7f9ff, #fff4e8) }
+.dk-login button { border-radius: 12px }

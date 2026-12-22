@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react'
 import { useChatStore } from '../../store/useChatStore'
-import { Search, X, Check, Building2, Users, ChevronDown } from 'lucide-react'
+import { Search, X, Check, Info, Building2, Users, ChevronDown } from 'lucide-react'
 
 export default function ShopEmployeePanel() {
   const [shopDropdownOpen, setShopDropdownOpen] = useState(false)
@@ -168,6 +168,7 @@ export default function ShopEmployeePanel() {
 
   return (
     <div className="bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-3.5 shadow-sm border border-gray-100 flex flex-col gap-2.5 overflow-hidden h-full min-h-0">
+      <h2 className="shrink-0 text-slate-900">Recipients</h2>
       {/* Top Search Bar */}
       <div className="relative">
         <input
@@ -190,10 +191,10 @@ export default function ShopEmployeePanel() {
 
       {/* Shop Selection Dropdown & Multi-Shop Popover */}
       <div className="relative" ref={dropdownRef}>
-        <div className="flex items-center justify-between mb-1">
+        <div className="flex items-center justify-between mb-1 whitespace-nowrap">
           <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
             <Building2 className="w-3 h-3 text-emerald-600" />
-            <span>Shop Selection ({shops.length})</span>
+            <span>Shops ({shops.length})</span>
           </label>
           <div className="flex items-center gap-1.5 text-[10px] font-semibold">
             <button
@@ -287,7 +288,7 @@ export default function ShopEmployeePanel() {
         <div className="relative">
           <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 flex items-center gap-1">
             <Users className="w-3 h-3 text-emerald-600" />
-            <span>Role Filter</span>
+            <span>Role</span>
           </label>
           <div className="relative">
             <select
@@ -326,24 +327,25 @@ export default function ShopEmployeePanel() {
       </div>
 
       {/* Employees Table (Full Vertical Height) */}
-      <div className="flex flex-col flex-1 min-h-0 gap-1.5 mt-0.5">
+      <div className="wa-staff flex flex-col flex-1 min-h-0 gap-1.5 mt-0.5">
         <div className="flex justify-between items-center">
           <h2 className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5 text-emerald-600" />
             <span>Staff ({activeEmployees.length})</span>
           </h2>
-          <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-mono">
+          <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 tabular-nums">
             {activeEmployees.filter((e) => selectedEmployeeIds.includes(e.id)).length} selected
           </span>
         </div>
 
         <div className="border border-gray-200 rounded-xl overflow-hidden flex-1 overflow-y-auto bg-white shadow-2xs">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full table-fixed border-collapse text-left text-xs" aria-label="Staff">
             <thead>
-              <tr className="bg-emerald-50/80 text-emerald-900 font-bold border-b border-emerald-100 sticky top-0 z-10 backdrop-blur-xs">
-                <th className="p-2 w-8 text-center">
+              <tr className="bg-slate-800 text-white font-bold sticky top-0 z-10">
+                <th className="text-center">
                   <input
                     type="checkbox"
+                    aria-label="Select all filtered staff"
                     checked={isAllEmpSelected}
                     onChange={() => toggleAllEmployees(allActiveEmpIds)}
                     className="accent-[#25D366] w-3.5 h-3.5 cursor-pointer rounded"
@@ -351,13 +353,14 @@ export default function ShopEmployeePanel() {
                 </th>
                 <th className="p-2">Name</th>
                 <th className="p-2">Role</th>
-                <th className="p-2 text-center">Status</th>
+                <th className="text-center">Status</th>
+                <th><span className="sr-only">Details</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {activeEmployees.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="p-8 text-center text-gray-400 text-xs">
+                  <td colSpan={5} className="p-3 text-center text-gray-400 text-xs">
                     {selectedShopIds.length === 0
                       ? 'No shops selected. Please select a shop above.'
                       : 'No staff found matching filters'}
@@ -377,22 +380,34 @@ export default function ShopEmployeePanel() {
                       <td className="p-2 text-center" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
+                          aria-label={`Select ${emp.name}`}
                           checked={isEmpSelected}
                           onChange={() => toggleEmployeeSelection(emp.id)}
                           className="accent-[#25D366] w-3.5 h-3.5 cursor-pointer rounded"
                         />
                       </td>
-                      <td className="p-2 font-semibold text-gray-800">
-                        <div className="leading-tight">{emp.name}</div>
-                        {emp.phone && (
-                          <div className="text-[10px] text-gray-400 font-mono font-normal">
-                            {emp.phone}
-                          </div>
-                        )}
+                      <td className="font-semibold text-slate-800" title={emp.name}>
+                        <div className="truncate">{emp.name}</div>
                       </td>
-                      <td className="p-2">{getRoleBadge(emp.roleCategory, emp.role)}</td>
-                      <td className="p-2 text-center">
-                        {getStatusBadge(emp)}
+                      <td title={emp.role}>{getRoleBadge(emp.roleCategory, emp.role)}</td>
+                      <td className="text-center">{getStatusBadge(emp)}</td>
+                      <td onClick={(event) => event.stopPropagation()}>
+                        <button type="button" popoverTarget={`staff-info-${emp.id}`}
+                          aria-label={`Details for ${emp.name}`} className="wa-staff-info">
+                          <Info size={14} />
+                        </button>
+                        <div id={`staff-info-${emp.id}`} popover="auto" className="wa-staff-details">
+                          <button type="button" aria-label="Close details" popoverTarget={`staff-info-${emp.id}`}
+                            popoverTargetAction="hide" className="float-right p-1 text-slate-500">
+                            <X size={16} />
+                          </button>
+                          <strong>{emp.name}</strong>
+                          {emp.phone && <p className="my-2 tabular-nums">{emp.phone}</p>}
+                          <div className="flex flex-wrap gap-2 mt-2">
+                            {getRoleBadge(emp.roleCategory, emp.role)}
+                            {getStatusBadge(emp)}
+                          </div>
+                        </div>
                       </td>
                     </tr>
                   )

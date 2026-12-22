@@ -668,9 +668,9 @@ const OrdersPipeline = () => {
   ];
 
   return (
-    <div className="animate-fade-in min-h-screen bg-slate-50/70 pb-16 font-sans">
+    <div className="animate-fade-in pb-4 font-sans">
       {/* ── Page Header ───────────────────────────────────── */}
-      <header className="bg-white border-b border-slate-200/80 px-4 sm:px-6 py-6 shadow-2xs">
+      <header className="dk-panel">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 flex-wrap">
@@ -719,7 +719,7 @@ const OrdersPipeline = () => {
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+      <div className="mt-5">
         {/* ── KPI Stats Grid ────────────────────────────────── */}
         <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 mb-6">
           {/* Card 1: Total */}

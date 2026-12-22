@@ -391,7 +391,7 @@ export default function JoiningCompany({ readOnly = false }) {
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-5">
       {/* Alert banner */}
       {alert && (
-        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 shadow-lg border text-xs font-bold uppercase tracking-wider animate-fade-in rounded-none ${alert.type === 'success'
+        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 shadow-lg border text-xs font-bold uppercase tracking-wider animate-fade-in rounded-xl ${alert.type === 'success'
           ? 'bg-emerald-950 text-emerald-100 border-emerald-800'
           : 'bg-rose-950 text-rose-100 border-rose-800'
           }`}>
@@ -409,8 +409,8 @@ export default function JoiningCompany({ readOnly = false }) {
       )}
       <div className="bg-white shadow-sm border border-slate-200 p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 flex items-center gap-2">
-            <Building2 className="text-[#d4b457]" />
+          <h1 className="text-xl sm:text-lg font-sans font-bold text-slate-900 flex items-center gap-2">
+            <Building2 className="text-[#3544D9]" />
             Shop Management
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -419,14 +419,14 @@ export default function JoiningCompany({ readOnly = false }) {
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1C120C] text-[#d4b457] text-xs font-mono font-bold rounded-full border border-[#d4b457]/30 shadow-2xs">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 text-white text-xs font-mono font-bold rounded-full border border-[#3544D9]/30 shadow-2xs">
             Total Shops: {companies.length}
           </span>
 
           {!readOnly && (
             <button
               onClick={handleOpenAddModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#d4b457] hover:bg-[#c3a346] text-slate-950 text-xs font-bold uppercase tracking-wider transition-colors shadow-sm cursor-pointer rounded-none"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#4353FF] hover:bg-[#3544D9] text-white text-xs font-bold uppercase tracking-wider transition-colors shadow-sm cursor-pointer rounded-xl"
             >
               <Plus size={16} />
               <span>Add New Shop</span>
@@ -450,7 +450,7 @@ export default function JoiningCompany({ readOnly = false }) {
               placeholder="Search by name, GSTIN, contact, email..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] bg-white text-slate-900 rounded font-medium"
+              className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] bg-white text-slate-900 rounded font-medium"
             />
           </div>
         </div>
@@ -459,7 +459,7 @@ export default function JoiningCompany({ readOnly = false }) {
         <div className="flex-1 overflow-x-auto custom-scrollbar">
           {loading ? (
             <div className="h-64 flex items-center justify-center">
-              <div className="w-8 h-8 border-4 border-[#d4b457] border-t-transparent rounded-full animate-spin"></div>
+              <div className="w-8 h-8 border-4 border-[#3544D9] border-t-transparent rounded-full animate-spin"></div>
             </div>
           ) : filteredCompanies.length === 0 ? (
             <div className="h-64 flex flex-col items-center justify-center text-slate-400 space-y-2">
@@ -469,7 +469,7 @@ export default function JoiningCompany({ readOnly = false }) {
           ) : (
             <table className="w-full text-left border-collapse text-xs min-w-[1200px]">
               <thead>
-                <tr className="bg-[#1C120C] text-[#d4b457] uppercase font-serif text-[11px] tracking-wider border-b border-[#1C120C]">
+                <tr className="bg-slate-800 text-white uppercase font-sans text-[11px] tracking-wider border-b border-[#1E293B]">
                   <th className="py-3.5 px-4 w-14"># ID</th>
                   <th className="py-3.5 px-4">Shop Name</th>
                   <th className="py-3.5 px-4">Full Name</th>
@@ -501,7 +501,7 @@ export default function JoiningCompany({ readOnly = false }) {
                       <td className="py-3 px-4 font-mono font-bold text-slate-500">{company.id || index + 1}</td>
 
                       {/* Shop Name */}
-                      <td className="py-3 px-4 font-serif font-bold text-slate-950 text-sm">
+                      <td className="py-3 px-4 font-sans font-bold text-slate-950 text-sm">
                         {currentShopName}
                       </td>
 
@@ -569,10 +569,10 @@ export default function JoiningCompany({ readOnly = false }) {
                       <td className="py-3 px-4 text-center whitespace-nowrap">
                         <button
                           onClick={() => setQrModalShop(company)}
-                          className="inline-flex items-center gap-1 bg-slate-100 hover:bg-[#d4b457]/20 border border-slate-200 text-slate-700 hover:text-slate-900 px-2.5 py-1 rounded transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 bg-slate-100 hover:bg-[#3544D9]/20 border border-slate-200 text-slate-700 hover:text-slate-900 px-2.5 py-1 rounded transition-colors cursor-pointer"
                           title="View Customer Feedback QR"
                         >
-                          <QrCode size={13} className="text-[#d4b457]" />
+                          <QrCode size={13} className="text-[#3544D9]" />
                           <span className="font-bold text-[10px] uppercase">View QR</span>
                         </button>
                       </td>
@@ -582,7 +582,7 @@ export default function JoiningCompany({ readOnly = false }) {
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <button
                             onClick={() => handleOpenEditModal(company)}
-                            className="inline-flex items-center gap-1 px-3 py-1 bg-[#d4b457] hover:bg-[#c3a346] text-slate-950 font-bold text-[10.5px] uppercase tracking-wider transition-colors shadow-2xs cursor-pointer rounded"
+                            className="inline-flex items-center gap-1 px-3 py-1 bg-[#4353FF] hover:bg-[#3544D9] text-white font-bold text-[10.5px] uppercase tracking-wider transition-colors shadow-2xs cursor-pointer rounded"
                           >
                             <Edit3 size={12} />
                             <span>Edit</span>
@@ -600,16 +600,16 @@ export default function JoiningCompany({ readOnly = false }) {
 
       {/* --- Add Shop Modal --- */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-[#1A1A1A]/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#1E293B]/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white border border-slate-300 shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]">
             {/* Header */}
-            <div className="bg-[#1C120C] text-white p-4 border-b border-[#d4b457]/30 flex items-center justify-between">
+            <div className="bg-[#1E293B] text-white p-4 border-b border-[#3544D9]/30 flex items-center justify-between">
               <div>
-                <span className="text-[#d4b457] uppercase tracking-widest text-[9.5px] font-bold block mb-0.5">
+                <span className="text-[#3544D9] uppercase tracking-wider text-[9.5px] font-bold block mb-0.5">
                   Global Table: shop
                 </span>
-                <h3 className="text-base font-serif font-bold text-white flex items-center gap-2">
-                  <Plus size={16} className="text-[#d4b457]" />
+                <h3 className="text-base font-sans font-bold text-white flex items-center gap-2">
+                  <Plus size={16} className="text-[#3544D9]" />
                   Add New Shop
                 </h3>
               </div>
@@ -633,7 +633,7 @@ export default function JoiningCompany({ readOnly = false }) {
                   value={addForm.shop_name}
                   onChange={(e) => setAddForm({ ...addForm, shop_name: e.target.value })}
                   placeholder="e.g. Balaji Wines"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] font-semibold text-slate-900 rounded"
+                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] font-semibold text-slate-900 rounded"
                 />
               </div>
 
@@ -646,7 +646,7 @@ export default function JoiningCompany({ readOnly = false }) {
                   value={addForm.location}
                   onChange={(e) => setAddForm({ ...addForm, location: e.target.value })}
                   placeholder="e.g. AKOLE, BAVDHAN, HINJEWADI, ULWE"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] text-slate-900 rounded font-medium"
+                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] text-slate-900 rounded font-medium"
                 />
               </div>
 
@@ -659,7 +659,7 @@ export default function JoiningCompany({ readOnly = false }) {
                   value={addForm.full_name}
                   onChange={(e) => setAddForm({ ...addForm, full_name: e.target.value })}
                   placeholder="e.g. Shree Balaji Traders Pvt Ltd"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] text-slate-900 rounded"
+                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] text-slate-900 rounded"
                 />
               </div>
 
@@ -667,11 +667,11 @@ export default function JoiningCompany({ readOnly = false }) {
               <div className="bg-slate-50 p-4 border border-slate-200 rounded space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                   <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded bg-[#1C120C] text-[#d4b457] flex items-center justify-center">
+                    <div className="w-6 h-6 rounded bg-slate-800 text-white flex items-center justify-center">
                       <Cpu size={13} />
                     </div>
                     <div>
-                      <span className="text-xs font-serif font-bold text-slate-900 uppercase tracking-wider block">
+                      <span className="text-xs font-sans font-bold text-slate-900 uppercase tracking-wider block">
                         Biometric Machine Link
                       </span>
                       <span className="text-[10px] text-slate-500 block">
@@ -683,13 +683,13 @@ export default function JoiningCompany({ readOnly = false }) {
                     type="button"
                     onClick={() => handleVerifyModalDevice('add')}
                     disabled={addVerifyState.loading || !addForm.device_serial?.trim()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold bg-[#1C120C] hover:bg-black text-[#d4b457] border border-[#d4b457]/40 rounded shadow-xs cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-wider"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold bg-[#1E293B] hover:bg-black text-[#3544D9] border border-[#3544D9]/40 rounded shadow-xs cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-wider"
                     title="Verify connection with biometric server"
                   >
                     {addVerifyState.loading ? (
-                      <Loader2 size={12} className="animate-spin text-[#d4b457]" />
+                      <Loader2 size={12} className="animate-spin text-[#3544D9]" />
                     ) : (
-                      <Wifi size={12} className="text-[#d4b457]" />
+                      <Wifi size={12} className="text-[#3544D9]" />
                     )}
                     <span>{addVerifyState.loading ? 'Testing...' : 'Test Connection'}</span>
                   </button>
@@ -708,7 +708,7 @@ export default function JoiningCompany({ readOnly = false }) {
                         setAddVerifyState({ loading: false, status: null, message: '' })
                       }}
                       placeholder="e.g. C26238441B1E342D"
-                      className="w-full px-3 py-2 text-xs font-mono font-bold uppercase border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] bg-white text-slate-900 rounded"
+                      className="w-full px-3 py-2 text-xs font-mono font-bold uppercase border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] bg-white text-slate-900 rounded"
                     />
                     <span className="text-[10px] text-slate-500 mt-0.5 block">
                       Hardware machine serial code
@@ -727,7 +727,7 @@ export default function JoiningCompany({ readOnly = false }) {
                         setAddVerifyState({ loading: false, status: null, message: '' })
                       }}
                       placeholder="e.g. BAVDHAN"
-                      className="w-full px-3 py-2 text-xs uppercase border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] bg-white text-slate-900 rounded font-medium"
+                      className="w-full px-3 py-2 text-xs uppercase border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] bg-white text-slate-900 rounded font-medium"
                     />
                     <span className="text-[10px] text-slate-500 mt-0.5 block">
                       Leave blank to default to Shop Name
@@ -768,7 +768,7 @@ export default function JoiningCompany({ readOnly = false }) {
                     value={addForm.gstin}
                     onChange={(e) => setAddForm({ ...addForm, gstin: e.target.value.toUpperCase() })}
                     placeholder="27AAAAA0000A1Z5"
-                    className="w-full px-3 py-2 text-xs font-mono tracking-wider uppercase border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] text-slate-900 font-bold rounded"
+                    className="w-full px-3 py-2 text-xs font-mono tracking-wider uppercase border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] text-slate-900 font-bold rounded"
                   />
                 </div>
 
@@ -781,7 +781,7 @@ export default function JoiningCompany({ readOnly = false }) {
                     value={addForm.contact}
                     onChange={(e) => setAddForm({ ...addForm, contact: e.target.value })}
                     placeholder="e.g. +91 9876543210"
-                    className="w-full px-3 py-2 text-xs font-mono border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] text-slate-900 rounded"
+                    className="w-full px-3 py-2 text-xs font-mono border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] text-slate-900 rounded"
                   />
                 </div>
               </div>
@@ -795,7 +795,7 @@ export default function JoiningCompany({ readOnly = false }) {
                   value={addForm.email}
                   onChange={(e) => setAddForm({ ...addForm, email: e.target.value })}
                   placeholder="shop@example.com"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] text-slate-900 rounded"
+                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] text-slate-900 rounded"
                 />
               </div>
 
@@ -808,14 +808,14 @@ export default function JoiningCompany({ readOnly = false }) {
                   value={addForm.address}
                   onChange={(e) => setAddForm({ ...addForm, address: e.target.value })}
                   placeholder="Enter full shop address..."
-                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] text-slate-900 rounded"
+                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] text-slate-900 rounded"
                 />
               </div>
 
               {/* Upload QR Image Section */}
               <div className="bg-slate-50 p-3.5 border border-slate-200 rounded space-y-2">
                 <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                  <Upload size={14} className="text-[#d4b457]" />
+                  <Upload size={14} className="text-[#3544D9]" />
                   <span>Customer Feedback QR Image (Upload to bucket: customer_feedback_qr_codes)</span>
                 </label>
                 <div className="flex items-center gap-3">
@@ -829,7 +829,7 @@ export default function JoiningCompany({ readOnly = false }) {
                         setAddQrPreview(URL.createObjectURL(file))
                       }
                     }}
-                    className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-[#1C120C] file:text-[#d4b457] hover:file:bg-black cursor-pointer"
+                    className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-[#1E293B] file:text-[#3544D9] hover:file:bg-black cursor-pointer"
                   />
                   {addQrPreview && (
                     <div className="shrink-0 relative">
@@ -861,7 +861,7 @@ export default function JoiningCompany({ readOnly = false }) {
                 <button
                   type="submit"
                   disabled={saving || !addForm.shop_name.trim()}
-                  className="px-5 py-2 bg-[#d4b457] hover:bg-[#c3a346] text-slate-950 text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 shadow-sm cursor-pointer rounded disabled:opacity-60"
+                  className="px-5 py-2 bg-[#4353FF] hover:bg-[#3544D9] text-white text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 shadow-sm cursor-pointer rounded disabled:opacity-60"
                 >
                   <Plus size={14} />
                   <span>{saving ? 'Creating...' : 'Create Shop'}</span>
@@ -874,16 +874,16 @@ export default function JoiningCompany({ readOnly = false }) {
 
       {/* --- Edit Shop Modal --- */}
       {editingCompany && (
-        <div className="fixed inset-0 z-50 bg-[#1A1A1A]/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#1E293B]/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white border border-slate-300 shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]">
             {/* Header */}
-            <div className="bg-[#1C120C] text-white p-4 border-b border-[#d4b457]/30 flex items-center justify-between">
+            <div className="bg-[#1E293B] text-white p-4 border-b border-[#3544D9]/30 flex items-center justify-between">
               <div>
-                <span className="text-[#d4b457] uppercase tracking-widest text-[9.5px] font-bold block mb-0.5">
+                <span className="text-[#3544D9] uppercase tracking-wider text-[9.5px] font-bold block mb-0.5">
                   Edit Shop Details
                 </span>
-                <h3 className="text-base font-serif font-bold text-white flex items-center gap-2">
-                  <Edit3 size={16} className="text-[#d4b457]" />
+                <h3 className="text-base font-sans font-bold text-white flex items-center gap-2">
+                  <Edit3 size={16} className="text-[#3544D9]" />
                   {editingCompany.shop_name || editingCompany.company_name}
                 </h3>
               </div>
@@ -922,7 +922,7 @@ export default function JoiningCompany({ readOnly = false }) {
                   value={editForm.location}
                   onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
                   placeholder="e.g. AKOLE, BAVDHAN, HINJEWADI, ULWE"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] text-slate-900 rounded font-medium"
+                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] text-slate-900 rounded font-medium"
                 />
               </div>
 
@@ -935,7 +935,7 @@ export default function JoiningCompany({ readOnly = false }) {
                   value={editForm.full_name}
                   onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
                   placeholder="e.g. Shree Balaji Traders Pvt Ltd"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] text-slate-900 rounded"
+                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] text-slate-900 rounded"
                 />
               </div>
 
@@ -943,11 +943,11 @@ export default function JoiningCompany({ readOnly = false }) {
               <div className="bg-slate-50 p-4 border border-slate-200 rounded space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                   <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded bg-[#1C120C] text-[#d4b457] flex items-center justify-center">
+                    <div className="w-6 h-6 rounded bg-slate-800 text-white flex items-center justify-center">
                       <Cpu size={13} />
                     </div>
                     <div>
-                      <span className="text-xs font-serif font-bold text-slate-900 uppercase tracking-wider block">
+                      <span className="text-xs font-sans font-bold text-slate-900 uppercase tracking-wider block">
                         Biometric Machine Link
                       </span>
                       <span className="text-[10px] text-slate-500 block">
@@ -959,13 +959,13 @@ export default function JoiningCompany({ readOnly = false }) {
                     type="button"
                     onClick={() => handleVerifyModalDevice('edit')}
                     disabled={editVerifyState.loading || !editForm.device_serial?.trim()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold bg-[#1C120C] hover:bg-black text-[#d4b457] border border-[#d4b457]/40 rounded shadow-xs cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-wider"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold bg-[#1E293B] hover:bg-black text-[#3544D9] border border-[#3544D9]/40 rounded shadow-xs cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-wider"
                     title="Verify connection with biometric server"
                   >
                     {editVerifyState.loading ? (
-                      <Loader2 size={12} className="animate-spin text-[#d4b457]" />
+                      <Loader2 size={12} className="animate-spin text-[#3544D9]" />
                     ) : (
-                      <Wifi size={12} className="text-[#d4b457]" />
+                      <Wifi size={12} className="text-[#3544D9]" />
                     )}
                     <span>{editVerifyState.loading ? 'Testing...' : 'Test Connection'}</span>
                   </button>
@@ -984,7 +984,7 @@ export default function JoiningCompany({ readOnly = false }) {
                         setEditVerifyState({ loading: false, status: null, message: '' })
                       }}
                       placeholder="e.g. C26238441B1E342D"
-                      className="w-full px-3 py-2 text-xs font-mono font-bold uppercase border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] bg-white text-slate-900 rounded"
+                      className="w-full px-3 py-2 text-xs font-mono font-bold uppercase border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] bg-white text-slate-900 rounded"
                     />
                     <span className="text-[10px] text-slate-500 mt-0.5 block">
                       Hardware machine serial code
@@ -1003,7 +1003,7 @@ export default function JoiningCompany({ readOnly = false }) {
                         setEditVerifyState({ loading: false, status: null, message: '' })
                       }}
                       placeholder="e.g. BAVDHAN"
-                      className="w-full px-3 py-2 text-xs uppercase border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] bg-white text-slate-900 rounded font-medium"
+                      className="w-full px-3 py-2 text-xs uppercase border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] bg-white text-slate-900 rounded font-medium"
                     />
                     <span className="text-[10px] text-slate-500 mt-0.5 block">
                       Leave blank to default to Shop Name
@@ -1044,7 +1044,7 @@ export default function JoiningCompany({ readOnly = false }) {
                     value={editForm.gstin}
                     onChange={(e) => setEditForm({ ...editForm, gstin: e.target.value.toUpperCase() })}
                     placeholder="27AAAAA0000A1Z5"
-                    className="w-full px-3 py-2 text-xs font-mono tracking-wider uppercase border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] text-slate-900 font-bold rounded"
+                    className="w-full px-3 py-2 text-xs font-mono tracking-wider uppercase border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] text-slate-900 font-bold rounded"
                   />
                 </div>
 
@@ -1057,7 +1057,7 @@ export default function JoiningCompany({ readOnly = false }) {
                     value={editForm.contact}
                     onChange={(e) => setEditForm({ ...editForm, contact: e.target.value })}
                     placeholder="e.g. +91 9876543210"
-                    className="w-full px-3 py-2 text-xs font-mono border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] text-slate-900 rounded"
+                    className="w-full px-3 py-2 text-xs font-mono border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] text-slate-900 rounded"
                   />
                 </div>
               </div>
@@ -1071,7 +1071,7 @@ export default function JoiningCompany({ readOnly = false }) {
                   value={editForm.email}
                   onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
                   placeholder="shop@example.com"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] text-slate-900 rounded"
+                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] text-slate-900 rounded"
                 />
               </div>
 
@@ -1084,7 +1084,7 @@ export default function JoiningCompany({ readOnly = false }) {
                   value={editForm.address}
                   onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
                   placeholder="Enter full shop address..."
-                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#d4b457] focus:border-[#d4b457] text-slate-900 rounded"
+                  className="w-full px-3 py-2 text-xs border border-slate-300 focus:ring-1 focus:ring-[#3544D9] focus:border-[#3544D9] text-slate-900 rounded"
                 />
               </div>
 
@@ -1092,7 +1092,7 @@ export default function JoiningCompany({ readOnly = false }) {
               <div className="bg-slate-50 p-3.5 border border-slate-200 rounded space-y-2">
                 <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
-                    <Upload size={14} className="text-[#d4b457]" />
+                    <Upload size={14} className="text-[#3544D9]" />
                     Customer Feedback QR Image
                   </span>
                   <span className="text-[10px] text-slate-500 font-mono">Bucket: customer_feedback_qr_codes</span>
@@ -1109,7 +1109,7 @@ export default function JoiningCompany({ readOnly = false }) {
                         setEditQrPreview(URL.createObjectURL(file))
                       }
                     }}
-                    className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-[#1C120C] file:text-[#d4b457] hover:file:bg-black cursor-pointer"
+                    className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-[#1E293B] file:text-[#3544D9] hover:file:bg-black cursor-pointer"
                   />
 
                   {editQrPreview && (
@@ -1147,7 +1147,7 @@ export default function JoiningCompany({ readOnly = false }) {
                 <button
                   type="submit"
                   disabled={updating}
-                  className="px-5 py-2 bg-[#d4b457] hover:bg-[#c3a346] text-slate-950 text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 shadow-sm cursor-pointer rounded disabled:opacity-60"
+                  className="px-5 py-2 bg-[#4353FF] hover:bg-[#3544D9] text-white text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 shadow-sm cursor-pointer rounded disabled:opacity-60"
                 >
                   <Save size={14} />
                   <span>{updating ? 'Saving...' : 'Save Changes'}</span>
@@ -1160,12 +1160,12 @@ export default function JoiningCompany({ readOnly = false }) {
 
       {/* --- Feedback QR Code Modal --- */}
       {qrModalShop && (
-        <div className="fixed inset-0 z-50 bg-[#1A1A1A]/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#1E293B]/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-lg shadow-2xl border border-slate-200 max-w-sm w-full overflow-hidden flex flex-col">
             {/* Header */}
-            <div className="bg-[#1C120C] text-white px-4 py-3 border-b border-[#d4b457]/30 flex items-center justify-between">
+            <div className="bg-[#1E293B] text-white px-4 py-3 border-b border-[#3544D9]/30 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <QrCode size={16} className="text-[#d4b457]" />
+                <QrCode size={16} className="text-[#3544D9]" />
                 <span className="text-xs font-bold uppercase tracking-wider text-white">Feedback QR Code</span>
               </div>
               <button
@@ -1182,7 +1182,7 @@ export default function JoiningCompany({ readOnly = false }) {
                 {qrModalShop.shop_name || qrModalShop.company_name}
               </h3>
 
-              <div className="p-2 border border-slate-200 rounded-lg bg-white shadow-inner">
+              <div className="p-2 border border-slate-200 rounded-lg bg-white shadow-xs">
                 <img
                   src={
                     qrModalShop.qr_link ||
@@ -1248,7 +1248,7 @@ export default function JoiningCompany({ readOnly = false }) {
                     `);
                     printWindow.document.close();
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#d4b457] hover:bg-[#c3a346] text-slate-900 text-xs font-bold uppercase rounded transition-colors cursor-pointer shadow-sm"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#4353FF] hover:bg-[#3544D9] text-white text-xs font-bold uppercase rounded transition-colors cursor-pointer shadow-sm"
                 >
                   <Printer size={13} />
                   <span>Print QR</span>

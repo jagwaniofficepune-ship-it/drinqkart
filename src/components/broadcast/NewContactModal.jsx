@@ -23,7 +23,7 @@ export default function NewContactModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-100 transform transition-all">
+      <div className="bg-white rounded-3xl max-w-md w-full max-h-[88dvh] overflow-y-auto p-4 shadow-2xl border border-gray-100 transform transition-all">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-gray-100">
           <div className="flex items-center gap-3">

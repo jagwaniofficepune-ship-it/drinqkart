@@ -1,3 +1,4 @@
+import { attendanceId, attendanceName, indexAttendanceEmployees } from '../utils/attendanceEmployees'
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Users, UserCheck, Clock, UserX, UserMinus, Briefcase, Calendar, TrendingUp, Award, PieChart, Filter, Search, AlertCircle, Eye } from 'lucide-react'
@@ -362,17 +363,11 @@ export default function Dashboard() {
             const { data: attendanceLogs, error: attError } = attRes
             if (attError) throw attError
 
+            const hrById = indexAttendanceEmployees(hrData)
             const logsMap = new Map()
             attendanceLogs?.forEach(log => {
-                if (log.employee_id) {
-                    const cleanLogId = String(log.employee_id).trim().toLowerCase()
-                    logsMap.set(cleanLogId, log)
-                    const numId = parseInt(cleanLogId, 10)
-                    if (!isNaN(numId)) logsMap.set(String(numId), log)
-                }
-                if (log.employee_name) {
-                    logsMap.set(`name-${String(log.employee_name).trim().toLowerCase()}`, log)
-                }
+                const id = attendanceId(log.employee_id)
+                if (id) logsMap.set(id, log)
             })
 
             const presentList = []
@@ -384,11 +379,8 @@ export default function Dashboard() {
             // Categorize active employees against attendance logs
             activeList.forEach((emp, index) => {
                 const cleanId = emp.employee_id !== '-' ? String(emp.employee_id).trim() : `no-id-${index}`
-                const empIdKey = cleanId.toLowerCase()
-                processedEmpIds.add(empIdKey)
-                const numId = parseInt(cleanId, 10)
-                const empName = emp.name_as_per_aadhar ? String(emp.name_as_per_aadhar).trim().toLowerCase() : ''
-                const log = logsMap.get(empIdKey) || (!isNaN(numId) ? logsMap.get(String(numId)) : null) || (empName ? logsMap.get(`name-${empName}`) : null)
+                processedEmpIds.add(cleanId)
+                const log = logsMap.get(cleanId)
                 if (log) {
                     const logStoreRaw = (log.store_name || log.joining_place || log.shop_name || '').toString().trim().toUpperCase();
                     const logStoreMapped = resolveLocationToShop(logStoreRaw, useShopStore.getState().shopsDetails) || logStoreRaw;
@@ -503,9 +495,7 @@ export default function Dashboard() {
                             }
                         }
 
-                        const resolvedName = (emp.name_as_per_aadhar && emp.name_as_per_aadhar !== 'Unknown' && emp.name_as_per_aadhar !== 'Employee')
-                            ? emp.name_as_per_aadhar
-                            : ((log.employee_name && log.employee_name !== 'Unknown') ? log.employee_name : (emp.name_as_per_aadhar || `Employee ${emp.employee_id}`));
+                        const resolvedName = attendanceName(hrById, emp.employee_id);
 
                         const resolvedDesignation = (emp.designation && emp.designation !== '-')
                             ? emp.designation
@@ -556,7 +546,7 @@ export default function Dashboard() {
             // Process any additional logs from hr_management_attendance_logs not in active map
             attendanceLogs?.forEach(log => {
                 const logEmpId = log.employee_id ? String(log.employee_id).trim() : null
-                const logEmpName = log.employee_name ? String(log.employee_name).trim().toLowerCase() : ''
+                const logEmpName = hrById.get(logEmpId)?.name_as_per_aadhar?.trim().toLowerCase() || ''
                 const logStore = (log.store_name || log.joining_place || log.shop_name || '').toString().trim().toUpperCase();
                 
                 // Exclude if already processed, if user/employee is inactive, or if store is not authorized for current user
@@ -567,8 +557,8 @@ export default function Dashboard() {
                     isStoreAuth = Boolean(logStore && authShops.has(logStore));
                 }
                 
-                if (logEmpId && !processedEmpIds.has(logEmpId.toLowerCase()) && !isLogInactive && isStoreAuth) {
-                    processedEmpIds.add(logEmpId.toLowerCase())
+                if (logEmpId && !processedEmpIds.has(logEmpId) && !isLogInactive && isStoreAuth) {
+                    processedEmpIds.add(logEmpId)
                     const status = log.status || (log.half_day ? 'Half Day' : log.is_late ? 'Late' : 'Present')
                     
                     const isBefore9AM = (timeStr) => {
@@ -677,17 +667,10 @@ export default function Dashboard() {
                         }
                     }
 
-                    const hrMatch = mappedList.find(e => {
-                        const eId = String(e.employee_id || '').trim().toLowerCase();
-                        const lId = logEmpId.toLowerCase();
-                        return eId === lId || eId.replace(/^0+/, '') === lId.replace(/^0+/, '');
-                    });
-
+                    const hrMatch = hrById.get(logEmpId);
                     const empFromLog = {
                         employee_id: logEmpId,
-                        name_as_per_aadhar: (hrMatch?.name_as_per_aadhar && hrMatch.name_as_per_aadhar !== 'Unknown' && hrMatch.name_as_per_aadhar !== 'Employee')
-                            ? hrMatch.name_as_per_aadhar
-                            : ((log.employee_name && log.employee_name !== 'Unknown') ? log.employee_name : `Employee ${logEmpId}`),
+                        name_as_per_aadhar: attendanceName(hrById, logEmpId),
                         designation: hrMatch?.designation || (log.designation !== '-' ? log.designation : '') || '',
                         joining_place: log.store_name || hrMatch?.joining_place || '',
                         in_time: effectiveInTime,
@@ -949,9 +932,9 @@ export default function Dashboard() {
     };
 
     return (
-        <div className="p-6 lg:p-8 max-w-[1600px] mx-auto">
+        <div className="min-w-0">
             {/* Premium Header */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+            <div className="dk-panel flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 gap-4">
                 <div>
                     <p className="text-sm font-medium text-indigo-600 mb-1">{greeting} 👋</p>
                     <h1 className="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
