@@ -48,7 +48,7 @@ export default function Login() {
   return (
     <div className="dk-login relative grid min-h-dvh grid-cols-1 items-center justify-items-center px-5 pt-24 pb-10 text-neutral-950 md:grid-cols-2 md:py-24">
       <Link to="/" className="absolute top-6 left-[2.5%] ml-3 flex items-center gap-2 text-[#650e20] md:ml-0">
-        <img src="/drinqkart.svg" alt="" className="size-[30px] md:size-10" />
+        <img src="/drinqkart.svg" alt="" className="size-[34px] md:size-[46px]" />
         <span className="font-['Times_New_Roman',serif] text-lg font-extrabold tracking-tight leading-none">Drinq<span className="text-[#e2b655]">Kart</span></span>
       </Link>
 

@@ -200,7 +200,7 @@ const AppHeader = ({ isMobileMenuOpen, onToggleMobileMenu }) => {
           </button>
 
           <Link to="/" className="flex items-center gap-2">
-            <span className="dk-logo"><img src="/drinqkart.svg" alt="DrinqKart" width="40" height="40" /></span>
+            <span className="dk-logo"><img src="/drinqkart.svg" alt="DrinqKart" width="46" height="46" /></span>
             <span className="font-['Times_New_Roman',serif] text-lg font-extrabold tracking-tight leading-none text-[#650e20]">Drinq<span className="text-[#e2b655]">Kart</span></span>
           </Link>
         </div>
@@ -275,7 +275,7 @@ const AppHeader = ({ isMobileMenuOpen, onToggleMobileMenu }) => {
       {/* Desktop Upper Bar (>= 768px): Unchanged desktop view */}
       <div className="dk-top hidden md:flex px-6 py-2.5 items-center justify-between">
         <Link to="/" className="flex items-center gap-2 group">
-          <span className="dk-logo"><img src="/drinqkart.svg" alt="DrinqKart" width="40" height="40" /></span>
+          <span className="dk-logo"><img src="/drinqkart.svg" alt="DrinqKart" width="46" height="46" /></span>
           <div className="flex flex-col">
             <span className="font-['Times_New_Roman',serif] text-lg font-extrabold tracking-tight leading-none text-[#650e20]">Drinq<span className="text-[#e2b655]">Kart</span></span>
             <span className="text-[9px] uppercase tracking-widest text-[#650e20] font-sans">

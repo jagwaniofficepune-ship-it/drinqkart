@@ -419,7 +419,7 @@
   font: bold 20px 'Times New Roman',serif
 }
 .dk-landing .logo img {
-  width: 40px
+  width: 46px
 }
 .dk-landing .logo b {
   color: #e2b655
@@ -493,28 +493,17 @@
   align-items: center;
 }
 
-.dk-landing .orbit-arcs {
-  position: absolute;
-  left: -82px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 240px;
-  height: 360px;
-  pointer-events: none;
-  z-index: 1;
-}
-
 .dk-landing .map-card {
   position: relative;
   z-index: 2;
   width: 100%;
   max-width: 560px;
-  background: rgba(253, 251, 246, 0.96);
-  border: 1px solid #dfd6c5;
+  background: linear-gradient(135deg,#fdfcf8f5,#faf6e9f5);
+  border: 1px solid #eac382;
   border-radius: 20px;
   box-shadow: 0 18px 42px rgba(75, 48, 20, 0.08), 0 2px 8px rgba(0, 0, 0, 0.03);
   overflow: hidden;
-  padding: 18px 18px 14px;
+  background-clip: padding-box;
 }
 
 .dk-landing .map-svg {
@@ -544,28 +533,29 @@
 
 .dk-landing .pin-label-title {
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 600;
   fill: #1b2230;
 }
 
 .dk-landing .pin-label-sub {
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   fill: #343d4c;
 }
 
 .dk-landing .store-tooltip {
   position: absolute;
-  left: 20px;
+  right: 12px;
+  max-width: 48%;
   bottom: 18px;
   background: rgba(255, 253, 248, 0.96);
   border: 1px solid #c9b58e;
   border-radius: 12px;
   padding: 10px 14px;
   box-shadow: 0 10px 26px rgba(16, 37, 63, 0.12);
-  max-width: 245px;
+  width: 245px;
   font-size: 0.78rem;
   color: #2c2926;
 }
@@ -600,10 +590,10 @@
     width: 100%;
   }
   .dk-landing .map-stage { justify-content: flex-start; }
-  .dk-landing .orbit-arcs { display: none; }
+
   .dk-landing .map-card { max-width: 620px; }
 }
 @media (max-width: 560px) {
-  .dk-landing .map-card { padding: 12px; border-radius: 16px; }
-  .dk-landing .store-tooltip { position: static; max-width: none; }
+  .dk-landing .map-card { border-radius: 16px; }
+  .dk-landing .store-tooltip { position: static; max-width: none; width: 100%; }
 }

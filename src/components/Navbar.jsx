@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Search, User, Menu, X, ChevronDown } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Search, User, Menu, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -9,22 +9,15 @@ const Navbar = ({ toggleCart }) => {
   const { cartCount } = useCart();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isHomeDropdownOpen, setIsHomeDropdownOpen] = useState(false);
-  const [isMobileHomeOpen, setIsMobileHomeOpen] = useState(false);
   const [isSystemsDropdownOpen, setIsSystemsDropdownOpen] = useState(false);
   const [isMobileSystemsOpen, setIsMobileSystemsOpen] = useState(false);
-  const dropdownRef = useRef(null);
   const systemsDropdownRef = useRef(null);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setIsHomeDropdownOpen(false);
-      }
       if (systemsDropdownRef.current && !systemsDropdownRef.current.contains(e.target)) {
         setIsSystemsDropdownOpen(false);
       }
@@ -41,45 +34,6 @@ const Navbar = ({ toggleCart }) => {
     { label: 'Purchase', url: import.meta.env.VITE_PURCHASE_SYSTEM_URL, enabled: false },
   ];
 
-  const scrollToSection = (id) => {
-    setIsHomeDropdownOpen(false);
-    setIsMobileMenuOpen(false);
-    setIsMobileHomeOpen(false);
-    if (window.location.pathname !== '/storefront') {
-      navigate('/storefront');
-      setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-      }, 150);
-    } else {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  const handleNavClick = (e, item) => {
-    e.preventDefault();
-    setIsMobileMenuOpen(false);
-    setIsHomeDropdownOpen(false);
-
-    if (item === 'Home') {
-      if (window.location.pathname === '/') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        navigate('/');
-        window.scrollTo(0, 0);
-      }
-    } else {
-      const targetId = item.toLowerCase();
-      if (window.location.pathname !== '/storefront') {
-        navigate('/storefront');
-        setTimeout(() => {
-          document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
-        }, 150);
-      } else {
-        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
-      }
-    }
-  };
-
   const handleAdminClick = () => {
     setIsMobileMenuOpen(false);
     if (user) {
@@ -88,11 +42,6 @@ const Navbar = ({ toggleCart }) => {
       navigate('/login');
     }
   };
-
-  const homeDropdownItems = [
-    { label: 'About Us', id: 'about' },
-    { label: 'Our Mission', id: 'mission' },
-  ];
 
   return (
     <>
@@ -103,68 +52,21 @@ const Navbar = ({ toggleCart }) => {
             {/* Far Left: Logo */}
             <div className="flex items-center flex-shrink-0 mr-8">
               <Link to="/" className="flex items-center">
-                <img src="/drinqkart.svg" alt="Drinqkart" className="h-14 w-auto object-contain" />
+                <img src="/drinqkart.svg" alt="Drinqkart" className="h-16 w-auto object-contain" />
               </Link>
             </div>
 
             {/* Left: Nav Links */}
             <div className="hidden lg:flex items-center space-x-8 flex-1">
 
-              {/* Home with Dropdown */}
-              <div className="relative" ref={dropdownRef}>
-                <button
-                  onClick={() => setIsHomeDropdownOpen((v) => !v)}
-                  className="flex items-center gap-1 text-[#1E293B]/80 hover:text-[#4353FF] text-xs uppercase tracking-wide relative group py-2 font-medium transition-colors cursor-pointer"
-                >
-                  Home
-                  <ChevronDown
-                    className={`w-3 h-3 transition-transform duration-200 ${isHomeDropdownOpen ? 'rotate-180 text-[#4353FF]' : ''}`}
-                  />
-                  <span className="absolute bottom-0 left-0 w-0 h-[0.5px] bg-[#4353FF] transition-all duration-300 group-hover:w-full"></span>
-                </button>
-
-                <AnimatePresence>
-                  {isHomeDropdownOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 8 }}
-                      transition={{ duration: 0.18 }}
-                      className="absolute top-full left-0 mt-2 w-44 bg-white border border-[#1E293B]/8 shadow-lg z-50"
-                    >
-                      {/* Go to top option */}
-                      <button
-                        onClick={(e) => handleNavClick(e, 'Home')}
-                        className="w-full text-left px-5 py-3 text-[11px] uppercase tracking-wider text-[#1E293B]/70 hover:text-[#4353FF] hover:bg-[#F4F6FB] transition-colors border-b border-[#1E293B]/5 font-medium"
-                      >
-                        Home
-                      </button>
-                      {homeDropdownItems.map((item) => (
-                        <button
-                          key={item.id}
-                          onClick={() => scrollToSection(item.id)}
-                          className="w-full text-left px-5 py-3 text-[11px] uppercase tracking-wider text-[#1E293B]/70 hover:text-[#4353FF] hover:bg-[#F4F6FB] transition-colors border-b border-[#1E293B]/5 last:border-0 font-medium"
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              {/* Stores */}
-              <button
-                onClick={(e) => handleNavClick(e, 'Stores')}
-                className="text-[#1E293B]/80 hover:text-[#4353FF] text-xs uppercase tracking-wide relative group py-2 font-medium transition-colors cursor-pointer"
-              >
-                Stores
-                <span className="absolute bottom-0 left-0 w-0 h-[0.5px] bg-[#4353FF] transition-all duration-300 group-hover:w-full"></span>
-              </button>
+              <Link to="/" className="text-[#1E293B]/80 hover:text-[#4353FF] text-xs uppercase tracking-wide py-2 font-medium">Home</Link>
 
               {/* Contact */}
               <button
-                onClick={(e) => handleNavClick(e, 'Contact')}
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+                }}
                 className="text-[#1E293B]/80 hover:text-[#4353FF] text-xs uppercase tracking-wide relative group py-2 font-medium transition-colors cursor-pointer"
               >
                 Contact
@@ -256,7 +158,7 @@ const Navbar = ({ toggleCart }) => {
           >
             <div className="flex justify-between items-center h-20 px-4 border-b-[0.5px] border-[#1E293B]/10">
               <Link to="/" onClick={() => setIsMobileMenuOpen(false)}>
-                <img src="/drinqkart.svg" alt="Drinqkart" className="h-12 w-auto object-contain" />
+                <img src="/drinqkart.svg" alt="Drinqkart" className="h-14 w-auto object-contain" />
               </Link>
               <button onClick={() => setIsMobileMenuOpen(false)} className="text-[#1E293B] hover:text-[#4353FF]">
                 <X className="w-8 h-8" />
@@ -265,56 +167,14 @@ const Navbar = ({ toggleCart }) => {
 
             <div className="flex flex-col px-6 py-12 space-y-2 bg-[#F4F6FB] flex-1 overflow-y-auto">
 
-              {/* Home with sub-items */}
-              <div>
-                <button
-                  onClick={() => setIsMobileHomeOpen((v) => !v)}
-                  className="flex items-center justify-between w-full text-2xl font-sans text-[#1E293B] hover:text-[#4353FF] transition-colors py-3"
-                >
-                  <span>Home</span>
-                  <ChevronDown className={`w-5 h-5 transition-transform duration-200 ${isMobileHomeOpen ? 'rotate-180 text-[#4353FF]' : ''}`} />
-                </button>
-
-                <AnimatePresence>
-                  {isMobileHomeOpen && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="overflow-hidden pl-4 border-l-2 border-[#4353FF]/30 ml-2"
-                    >
-                      <button
-                        onClick={(e) => handleNavClick(e, 'Home')}
-                        className="block w-full text-left py-2 text-base font-sans text-[#1E293B]/70 hover:text-[#4353FF] uppercase tracking-wider transition-colors"
-                      >
-                        Top
-                      </button>
-                      {homeDropdownItems.map((item) => (
-                        <button
-                          key={item.id}
-                          onClick={() => scrollToSection(item.id)}
-                          className="block w-full text-left py-2 text-base font-sans text-[#1E293B]/70 hover:text-[#4353FF] uppercase tracking-wider transition-colors"
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              {/* Stores */}
-              <button
-                onClick={(e) => handleNavClick(e, 'Stores')}
-                className="text-2xl font-sans text-[#1E293B] hover:text-[#4353FF] transition-colors text-left py-3"
-              >
-                Stores
-              </button>
+              <Link to="/" className="text-2xl font-sans text-[#1E293B] hover:text-[#4353FF] py-3">Home</Link>
 
               {/* Contact */}
               <button
-                onClick={(e) => handleNavClick(e, 'Contact')}
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+                }}
                 className="text-2xl font-sans text-[#1E293B] hover:text-[#4353FF] transition-colors text-left py-3"
               >
                 Contact
