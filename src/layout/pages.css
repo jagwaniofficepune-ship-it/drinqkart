@@ -186,7 +186,7 @@
   background:
     radial-gradient(ellipse 50% 65% at bottom left, #fffffff2, transparent),
     linear-gradient(#fff8, #fff8),
-    url("/Kunal Fine Wine Store Image.png") center / cover no-repeat;
+    url("https://yxtvvjijtraobzaqdevz.supabase.co/storage/v1/object/public/user_assets/Kunal%20Fine%20Wine%20Store%20Image.png") center / cover no-repeat;
 }
 .dk-login input:autofill {
   box-shadow: inset 0 0 0 100px #fffefa;
