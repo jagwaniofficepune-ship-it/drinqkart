@@ -95,6 +95,20 @@
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
+  background: url('./landing-ribbons.svg') center bottom / cover no-repeat,
+    radial-gradient(ellipse 90% 70% at 15% 20%, rgba(255, 255, 255, 0.72), transparent 65%),
+    radial-gradient(ellipse 75% 70% at 88% 82%, rgba(235, 224, 200, 0.55), transparent 60%),
+    linear-gradient(135deg, #fbf8f2 0%, #f7f2e8 50%, #f3ece0 100%);
+  isolation: isolate;
+}
+.dk-landing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .28;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
   background: linear-gradient(90deg,rgba(253,251,246,.97) 0%,rgba(253,251,246,.90) 36%,rgba(253,251,246,.40) 66%,rgba(253,251,246,.08) 100%),
   url('https://yxtvvjijtraobzaqdevz.supabase.co/storage/v1/object/public/user_assets/about%20us%20image.png') center/cover no-repeat,
   var(--bg)
@@ -148,11 +162,14 @@
 .dk-landing .hero {
   flex: 1;
   min-height: min-content;
+  justify-content: space-between;
+  gap: 32px;
   display: flex;
   align-items: center;
   padding: 0 clamp(20px,4vw,60px)
 }
 .dk-landing .hero-copy {
+  flex: 1 1 52%;
   max-width: 640px
 }
 .dk-landing .hero-copy .pill {
@@ -366,9 +383,6 @@
   padding-top: 10px;
   padding-bottom: 30px
 }
-.dk-landing {
-  background-position: 70% center
-}
 .dk-landing .jobs {
   grid-template-columns: 1fr
 }
@@ -474,4 +488,128 @@
 .dk-landing .nav .btn {
   padding: 10px 16px
 }
+}
+
+.dk-landing .map-stage {
+  flex: 1 1 48%;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.dk-landing .orbit-arcs {
+  position: absolute;
+  left: -82px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 240px;
+  height: 360px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dk-landing .map-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 560px;
+  background: rgba(253, 251, 246, 0.96);
+  border: 1px solid #dfd6c5;
+  border-radius: 20px;
+  box-shadow: 0 18px 42px rgba(75, 48, 20, 0.08), 0 2px 8px rgba(0, 0, 0, 0.03);
+  overflow: hidden;
+  padding: 18px 18px 14px;
+}
+
+.dk-landing .map-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.dk-landing .map-pin-group {
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.dk-landing .map-pin-group:hover,
+.dk-landing .map-pin-group[aria-pressed="true"] {
+  transform: scale(1.045);
+}
+
+.dk-landing .map-pin-group:hover .pin-pill,
+.dk-landing .map-pin-group[aria-pressed="true"] .pin-pill {
+  fill: #ffffff;
+  stroke: #b68c37;
+  stroke-width: 1.6;
+}
+
+.dk-landing .pin-label-title {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  fill: #1b2230;
+}
+
+.dk-landing .pin-label-sub {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: #343d4c;
+}
+
+.dk-landing .store-tooltip {
+  position: absolute;
+  left: 20px;
+  bottom: 18px;
+  background: rgba(255, 253, 248, 0.96);
+  border: 1px solid #c9b58e;
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: 0 10px 26px rgba(16, 37, 63, 0.12);
+  max-width: 245px;
+  font-size: 0.78rem;
+  color: #2c2926;
+}
+
+.dk-landing .store-tooltip strong {
+  display: block;
+  color: #4b1020;
+  font-size: 0.84rem;
+  margin-bottom: 2px;
+}
+
+.dk-landing .store-tooltip button {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #10253f;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
+@media (max-width: 980px) {
+  .dk-landing .hero {
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .dk-landing .hero-copy, .dk-landing .map-stage {
+    flex: none;
+    width: 100%;
+  }
+  .dk-landing .map-stage { justify-content: flex-start; }
+  .dk-landing .orbit-arcs { display: none; }
+  .dk-landing .map-card { max-width: 620px; }
+}
+@media (max-width: 560px) {
+  .dk-landing .map-card { padding: 12px; border-radius: 16px; }
+  .dk-landing .store-tooltip { position: static; max-width: none; }
 }

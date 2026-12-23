@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="goldWaveMain" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#a87c29" stop-opacity="0.92"/>
+      <stop offset="18%" stop-color="#d5b368" stop-opacity="0.72"/>
+      <stop offset="48%" stop-color="#e7d6af" stop-opacity="0.55"/>
+      <stop offset="78%" stop-color="#cbb074" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#c39d4e" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="goldWaveSoft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#efe3c8" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#e6d4ad" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#efe7d6" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+  <path d="M-20,685 C230,610 470,730 780,625 C1060,530 1240,565 1470,635 L1470,840 L-20,840 Z" fill="url(#goldWaveSoft)"/>
+  <path d="M-40,590 C130,725 410,695 690,622 C960,552 1210,415 1480,455 L1480,478 C1225,442 985,576 705,642 C415,712 120,740 -40,618 Z" fill="url(#goldWaveMain)"/>
+  <path d="M110,742 C340,670 610,715 900,590 C1140,486 1310,468 1465,498" fill="none" stroke="#cbb074" stroke-width="1.2" stroke-opacity="0.48"/>
+</svg>
