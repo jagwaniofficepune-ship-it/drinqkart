@@ -96,7 +96,7 @@
   min-height: 100dvh;
   flex-direction: column;
   background: linear-gradient(90deg,rgba(253,251,246,.97) 0%,rgba(253,251,246,.90) 36%,rgba(253,251,246,.40) 66%,rgba(253,251,246,.08) 100%),
-  url('/about us image.png') center/cover no-repeat,
+  url('https://yxtvvjijtraobzaqdevz.supabase.co/storage/v1/object/public/user_assets/about%20us%20image.png') center/cover no-repeat,
   var(--bg)
 }
 .dk-landing .nav {
@@ -448,7 +448,7 @@
 }
 @media(max-width:760px){
 .dk-landing {
-  background-image: linear-gradient(90deg,#fdfbf6f5,#fdfbf6c9),url('/about us image.png')
+  background-image: linear-gradient(90deg,#fdfbf6f5,#fdfbf6c9),url('https://yxtvvjijtraobzaqdevz.supabase.co/storage/v1/object/public/user_assets/about%20us%20image.png')
 }
 .dk-landing .hero .btn {
   padding: 13px 16px;

@@ -5,7 +5,7 @@ const storesData = [
   {
     id: 1,
     title: 'THE LIQUOR STORY - KUNAL WINE',
-    image: '/Kunal wine frunt side image.png',
+    image: 'https://yxtvvjijtraobzaqdevz.supabase.co/storage/v1/object/public/user_assets/Kunal%20wine%20frunt%20side%20image.png',
     address: 'Kunal Fine wine South Seas Dist.& Shop No.15&16 Plot No.168 Mahaveer Mannat Panvel',
     mapLink: 'https://www.google.com/search?q=THE+LIQUOR+STORY+KUNAL+WINE+Mahaveer+Mannat+Panvel'
   },
