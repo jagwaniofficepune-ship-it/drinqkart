@@ -103,7 +103,6 @@ export default function Landing() {
       </section>
       <footer className="foot">
         <span>© 2026 DRINQKART Retail Pvt. Ltd.</span>
-        <Link to="/storefront">Explore stores</Link>
         <span>Please drink responsibly. Sale only to persons above the legal drinking age.</span>
       </footer>
 

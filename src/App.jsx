@@ -13,7 +13,6 @@ import AppSidebar from './layout/AppSidebar';
 import AppHeader from './layout/AppHeader';
 import MobileBottomNav from './layout/MobileBottomNav';
 import MobileHome from './pages/MobileHome';
-import Home from './pages/Home';
 import Landing from './pages/Landing';
 import Shop from './pages/Shop';
 import ProductDetail from './pages/ProductDetail';
@@ -144,7 +143,6 @@ const AppLayout = () => {
         <Routes>
           {/* --- Storefront (public) --- */}
           <Route path="/" element={<Landing />} />
-          <Route path="/storefront" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
           <Route path="/product/:id" element={<ProductDetail />} />
           <Route path="/register" element={<PublicRegister />} />
