@@ -966,7 +966,7 @@ function ViewModal({ visit, onClose, onEdit, onSaved, activeChecklist = null, ca
       let html = `
         <div style="border-bottom: 2px solid #0f4c81; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end;">
           <div>
-            <div style="font-size: 20px; font-weight: 800; color: #0f4c81; letter-spacing: -0.5px;">DRINQKART</div>
+            <div style="font-family: 'Times New Roman', serif; font-size: 20px; font-weight: 800; color: #650e20; letter-spacing: -0.5px;">DRINQ<span style="color: #e2b655;">KART</span></div>
             <div style="font-size: 15px; font-weight: 700; color: #1e293b; margin-top: 2px;">Shop Visit Inspection Report — <u>${shopName}</u></div>
           </div>
           <div style="text-align: right; font-size: 12px; color: #475569;">

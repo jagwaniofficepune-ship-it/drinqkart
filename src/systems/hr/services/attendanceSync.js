@@ -435,7 +435,7 @@ export const syncMonthlyAttendanceFromApi = async (month, year, device) => {
     // Explicit Absent rows also mark that date as logged (no need to add to absent count here;
     // we will compute absent = workingDaysElapsed - presentDays - dayOffDays below)
 
-    if (status === "Late" || (row.late_minute && row.late_minute > 0)) {
+    if (Number(row.late_minute) > 0) {
       agg.lateDays += 1;
     }
 

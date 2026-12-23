@@ -1,3 +1,4 @@
+import { workedStatus, shiftLate } from '../utils/attendanceLate';
 import React, { useState, useEffect, useMemo } from 'react';
 import useHrShopScope, { getEmployeeShop } from '../hooks/useHrShopScope';
 import { supabase } from '../lib/supabase';
@@ -3232,29 +3233,7 @@ const Roster = () => {
                     const isOnLeaveInTable = !!approvedLeave;
 
                     // Compute late minutes against shift
-                    let lateMins = 0;
-                    if (inTime && inTime !== '-') {
-                        try {
-                            const inDate = new Date(inTime);
-                            if (!isNaN(inDate.getTime())) {
-                                const h = inDate.getHours();
-                                const m = inDate.getMinutes();
-                                const totalMins = h * 60 + m;
-                                let officialStart = 10 * 60;
-                                let grace = officialStart + 10;
-                                if (hasRoster && rEntry.start_time) {
-                                    const [sh, sm] = rEntry.start_time.split(':').map(Number);
-                                    officialStart = (sh || 0) * 60 + (sm || 0);
-                                    grace = officialStart + 10;
-                                }
-                                if (totalMins >= grace) {
-                                    lateMins = totalMins - officialStart;
-                                }
-                            }
-                        } catch (e) {
-                            lateMins = 0;
-                        }
-                    }
+                    const lateMins = shiftLate(att, inTime, rEntry?.start_time);
 
                     let rawPunchList = [];
                     if (att.punch_log && att.punch_log !== '-') {
@@ -3372,7 +3351,7 @@ const Roster = () => {
                         } else if (isExplicitHalfDay) {
                             status = 'Half Day';
                         } else if (hasValidWorkingPunch && !isSingleMidnightPunch) {
-                            status = lateMins > 0 ? 'Late' : (status || 'Present');
+                            status = workedStatus(status, lateMins);
                         } else if (isExplicitWeeklyOff) {
                             status = 'Weekly Off';
                         } else if (isExplicitDayOff) {

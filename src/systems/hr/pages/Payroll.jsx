@@ -1,3 +1,4 @@
+import { shiftLate } from '../utils/attendanceLate';
 import React, { useState, useEffect } from 'react';
 import EmployeeOverviewModal from '../components/EmployeeOverviewModal';
 import {
@@ -383,7 +384,7 @@ const Payroll = () => {
             const logsPromise = fetchAllPages(() =>
                 supabase
                     .from('hr_attendance')
-                    .select('employee_id, status, attendance_date, late_minute')
+                    .select('employee_id, status, attendance_date, late_minute, punch_log, manual_punches')
                     .gte('attendance_date', startDateStr)
                     .lte('attendance_date', endDateStr)
                     .order('attendance_date', { ascending: true })
@@ -393,7 +394,7 @@ const Payroll = () => {
             const rostersPromise = fetchAllPages(() =>
                 supabase
                     .from('hr_management_shift_roster')
-                    .select('employee_id, date, shift_type')
+                    .select('employee_id, date, shift_type, start_time')
                     .gte('date', startDateStr)
                     .lte('date', endDateStr)
                     .order('date', { ascending: true })
@@ -573,7 +574,8 @@ const Payroll = () => {
                     const eName = (l.employee_name || '').toString().trim().toLowerCase();
                     const d = (l.attendance_date || l.log_date || l.date || '').toString().slice(0, 10);
                     if (d) {
-                        let rawT = l.punch_time || l.in_time || l.first_in || l.check_in || l.time || '';
+                        const manual = l.manual_punches?.manual ?? l.manual_punches;
+                        let rawT = manual?.['1'] || l.punch_time || l.in_time || l.first_in || l.check_in || l.time || '';
                         if (!rawT && l.punch_log && l.punch_log !== '-') {
                             const validPunches = String(l.punch_log)
                                 .split(/\s*\|\s*/)
@@ -596,7 +598,7 @@ const Payroll = () => {
                                 const tMins = t ? parseMins(t) : null;
                                 const curMins = cur?.punch ? parseMins(cur.punch) : null;
                                 if (!cur || (tMins !== null && (curMins === null || tMins < curMins))) {
-                                    logsByEmpDate.get(key).set(d, { punch: t || '10:00', lateMins: dbLate });
+                                    logsByEmpDate.get(key).set(d, { punch: t, lateMins: dbLate });
                                 }
                             });
                         }
@@ -646,7 +648,7 @@ const Payroll = () => {
                         const isOff = rosterStatus.includes('week') || rosterStatus.includes('off');
                         const logEntry = empLogs.get(dStr);
                         if (logEntry && !isOff) {
-                            totalLateMins += Number(logEntry.lateMins || 0);
+                            totalLateMins += shiftLate({ late_minute: logEntry.lateMins }, logEntry.punch, roster?.start_time);
                         } else if (!logEntry && [5, 6, 0].includes(dt.getDay()) && !isOff && !holidayDates.has(dStr)) {
                             const hasLeave = empLeaves.some(lv => dStr >= String(lv.from_date).slice(0, 10) && dStr <= String(lv.to_date).slice(0, 10));
                             if (!hasLeave) weekendPenalty += 4;

@@ -228,7 +228,7 @@ function calculateLateMinutes(inStr: string, shift?: ShiftRosterEntry | null): n
       graceThreshold = officialStart + 10;
     }
 
-    return totalMinutes >= graceThreshold ? totalMinutes - officialStart : 0;
+    return totalMinutes > graceThreshold ? totalMinutes - graceThreshold : 0;
   } catch {
     return 0;
   }

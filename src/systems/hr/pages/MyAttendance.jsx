@@ -1,3 +1,4 @@
+import { minutesAfterGrace } from '../utils/attendanceLate';
 import React, { useEffect, useState } from 'react';
 import {
     Calendar, Clock, CheckCircle2, XCircle, Info,
@@ -262,16 +263,7 @@ const MyAttendance = () => {
             if (!inDate) return 0;
             const totalMinutes = inDate.getHours() * 60 + inDate.getMinutes();
 
-            let officialStartTime = 10 * 60; // 10:00 AM fallback
-            let graceTimeThreshold = 10 * 60 + 10; // 10:10 AM fallback
-
-            if (shift?.start_time) {
-                const parts = shift.start_time.split(':').map(Number);
-                officialStartTime = parts[0] * 60 + (parts[1] || 0);
-                graceTimeThreshold = officialStartTime + 10;
-            }
-
-            return totalMinutes >= graceTimeThreshold ? totalMinutes - officialStartTime : 0;
+            return minutesAfterGrace(totalMinutes, shift?.start_time);
         } catch (e) { return 0; }
     };
 
