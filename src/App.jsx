@@ -14,6 +14,7 @@ import AppHeader from './layout/AppHeader';
 import MobileBottomNav from './layout/MobileBottomNav';
 import MobileHome from './pages/MobileHome';
 import Home from './pages/Home';
+import Landing from './pages/Landing';
 import Shop from './pages/Shop';
 import ProductDetail from './pages/ProductDetail';
 import Login from './pages/Login';
@@ -130,18 +131,20 @@ const AppLayout = () => {
     '/vendor-portal/', '/vendor/', '/transporter-portal/', '/receiver-portal/', '/feedback',
     '/trader-invoice-form',
   ].some((prefix) => location.pathname.startsWith(prefix));
-  const hideChrome = isLoginPage || isConsolePage || isPurchasePublicPage;
+  const isLanding = location.pathname === '/';
+  const hideChrome = isLanding || isLoginPage || isConsolePage || isPurchasePublicPage;
 
   return (
     <div className="min-h-screen flex flex-col font-sans text-charcoal bg-white">
-      {!hideChrome && <AgeVerificationModal />}
+      {(isLanding || !hideChrome) && <AgeVerificationModal />}
       {!hideChrome && <Navbar toggleCart={toggleCart} />}
       {!hideChrome && <CartDrawer isOpen={isCartOpen} toggleCart={toggleCart} />}
 
       <main className={isConsolePage || isPurchasePublicPage ? '' : 'flex-1'}>
         <Routes>
           {/* --- Storefront (public) --- */}
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Landing />} />
+          <Route path="/storefront" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
           <Route path="/product/:id" element={<ProductDetail />} />
           <Route path="/register" element={<PublicRegister />} />

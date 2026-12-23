@@ -1,0 +1,477 @@
+.dk-landing {
+  --ink: #1c1b19;
+  --muted: #6f6b63;
+  --line: #ebe6da;
+  --gold: #c3a24c;
+  --gold-d: #a8872f;
+  --gold-l: #f8f1dc;
+  --bg: #fdfbf6;
+
+  --serif: 'Cormorant Garamond',Georgia,serif;
+  --sans: 'Inter',system-ui,sans-serif;
+
+}
+.dk-landing * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0
+}
+.dk-landing {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+.dk-landing img {
+  display: block;
+  max-width: 100%
+}
+.dk-landing button {
+  font-family: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  color: inherit
+}
+.dk-landing a {
+  color: inherit;
+  text-decoration: none
+}
+.dk-landing h1,.dk-landing h2,.dk-landing h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.08
+}
+.dk-landing .eyebrow {
+  font-size: 11px;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--gold-d)
+}
+.dk-landing .btn {
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 26px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  transition: .25s;
+  white-space: nowrap
+}
+.dk-landing .btn-gold {
+  background: var(--gold);
+  color: #fff;
+  box-shadow: 0 10px 22px -10px rgba(168,135,47,.8)
+}
+.dk-landing .btn-gold:hover {
+  color: white;
+  background: var(--gold-d);
+  transform: translateY(-1px)
+}
+.dk-landing .btn-line {
+  border: 1px solid #d9d2bf;
+  background: #fff
+}
+.dk-landing .btn-line:hover {
+  border-color: var(--gold);
+  color: var(--gold-d)
+}
+.dk-landing .btn-dark {
+  background: var(--ink);
+  color: #fff
+}
+.dk-landing .btn-dark:hover {
+  background: #38352f
+}
+.dk-landing {
+  position: relative;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: linear-gradient(90deg,rgba(253,251,246,.97) 0%,rgba(253,251,246,.90) 36%,rgba(253,251,246,.40) 66%,rgba(253,251,246,.08) 100%),
+  url('/about us image.png') center/cover no-repeat,
+  var(--bg)
+}
+.dk-landing .nav {
+  background: transparent
+}
+.dk-landing .menu {
+  backdrop-filter: blur(8px)
+}
+.dk-landing .nav {
+  height: 76px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(20px,4vw,60px)
+}
+.dk-landing .logo {
+  display: flex;
+  align-items: center;
+  gap: 11px
+}
+.dk-landing .menu {
+  display: flex;
+  gap: 6px;
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 5px;
+  border-radius: 999px;
+  box-shadow: 0 4px 14px -8px rgba(90,70,20,.25)
+}
+.dk-landing .menu button {
+  padding: 9px 22px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 999px;
+  color: var(--muted);
+  transition: .2s
+}
+.dk-landing .menu button:hover {
+  color: var(--ink)
+}
+.dk-landing .menu button.on {
+  background: var(--ink);
+  color: #fff
+}
+.dk-landing .nav .btn {
+  padding: 12px 24px
+}
+.dk-landing .hero {
+  flex: 1;
+  min-height: min-content;
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(20px,4vw,60px)
+}
+.dk-landing .hero-copy {
+  max-width: 640px
+}
+.dk-landing .hero-copy .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 7px 14px;
+  border-radius: 999px;
+  margin-bottom: 22px
+}
+.dk-landing .pill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e
+}
+.dk-landing .hero h1 {
+  font-size: clamp(42px,5.6vw,82px);
+  letter-spacing: -.015em;
+  margin-bottom: 18px
+}
+.dk-landing .hero h1 em {
+  color: var(--gold-d);
+  font-style: italic;
+  font-weight: 500
+}
+.dk-landing .hero p {
+  max-width: 500px;
+  color: var(--muted);
+  font-size: 16px;
+  margin-bottom: 28px
+}
+.dk-landing .actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 30px
+}
+.dk-landing .chips {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap
+}
+.dk-landing .chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 10px 16px 10px 12px;
+  border-radius: 14px
+}
+.dk-landing .chip svg {
+  width: 22px;
+  height: 22px;
+  color: var(--gold-d);
+  flex-shrink: 0
+}
+.dk-landing .chip small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+  line-height: 1.2
+}
+.dk-landing .chip b {
+  font-size: 13px;
+  font-weight: 600
+}
+.dk-landing .foot {
+  flex-shrink: 0;
+  padding: 12px clamp(20px,4vw,60px) 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #4f4a40;
+  background: rgba(255,255,255,.55);
+  backdrop-filter: blur(6px)
+}
+
+/* ============ PANELS (Careers / Media) ============ */
+.dk-landing .panel {
+  background: #fff;
+  width: min(1020px,100%);
+  max-height: 88vh;
+  overflow: auto;
+  border-radius: 26px;
+  padding: 34px 36px;
+  position: fixed;
+  box-shadow: 0 40px 80px -30px rgba(60,45,10,.5);
+  animation: dk-pop .25s ease
+}
+@keyframes dk-pop{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.dk-landing .panel.sm {
+  width: min(440px,100%)
+}
+.dk-landing .panel h2 {
+  font-size: clamp(30px,3.4vw,42px);
+  margin: 6px 0 6px
+}
+.dk-landing .panel .lead {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 24px
+}
+.dk-landing .x {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 22px;
+  line-height: 1;
+  display: grid;
+  place-items: center
+}
+.dk-landing .x:hover {
+  background: var(--gold-l)
+}
+.dk-landing .jobs {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 14px
+}
+.dk-landing .job {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px 22px;
+  background: var(--bg)
+}
+.dk-landing .tag {
+  display: inline-block;
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--gold-d);
+  background: var(--gold-l);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px
+}
+.dk-landing .job h3 {
+  font-size: 22px
+}
+.dk-landing .job p {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 2px
+}
+.dk-landing .job .btn {
+  padding: 10px 20px;
+  flex-shrink: 0
+}
+.dk-landing .gallery {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 12px
+}
+.dk-landing .gallery button {
+  aspect-ratio: 4/3;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--gold-l);
+  cursor: zoom-in
+}
+.dk-landing .gallery img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: .5s
+}
+.dk-landing .gallery button:hover img {
+  transform: scale(1.08)
+}
+.dk-landing .panel form input {
+  width: 100%;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border: 1px solid #ddd6c2;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  background: var(--bg)
+}
+.dk-landing .panel form input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px rgba(195,162,76,.18)
+}
+.dk-landing .panel form .btn {
+  width: 100%
+}
+@media(max-width:980px){
+.dk-landing .menu {
+  display: none
+}
+.dk-landing .hero {
+  padding-top: 10px;
+  padding-bottom: 30px
+}
+.dk-landing {
+  background-position: 70% center
+}
+.dk-landing .jobs {
+  grid-template-columns: 1fr
+}
+.dk-landing .gallery {
+  grid-template-columns: repeat(2,1fr)
+}
+.dk-landing .m-links {
+  display: flex!important
+}
+}
+.dk-landing .m-links {
+  display: none;
+  gap: 8px;
+  padding: 0 20px 14px;
+  flex-wrap: wrap
+}
+.dk-landing .m-links button {
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12.5px;
+  background: #fff
+}
+@media(max-width:560px){
+.dk-landing .panel {
+  padding: 26px 20px
+}
+.dk-landing .job {
+  flex-direction: column;
+  align-items: flex-start
+}
+.dk-landing .chips .chip:nth-child(3) {
+  display: none
+}}
+.dk-landing .logo {
+  color: #650e20;
+  font: bold 20px 'Times New Roman',serif
+}
+.dk-landing .logo img {
+  width: 40px
+}
+.dk-landing .logo b {
+  color: #e2b655
+}
+.dk-landing .foot a:hover {
+  text-decoration: underline
+}
+.dk-landing dialog.panel {
+  margin: auto;
+  color: var(--ink);
+  border: 0;
+  width: min(1020px,94vw);
+  overscroll-behavior: contain
+}
+.dk-landing dialog.panel.sm {
+  width: min(440px,94vw)
+}
+.dk-landing dialog::backdrop {
+  background: rgba(40,34,20,.35);
+  backdrop-filter: blur(5px)
+}
+.dk-landing dialog.photo {
+  margin: auto;
+  background: transparent;
+  max-width: 92vw
+}
+.dk-landing .photo img {
+  max-height: 88dvh;
+  border-radius: 16px;
+  border: 5px solid white
+}
+.dk-landing .photo::backdrop {
+  background: rgba(40,34,20,.85)
+}
+.dk-landing .panel h2 {
+  padding-right: 26px
+}
+@media(max-width:760px){
+.dk-landing {
+  background-image: linear-gradient(90deg,#fdfbf6f5,#fdfbf6c9),url('/about us image.png')
+}
+.dk-landing .hero .btn {
+  padding: 13px 16px;
+  font-size: 11px
+}
+.dk-landing .actions {
+  gap: 8px
+}
+.dk-landing .chips {
+  gap: 6px
+}
+.dk-landing .chip {
+  padding: 8px;
+  gap: 6px
+}
+.dk-landing .chip b {
+  font-size: 12px
+}
+.dk-landing .eyebrow {
+  letter-spacing: .14em;
+  font-size: 10px
+}
+.dk-landing .nav .btn {
+  padding: 10px 16px
+}
+}

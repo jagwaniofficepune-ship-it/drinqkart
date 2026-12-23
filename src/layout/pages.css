@@ -182,5 +182,12 @@
   }
 }
 
-.dk-login { background: linear-gradient(110deg, #ebf2ff, #f7f9ff, #fff4e8) }
-.dk-login button { border-radius: 12px }
+.dk-login {
+  background:
+    radial-gradient(ellipse 50% 65% at bottom left, #fffffff2, transparent),
+    linear-gradient(#fff8, #fff8),
+    url("/Kunal Fine Wine Store Image.png") center / cover no-repeat;
+}
+.dk-login input:autofill {
+  box-shadow: inset 0 0 0 100px #fffefa;
+}

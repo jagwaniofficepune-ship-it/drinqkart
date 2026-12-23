@@ -40,7 +40,7 @@ const RealtimeLogoutListener = () => {
                 body: isDeleted
                   ? "Your account has been removed. You have been logged out."
                   : "Your account has been deactivated. You have been logged out.",
-                icon: "/logo.png",
+                icon: "/drinqkart.svg",
               });
             }
 

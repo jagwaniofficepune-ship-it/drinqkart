@@ -1,3 +1,4 @@
+import { effectiveLate, minutesAfterGrace, workedStatus } from '../utils/attendanceLate';
 import { attendanceId, attendanceName, filterAttendanceByStatus, indexAttendanceEmployees } from '../utils/attendanceEmployees'
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import EmployeeOverviewModal from '../components/EmployeeOverviewModal';
@@ -1078,10 +1079,10 @@ const AttendanceDaily = () => {
 
     // Calculate late minutes if in_time exists
     if (modified.in_time && modified.in_time !== '-') {
-      const computedLate = calculateLateMinutes(modified.in_time, modified.attendance_date);
-      if (modified.late_minute === undefined || modified.late_minute === null || !isManualRecord) {
-        modified.late_minute = computedLate;
-      }
+      // Keep saved minutes until the roster is available at display time.
+      modified.late_minute = effectiveLate(record, record.late_minute === undefined
+        ? calculateLateMinutes(modified.in_time, modified.attendance_date, getEmployeeRoster(modified.employee_id, modified.attendance_date))
+        : null);
     } else {
       modified.late_minute = 0;
     }
@@ -1097,8 +1098,8 @@ const AttendanceDaily = () => {
         }
       }
     } else if (modified.status === 'Present' || modified.status === 'Late') {
-      if (modified.late_minute > 0 && modified.status !== 'Present') {
-        modified.status = 'Late';
+      if (!modified.late_minute) {
+        modified.status = 'Present';
       }
     }
 
@@ -1186,19 +1187,7 @@ const AttendanceDaily = () => {
       const minute = parseInt(parts.find(p => p.type === 'minute').value, 10);
       const totalMinutes = hour * 60 + minute;
 
-      let officialStartTime = 10 * 60 + 0;
-      let graceTimeThreshold = 10 * 60 + 10;
-
-      if (shift?.start_time) {
-        const [shiftH, shiftM] = shift.start_time.split(':').map(Number);
-        officialStartTime = shiftH * 60 + shiftM;
-        graceTimeThreshold = officialStartTime + 10;
-      }
-
-      if (totalMinutes >= graceTimeThreshold) {
-        return totalMinutes - officialStartTime;
-      }
-      return 0;
+      return minutesAfterGrace(totalMinutes, shift?.start_time);
     } catch (e) {
       return 0;
     }
@@ -1276,8 +1265,13 @@ const AttendanceDaily = () => {
           });
         }
 
-        const computedLate = item.LateMinute !== undefined ? item.LateMinute : calculateLateMinutes(item.InTime, item.Date);
-        const derivedStatus = item.Status || (computedLate > 0 ? 'Late' : 'Present');
+        const computedLate = effectiveLate(
+          { late_minute: item.LateMinute },
+          item.InTime && item.InTime !== '-'
+            ? calculateLateMinutes(item.InTime, item.Date, getEmployeeRoster(item.EmployeeID, item.Date))
+            : null
+        );
+        const derivedStatus = workedStatus(item.Status, computedLate);
 
         return {
           employee_id: item.EmployeeID,
@@ -1802,16 +1796,7 @@ const AttendanceDaily = () => {
         const minute = parseInt(parts.find(p => p.type === 'minute').value, 10);
         const totalMinutes = hour * 60 + minute;
 
-        let officialStart = 10 * 60;       // 10:00 default
-        let graceThreshold = 10 * 60 + 10;  // 10:10 default
-
-        if (shift?.start_time) {
-          const [shiftH, shiftM] = shift.start_time.split(':').map(Number);
-          officialStart = shiftH * 60 + shiftM;
-          graceThreshold = officialStart + 10;
-        }
-
-        late_minute = totalMinutes >= graceThreshold ? totalMinutes - officialStart : 0;
+        late_minute = minutesAfterGrace(totalMinutes, shift?.start_time);
       }
     } catch (e) {
       late_minute = 0;
@@ -1969,10 +1954,14 @@ const AttendanceDaily = () => {
         if (clampedIn || clampedOut) {
           if (clampedIn && clampedOut && clampedIn !== '-' && clampedOut !== '-') {
             updateData.working_hour = calculateWorkHours(clampedIn, clampedOut, date);
-            updateData.late_minute = calculateLateMinutes(clampedIn, date);
+            updateData.late_minute = calculateLateMinutes(clampedIn, date, getEmployeeRoster(employeeId, date));
           }
         }
         updateData.status = newStatus;
+      }
+
+      if (updateData.status === 'Late') {
+        updateData.status = workedStatus('Late', updateData.late_minute ?? existingRecord?.late_minute);
       }
 
       let result;
@@ -2418,7 +2407,7 @@ const AttendanceDaily = () => {
           );
           if (staleHasPunches) {
             const staleRoster = getEmployeeRoster(employeeId, date);
-            const staleLate = record.in_time ? calculateLateMinutes(record.in_time, date, staleRoster) : (record.late_minute || 0);
+            const staleLate = effectiveLate(record, record.in_time ? calculateLateMinutes(record.in_time, date, staleRoster) : null);
             return { ...record, late_minute: staleLate, status: staleLate > 0 ? 'Late' : 'Present' };
           }
           const staleRosterType = (getEmployeeRoster(employeeId, date)?.shift_type || '').trim().toLowerCase();
@@ -2442,8 +2431,8 @@ const AttendanceDaily = () => {
       if (hasPunches) {
         // Recalculate late minutes against shift if available
         const empRoster = getEmployeeRoster(employeeId, date);
-        const liveLate = record.in_time ? calculateLateMinutes(record.in_time, date, empRoster) : (record.late_minute || 0);
-        const derivedStatus = record.status === 'Present' && liveLate > 0 ? 'Late' : (record.status || (liveLate > 0 ? 'Late' : 'Present'));
+        const liveLate = effectiveLate(record, record.in_time ? calculateLateMinutes(record.in_time, date, empRoster) : null);
+        const derivedStatus = workedStatus(record.status, liveLate);
         return {
           ...record,
           late_minute: liveLate,
@@ -3940,7 +3929,7 @@ const AttendanceDaily = () => {
                           <td className="px-2 py-1.5 text-center text-[10px] font-semibold">{attendance.working_hour || '-'}</td>
                           <td className="px-2 py-1.5 text-center text-[10px]">
                             {(() => {
-                              const liveLate = attendance.in_time ? calculateLateMinutes(attendance.in_time, selectedDate, employeeRoster) : (attendance.late_minute || 0);
+                              const liveLate = attendance.late_minute;
                               return liveLate > 0 ? (
                                 <span className="text-orange-600 font-semibold">{liveLate}m</span>
                               ) : '-';

@@ -1,3 +1,4 @@
+import { shiftLate } from '../utils/attendanceLate';
 import { attendanceId, attendanceName, indexAttendanceEmployees } from '../utils/attendanceEmployees'
 import React, { useEffect, useState } from 'react';
 import EmployeeOverviewModal from '../components/EmployeeOverviewModal';
@@ -437,7 +438,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                         Boolean(att?.half_day)
                     );
                     const hasPunches = !noValidPunch && Boolean((inTime && inTime !== '-') || (outTime && outTime !== '-') || (att?.punch_log && att.punch_log !== '-'));
-                    const isLate = Boolean((att?.late_minutes && att.late_minutes > 0) || (att?.late_minute && att.late_minute > 0) || status === 'Late');
+                    const isLate = shiftLate(att, inTime, rEntry?.start_time) > 0;
                     const isHoliday = Boolean(holidayMap[dateStr]);
 
                     if (isHoliday) {

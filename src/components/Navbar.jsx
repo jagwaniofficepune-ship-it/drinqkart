@@ -45,8 +45,8 @@ const Navbar = ({ toggleCart }) => {
     setIsHomeDropdownOpen(false);
     setIsMobileMenuOpen(false);
     setIsMobileHomeOpen(false);
-    if (window.location.pathname !== '/') {
-      navigate('/');
+    if (window.location.pathname !== '/storefront') {
+      navigate('/storefront');
       setTimeout(() => {
         document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
       }, 150);
@@ -69,8 +69,8 @@ const Navbar = ({ toggleCart }) => {
       }
     } else {
       const targetId = item.toLowerCase();
-      if (window.location.pathname !== '/') {
-        navigate('/');
+      if (window.location.pathname !== '/storefront') {
+        navigate('/storefront');
         setTimeout(() => {
           document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
         }, 150);
@@ -103,7 +103,7 @@ const Navbar = ({ toggleCart }) => {
             {/* Far Left: Logo */}
             <div className="flex items-center flex-shrink-0 mr-8">
               <Link to="/" className="flex items-center">
-                <img src="/logo-clean.png" alt="Drinqkart" className="h-14 w-auto object-contain" />
+                <img src="/drinqkart.svg" alt="Drinqkart" className="h-14 w-auto object-contain" />
               </Link>
             </div>
 
@@ -189,8 +189,8 @@ const Navbar = ({ toggleCart }) => {
             {/* Center: Brand Name */}
             <div className="flex items-center justify-center flex-1">
               <Link to="/" className="flex items-center group" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-                <span className="text-2xl md:text-3xl font-sans text-[#1E293B] tracking-wide font-bold text-center">
-                  DRINQKART
+                <span className="text-2xl md:text-3xl font-['Times_New_Roman',serif] text-[#650e20] tracking-wide font-bold text-center">
+                  <span>DRINQ<span className="text-[#e2b655]">KART</span></span>
                 </span>
               </Link>
             </div>
@@ -256,7 +256,7 @@ const Navbar = ({ toggleCart }) => {
           >
             <div className="flex justify-between items-center h-20 px-4 border-b-[0.5px] border-[#1E293B]/10">
               <Link to="/" onClick={() => setIsMobileMenuOpen(false)}>
-                <img src="/logo.png" alt="Drinqkart" className="h-12 w-auto object-contain" />
+                <img src="/drinqkart.svg" alt="Drinqkart" className="h-12 w-auto object-contain" />
               </Link>
               <button onClick={() => setIsMobileMenuOpen(false)} className="text-[#1E293B] hover:text-[#4353FF]">
                 <X className="w-8 h-8" />

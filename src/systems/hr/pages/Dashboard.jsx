@@ -1,3 +1,4 @@
+import { shiftLate, workedStatus } from '../utils/attendanceLate';
 import { attendanceId, attendanceName, indexAttendanceEmployees } from '../utils/attendanceEmployees'
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
@@ -188,8 +189,8 @@ export default function Dashboard() {
             const authShops = getUserAuthorizedStores();
             const todayStrForQuery = new Date().toISOString().split('T')[0];
 
-            // Fetch all 4 independent datasets in parallel instead of sequentially
-            const [hrRes, usersRes, attRes, shopRes] = await Promise.all([
+            // Fetch independent datasets in parallel instead of sequentially
+            const [hrRes, usersRes, attRes, shopRes, rosterRes] = await Promise.all([
                 supabase
                     .from('hr_management_employees')
                     .select('*')
@@ -204,7 +205,13 @@ export default function Dashboard() {
                 supabase
                     .from('shop')
                     .select('shop_name, full_name, address'),
+                supabase.from('hr_management_shift_roster')
+                    .select('employee_id, start_time')
+                    .eq('date', todayStrForQuery),
             ]);
+            const shiftStarts = new Map((rosterRes.data || []).map(row => [
+                String(row.employee_id).trim().toLowerCase(), row.start_time
+            ]));
 
             const { data: hrData, error: hrError } = hrRes;
             if (hrError) throw hrError;
@@ -443,56 +450,14 @@ export default function Dashboard() {
                             }
                         }
 
-                        const calculateLateFromInTime = (timeVal) => {
-                            if (!timeVal || timeVal === '-') return 0;
-                            try {
-                                const clean = timeVal.trim();
-                                let h = 0, m = 0;
-                                if (clean.includes('T') || (clean.includes('-') && clean.includes(' '))) {
-                                    const dateObj = new Date(clean.includes(' ') && !clean.includes('T') ? clean.replace(' ', 'T') : clean);
-                                    if (!isNaN(dateObj.getTime())) {
-                                        const parts = new Intl.DateTimeFormat('en-US', {
-                                            timeZone: 'Asia/Kolkata',
-                                            hour: 'numeric',
-                                            minute: 'numeric',
-                                            hour12: false
-                                        }).formatToParts(dateObj);
-                                        h = parseInt(parts.find(p => p.type === 'hour')?.value || '0', 10);
-                                        m = parseInt(parts.find(p => p.type === 'minute')?.value || '0', 10);
-                                    }
-                                } else {
-                                    const upper = clean.toUpperCase();
-                                    const isAM = upper.endsWith('AM');
-                                    const isPM = upper.endsWith('PM');
-                                    let timePart = upper;
-                                    if (isAM || isPM) timePart = upper.slice(0, -2).trim();
-                                    if (timePart.includes(' ')) timePart = timePart.split(' ')[1] || timePart;
-                                    const [hStr, mStr] = timePart.split(':');
-                                    h = parseInt(hStr, 10);
-                                    m = parseInt(mStr, 10) || 0;
-                                    if (isAM && h === 12) h = 0;
-                                    if (isPM && h < 12) h += 12;
-                                }
-                                const totalMins = h * 60 + m;
-                                const graceThreshold = 10 * 60 + 10; // 10:10 AM
-                                const officialStart = 10 * 60;      // 10:00 AM
-                                return totalMins >= graceThreshold ? (totalMins - officialStart) : 0;
-                            } catch (e) {
-                                return 0;
-                            }
-                        };
-
                         let effectiveStatus = status;
-                        let effectiveLateMins = log.late_minute || 0;
+                        let effectiveLateMins = 0;
 
                         if (!effectiveInTime || effectiveInTime === '-') {
                             effectiveStatus = 'Absent';
                         } else {
-                            const calculatedLate = calculateLateFromInTime(effectiveInTime);
-                            if (calculatedLate > 0) {
-                                effectiveStatus = 'Late';
-                                effectiveLateMins = calculatedLate;
-                            }
+                            effectiveLateMins = shiftLate(log, effectiveInTime, shiftStarts.get(String(log.employee_id).trim().toLowerCase()));
+                            effectiveStatus = workedStatus(effectiveStatus, effectiveLateMins);
                         }
 
                         const resolvedName = attendanceName(hrById, emp.employee_id);
@@ -518,7 +483,7 @@ export default function Dashboard() {
 
                         if (effectiveStatus === 'Absent') {
                             absentList.push(empWithLog)
-                        } else if (effectiveStatus === 'Late' || log.is_late) {
+                        } else if (effectiveStatus === 'Late') {
                             lateList.push(empWithLog)
                         } else if (effectiveStatus === 'Half Day' || log.half_day) {
                             halfDayList.push(empWithLog)
@@ -615,56 +580,14 @@ export default function Dashboard() {
                         }
                     }
 
-                    const calculateLateFromInTime = (timeVal) => {
-                        if (!timeVal || timeVal === '-') return 0;
-                        try {
-                            const clean = timeVal.trim();
-                            let h = 0, m = 0;
-                            if (clean.includes('T') || (clean.includes('-') && clean.includes(' '))) {
-                                const dateObj = new Date(clean.includes(' ') && !clean.includes('T') ? clean.replace(' ', 'T') : clean);
-                                if (!isNaN(dateObj.getTime())) {
-                                    const parts = new Intl.DateTimeFormat('en-US', {
-                                        timeZone: 'Asia/Kolkata',
-                                        hour: 'numeric',
-                                        minute: 'numeric',
-                                        hour12: false
-                                    }).formatToParts(dateObj);
-                                    h = parseInt(parts.find(p => p.type === 'hour')?.value || '0', 10);
-                                    m = parseInt(parts.find(p => p.type === 'minute')?.value || '0', 10);
-                                }
-                            } else {
-                                const upper = clean.toUpperCase();
-                                const isAM = upper.endsWith('AM');
-                                const isPM = upper.endsWith('PM');
-                                let timePart = upper;
-                                if (isAM || isPM) timePart = upper.slice(0, -2).trim();
-                                if (timePart.includes(' ')) timePart = timePart.split(' ')[1] || timePart;
-                                const [hStr, mStr] = timePart.split(':');
-                                h = parseInt(hStr, 10);
-                                m = parseInt(mStr, 10) || 0;
-                                if (isAM && h === 12) h = 0;
-                                if (isPM && h < 12) h += 12;
-                            }
-                            const totalMins = h * 60 + m;
-                            const graceThreshold = 10 * 60 + 10; // 10:10 AM
-                            const officialStart = 10 * 60;      // 10:00 AM
-                            return totalMins >= graceThreshold ? (totalMins - officialStart) : 0;
-                        } catch (e) {
-                            return 0;
-                        }
-                    };
-
                     let effectiveStatus = status;
-                    let effectiveLateMins = log.late_minute || 0;
+                    let effectiveLateMins = 0;
 
                     if (!effectiveInTime || effectiveInTime === '-') {
                         effectiveStatus = 'Absent';
                     } else {
-                        const calculatedLate = calculateLateFromInTime(effectiveInTime);
-                        if (calculatedLate > 0) {
-                            effectiveStatus = 'Late';
-                            effectiveLateMins = calculatedLate;
-                        }
+                        effectiveLateMins = shiftLate(log, effectiveInTime, shiftStarts.get(String(log.employee_id).trim().toLowerCase()));
+                        effectiveStatus = workedStatus(effectiveStatus, effectiveLateMins);
                     }
 
                     const hrMatch = hrById.get(logEmpId);
@@ -681,7 +604,7 @@ export default function Dashboard() {
 
                     if (effectiveStatus === 'Absent') {
                         absentList.push(empFromLog)
-                    } else if (effectiveStatus === 'Late' || log.is_late) {
+                    } else if (effectiveStatus === 'Late') {
                         lateList.push(empFromLog)
                     } else if (effectiveStatus === 'Half Day' || log.half_day) {
                         halfDayList.push(empFromLog)

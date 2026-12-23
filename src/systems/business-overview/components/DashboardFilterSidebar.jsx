@@ -31,8 +31,8 @@ export const DashboardFilterSidebar = ({
     <aside className="w-full lg:w-72 xl:w-76 bg-[#e2f1fc] border-b lg:border-b-0 lg:border-r-2 border-[#b8ddf8] p-3.5 sm:p-4 flex flex-col gap-2.5 shrink-0 self-stretch justify-between">
       {/* Brand Header */}
       <div className="bg-[#edf6fe] rounded-2xl p-3 sm:p-3.5 border-2 border-[#badbf4] flex flex-col items-center justify-center text-center shadow-xs">
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight mb-1.5">
-          DrinqKart
+        <h1 className="font-['Times_New_Roman',serif] text-2xl font-black text-[#650e20] tracking-tight mb-1.5">
+          Drinq<span className="text-[#e2b655]">Kart</span>
         </h1>
         <div className="w-20 h-14 flex items-end justify-center relative pb-1">
           <div className="flex items-end gap-1.5 h-10">

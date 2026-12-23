@@ -4335,7 +4335,7 @@ const Settings = ({ readOnly = false }) => {
           {/* Footer */}
           <div className="px-3 py-1.5 bg-slate-100/70 border-t border-slate-200/60 text-[10px] text-slate-500 flex items-center justify-between">
             <span>District Area Directory</span>
-            <span className="font-semibold text-indigo-600">DRINQKART</span>
+            <span className="font-['Times_New_Roman',serif] font-semibold text-[#650e20]"><span>DRINQ<span className="text-[#e2b655]">KART</span></span></span>
           </div>
         </div>
       )}

@@ -6,7 +6,7 @@ const Footer = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-start gap-12 mb-16">
           <div className="flex-1">
-            <h3 className="text-gold font-sans text-2xl font-bold mb-6 tracking-wider">DRINQKART</h3>
+            <h3 className="text-[#650e20] font-['Times_New_Roman',serif] text-2xl font-bold mb-6 tracking-wider"><span className="bg-white rounded-sm">DRINQ<span className="text-[#e2b655]">KART</span></span></h3>
             <p className="text-sm text-cream/70 leading-relaxed">
               Curating the finest spirits and wines for the discerning palate of Pune. Experience luxury in every pour.
             </p>

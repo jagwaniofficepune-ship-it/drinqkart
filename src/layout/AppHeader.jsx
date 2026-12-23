@@ -200,8 +200,8 @@ const AppHeader = ({ isMobileMenuOpen, onToggleMobileMenu }) => {
           </button>
 
           <Link to="/" className="flex items-center gap-2">
-            <span className="dk-logo"><img src="/logo-clean.png" alt="DrinqKart" width="40" height="40" /></span>
-            <span className="text-lg font-extrabold tracking-tight leading-none text-slate-900">Drinq<span className="text-[#4353FF]">Kart</span></span>
+            <span className="dk-logo"><img src="/drinqkart.svg" alt="DrinqKart" width="40" height="40" /></span>
+            <span className="font-['Times_New_Roman',serif] text-lg font-extrabold tracking-tight leading-none text-[#650e20]">Drinq<span className="text-[#e2b655]">Kart</span></span>
           </Link>
         </div>
 
@@ -247,7 +247,7 @@ const AppHeader = ({ isMobileMenuOpen, onToggleMobileMenu }) => {
           <Link
             to="/systems/profile"
             title="View Profile & Settings"
-            className="w-7 h-7 rounded-lg bg-[#4353FF] text-white flex items-center justify-center font-bold text-[10px] uppercase border border-[#4353FF]/40 hover:scale-105 active:scale-95 transition-all cursor-pointer overflow-hidden shadow-xs shrink-0"
+            className="w-8 h-8 rounded-full bg-transparent flex items-center justify-center font-bold text-[10px] uppercase hover:scale-105 active:scale-95 transition-all cursor-pointer overflow-hidden shrink-0"
           >
             {profileImage && !imgError ? (
               <img 
@@ -257,7 +257,7 @@ const AppHeader = ({ isMobileMenuOpen, onToggleMobileMenu }) => {
                 onError={() => setImgError(true)} 
               />
             ) : (
-              userName.slice(0, 2)
+              <span className="flex h-full w-full items-center justify-center bg-[#4353FF] text-white">{userName.slice(0, 2)}</span>
             )}
           </Link>
 
@@ -274,11 +274,11 @@ const AppHeader = ({ isMobileMenuOpen, onToggleMobileMenu }) => {
 
       {/* Desktop Upper Bar (>= 768px): Unchanged desktop view */}
       <div className="dk-top hidden md:flex px-6 py-2.5 items-center justify-between">
-        <Link to="/" className="flex items-center gap-3 group">
-          <span className="dk-logo"><img src="/logo-clean.png" alt="DrinqKart" width="40" height="40" /></span>
+        <Link to="/" className="flex items-center gap-2 group">
+          <span className="dk-logo"><img src="/drinqkart.svg" alt="DrinqKart" width="40" height="40" /></span>
           <div className="flex flex-col">
-            <span className="text-lg font-extrabold tracking-tight leading-none text-slate-900">Drinq<span className="text-[#4353FF]">Kart</span></span>
-            <span className="text-[9px] uppercase tracking-widest text-[#334155]/50 font-sans">
+            <span className="font-['Times_New_Roman',serif] text-lg font-extrabold tracking-tight leading-none text-[#650e20]">Drinq<span className="text-[#e2b655]">Kart</span></span>
+            <span className="text-[9px] uppercase tracking-widest text-[#650e20] font-sans">
               Enterprise ERP &amp; Operations
             </span>
           </div>
@@ -314,7 +314,7 @@ const AppHeader = ({ isMobileMenuOpen, onToggleMobileMenu }) => {
             <Link
               to="/systems/profile"
               title="View Profile & Settings"
-              className="w-8 h-8 rounded-lg bg-[#4353FF] text-white flex items-center justify-center font-bold text-xs uppercase shadow-sm border border-[#4353FF]/40 hover:scale-110 active:scale-95 transition-all cursor-pointer overflow-hidden shrink-0 group focus:outline-none"
+              className="w-9 h-9 rounded-full bg-transparent flex items-center justify-center font-bold text-xs uppercase hover:scale-110 active:scale-95 transition-all cursor-pointer overflow-hidden shrink-0 group focus:outline-none"
             >
               {profileImage && !imgError ? (
                 <img 
@@ -324,7 +324,7 @@ const AppHeader = ({ isMobileMenuOpen, onToggleMobileMenu }) => {
                   onError={() => setImgError(true)} 
                 />
               ) : (
-                userName.slice(0, 2)
+                <span className="flex h-full w-full items-center justify-center bg-[#4353FF] text-white">{userName.slice(0, 2)}</span>
               )}
             </Link>
           </div>

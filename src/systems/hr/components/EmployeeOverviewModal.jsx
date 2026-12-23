@@ -1,3 +1,4 @@
+import { workedStatus, shiftLate } from '../utils/attendanceLate';
 import { fetchEmployeeAttendance, attendanceId, attendanceName, indexAttendanceEmployees } from '../utils/attendanceEmployees'
 import React, { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Loader2, Download } from 'lucide-react';
@@ -711,24 +712,7 @@ export default function EmployeeOverviewModal({
     );
 
     let status = att.status;
-    const parseTimeToMins = (tStr) => {
-      if (!tStr || tStr === '-') return null;
-      const s = String(tStr).trim();
-      const ampm = s.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)/i);
-      if (ampm) {
-        let h = parseInt(ampm[1], 10);
-        const m = parseInt(ampm[2], 10);
-        const mer = ampm[3].toUpperCase();
-        if (mer === 'PM' && h < 12) h += 12;
-        if (mer === 'AM' && h === 12) h = 0;
-        return h * 60 + m;
-      }
-      const hm = s.match(/(\d{1,2}):(\d{2})/);
-      return hm ? parseInt(hm[1], 10) * 60 + parseInt(hm[2], 10) : null;
-    };
-    const inMins = (inTime && !isSingleMidnightPunch) ? parseTimeToMins(inTime) : null;
-    const schedMins = parseTimeToMins(scheduledStartStr);
-    const lateMinsVal = (inMins !== null && schedMins !== null) ? Math.max(0, inMins - schedMins) : 0;
+    const lateMinsVal = isSingleMidnightPunch ? 0 : shiftLate(att, inTime, rawSchedStart);
     const isLate = Boolean(lateMinsVal > 0);
 
     const statusLower = String(status || '').toLowerCase().trim();
@@ -764,7 +748,7 @@ export default function EmployeeOverviewModal({
       } else if (isExplicitHalfDay) {
         status = 'Half Day';
       } else if (hasValidWorkingPunch && !isSingleMidnightPunch) {
-        status = isLate ? 'Late' : (status || 'Present');
+        status = workedStatus(status, lateMinsVal);
       } else if (isExplicitWeeklyOff) {
         status = 'Weekly Off';
       } else if (isExplicitDayOff) {
@@ -850,7 +834,7 @@ export default function EmployeeOverviewModal({
       outTimeFormatted: isBeforeJoining ? '-' : formatTimeIST(outTime),
       lunchStr: isBeforeJoining ? '-' : lunchStr,
       workHrsStr: isBeforeJoining ? '00:00:00' : workHrsStr,
-      lateMins: isBeforeJoining ? 0 : Number(att?.late_minute ?? lateMins),
+      lateMins: isBeforeJoining ? 0 : lateMins,
       status,
       isBeforeJoining,
       holidayName: holidayName || (isRosterHoliday ? rEntry?.shift_type : null) || 'Company Holiday',
@@ -1421,7 +1405,7 @@ export default function EmployeeOverviewModal({
             const deductionRows = (dayRows || []).filter((r) => {
               const st = String(r.status || '').trim().toUpperCase();
               const dy = String(r.day || r.dayName || '').trim().slice(0, 3);
-              return (r.lateMins || 0) > 10 || ((st === 'A' || st === 'ABSENT') && ['Fri', 'Sat', 'Sun'].includes(dy));
+              return (r.lateMins || 0) > 0 || ((st === 'A' || st === 'ABSENT') && ['Fri', 'Sat', 'Sun'].includes(dy));
             });
             let runningLateMins = 0;
             let completedBlocks = 0;
@@ -1429,7 +1413,7 @@ export default function EmployeeOverviewModal({
               const st = String(r.status || '').trim().toUpperCase();
               const dy = String(r.day || r.dayName || '').trim().slice(0, 3);
               const isWeekendAbs = (st === 'A' || st === 'ABSENT') && ['Fri', 'Sat', 'Sun'].includes(dy);
-              const lateAfterGrace = isWeekendAbs ? 0 : Math.max(0, (r.lateMins || 0) - 10);
+              const lateAfterGrace = isWeekendAbs ? 0 : Number(r.lateMins || 0);
               let blocksReachedToday = 0;
               if (!isWeekendAbs && lateAfterGrace > 0) {
                 runningLateMins += lateAfterGrace;
@@ -1500,7 +1484,7 @@ export default function EmployeeOverviewModal({
                             <tr key={`att-${idx}`} className={slabsCrossed > 0 ? 'bg-rose-50/40 hover:bg-rose-50/70' : 'hover:bg-slate-50'}>
                               <td className="py-2.5 px-3 font-mono text-slate-700">{r.dateStr || r.displayDate || r.date || r.dateLabel || '-'}</td>
                               <td className="py-2.5 px-3 font-semibold text-slate-800">
-                                {isWeekendAbs ? 'Weekend Uninformed Absence' : 'Late Arrival (>10m grace)'}
+                                {isWeekendAbs ? 'Weekend Uninformed Absence' : 'Late Arrival (after grace)'}
                               </td>
                               <td className="py-2.5 px-3 font-bold text-rose-600">
                                 {isWeekendAbs ? '4 Days' : (
