@@ -15,7 +15,7 @@ const Home = () => {
           <div className="group flex flex-col">
             <div className="overflow-hidden mb-4 relative w-full h-[400px]">
               <img
-                src="/A1.png"
+                src="https://yxtvvjijtraobzaqdevz.supabase.co/storage/v1/object/public/user_assets/A1.png"
                 alt="Bunnahabhain Distillery"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
               />
@@ -32,7 +32,7 @@ const Home = () => {
           <div className="group flex flex-col">
             <div className="overflow-hidden mb-4 relative w-full h-[400px]">
               <img
-                src="/A1.png"
+                src="https://yxtvvjijtraobzaqdevz.supabase.co/storage/v1/object/public/user_assets/A1.png"
                 alt="Make Father's Day"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
               />
@@ -74,7 +74,7 @@ const Home = () => {
             viewport={{ once: true }}
             className="w-full h-[500px]"
           >
-            <img src="/about us image.png" alt="About Drinqkart" className="w-full h-full object-cover shadow-xl" />
+            <img src="https://yxtvvjijtraobzaqdevz.supabase.co/storage/v1/object/public/user_assets/about%20us%20image.png" alt="About Drinqkart" className="w-full h-full object-cover shadow-xl" />
           </motion.div>
         </div>
       </section>
@@ -88,7 +88,7 @@ const Home = () => {
             viewport={{ once: true }}
             className="w-full h-[500px] order-2 md:order-1"
           >
-            <img src="/our mission image.png" alt="Our Mission" className="w-full h-full object-cover shadow-xl" />
+            <img src="https://yxtvvjijtraobzaqdevz.supabase.co/storage/v1/object/public/user_assets/our%20mission%20image.png" alt="Our Mission" className="w-full h-full object-cover shadow-xl" />
           </motion.div>
           <motion.div 
             initial={{ opacity: 0, x: 30 }}
