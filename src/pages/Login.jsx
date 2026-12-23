@@ -5,8 +5,8 @@ import { useAuth } from '../context/AuthContext';
 
 const rememberedKey = 'drinqkart.rememberedIdentifier';
 const field = 'flex h-11 items-center gap-2.5 rounded-lg border border-[#e4dccb] bg-[#fcfaf6] px-3 text-neutral-500 focus-within:border-[#cba749] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#cba749]/20';
-const input = 'min-w-0 flex-1 bg-transparent text-[13px] text-neutral-900 outline-none placeholder:text-neutral-500';
-const label = 'mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.09em]';
+const input = 'min-w-0 flex-1 bg-transparent text-[14px] text-neutral-900 outline-none placeholder:text-neutral-500';
+const label = 'mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.09em]';
 
 export default function Login() {
   const { login } = useAuth();
@@ -61,7 +61,7 @@ export default function Login() {
         </p>
       </div>
 
-      <section aria-labelledby="login-title" className="w-full max-w-[356px] rounded-[22px] bg-white/97 p-6 shadow-2xl sm:p-8 md:col-start-2 md:[zoom:0.84] 2xl:[zoom:1]">
+      <section aria-labelledby="login-title" className="w-full max-w-[400px] rounded-[22px] bg-white/97 p-7 shadow-2xl sm:p-9 md:col-start-2">
         <Link to="/" className="inline-flex items-center gap-1.5 text-[10px] tracking-widest uppercase text-neutral-600 hover:text-black">
           <ArrowLeft size={13} /> Back to home
         </Link>

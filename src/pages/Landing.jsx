@@ -12,13 +12,15 @@ const jobs = [
   ['Accounts & Operations Coordinator', 'Corporate', 'Pune Corporate Office'],
 ];
 
+const SUPABASE_ASSETS = 'https://yxtvvjijtraobzaqdevz.supabase.co/storage/v1/object/public/user_assets';
+
 const photos = [
-  ['Kunal Fine Wine Store Image.png', 'The Liquor Story storefront'],
-  ['about us image.png', 'Whisky collection'],
-  ['TLS - vishal Frunt final image.png', 'The Liquor Story entrance'],
-  ['our mission image.png', 'Spirits display'],
-  ['Kunal wine frunt side image.png', 'Flagship store exterior'],
-  ['A1.png', 'Store shelves'],
+  [`${SUPABASE_ASSETS}/Kunal%20Fine%20Wine%20Store%20Image.png`, 'The Liquor Story storefront'],
+  [`${SUPABASE_ASSETS}/about%20us%20image.png`, 'Whisky collection'],
+  [`${SUPABASE_ASSETS}/TLS%20-%20vishal%20Frunt%20final%20image.png`, 'The Liquor Story entrance'],
+  [`${SUPABASE_ASSETS}/our%20mission%20image.png`, 'Spirits display'],
+  [`${SUPABASE_ASSETS}/Kunal%20wine%20frunt%20side%20image.png`, 'Flagship store exterior'],
+  [`${SUPABASE_ASSETS}/A1.png`, 'Store shelves'],
 ];
 
 function Application({ role }) {
@@ -129,8 +131,8 @@ export default function Landing() {
             <p className="lead">Tap any picture to view it full size.</p>
             <div className="gallery">
               {photos.map(([file, alt]) => (
-                <button key={file} onClick={() => { setPhoto({file, alt}); lightbox.current.showModal(); }}>
-                  <img loading="lazy" src={'/' + file} alt={alt} />
+                <button key={file} onClick={() => { setPhoto({ file, alt }); lightbox.current.showModal(); }}>
+                  <img loading="lazy" src={file} alt={alt} />
                 </button>
               ))}
             </div>
