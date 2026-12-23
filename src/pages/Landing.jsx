@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, ShieldCheck, ChartColumnIncreasing, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import StoreMap from './StoreMap';
 import './Landing.css';
 
 const jobs = [
@@ -96,6 +97,7 @@ export default function Landing() {
             <div className="chip"><ChartColumnIncreasing /><div><small>Operations</small><b>Unified Store SOPs</b></div></div>
           </div>
         </div>
+        <StoreMap />
       </section>
       <footer className="foot">
         <span>© 2026 DRINQKART Retail Pvt. Ltd.</span>
