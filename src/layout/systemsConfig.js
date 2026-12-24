@@ -16,6 +16,7 @@ export const systems = [
   {
     id: 'checklist',
     label: 'Checklist',
+    displayLabel: 'CHECKLIST',
     base: '/dashboard',
     icon: ClipboardList,
     subtabs: [
@@ -37,6 +38,7 @@ export const systems = [
   {
     id: 'hr',
     label: 'HR System',
+    displayLabel: 'HR',
     base: '/systems/hr',
     icon: Users,
     subtabs: [
@@ -63,7 +65,7 @@ export const systems = [
   {
     id: 'inventory',
     label: 'SNACKS INVENTRY',
-    displayLabel: 'Snacks Inventory',
+    displayLabel: 'SNACKS INVENTORY',
     base: '/systems/inventory',
     icon: Store,
     subtabs: [
@@ -78,6 +80,7 @@ export const systems = [
   {
     id: 'petty-cash',
     label: 'Petty Cash',
+    displayLabel: 'PETTY CASH',
     base: '/systems/petty-cash',
     icon: Coins,
     subtabs: [
@@ -90,6 +93,7 @@ export const systems = [
   {
     id: 'purchase',
     label: 'Purchase System',
+    displayLabel: 'PURCHASE',
     base: '/systems/purchase',
     icon: ShoppingCart,
     subtabs: [
@@ -112,6 +116,7 @@ export const systems = [
   {
     id: 'master-setting',
     label: 'Master Setting',
+    displayLabel: 'MASTER SETTING',
     base: '/systems/master-setting',
     icon: ShieldCheck,
     subtabs: [
@@ -126,6 +131,7 @@ export const systems = [
   {
     id: 'whatsapp',
     label: 'WhatsApp Broadcast',
+    displayLabel: 'WHATSAPP',
     base: '/systems/whatsapp',
     icon: MessageSquare,
     subtabs: [
@@ -136,6 +142,7 @@ export const systems = [
   {
     id: 'business-overview',
     label: 'Business overview',
+    displayLabel: 'BUSINESS OVERVIEW',
     base: '/systems/business-overview',
     icon: BarChart3,
     subtabs: [
@@ -191,6 +198,7 @@ export const systems = [
   {
     id: 'sale-analytics',
     label: 'Sale Analytics',
+    displayLabel: 'SALE ANALYTICS',
     base: '/systems/sales-analytics',
     icon: TrendingUp,
     subtabs: [
@@ -200,6 +208,7 @@ export const systems = [
   {
     id: 'stock-report',
     label: 'IMS Liquor',
+    displayLabel: 'IMS',
     base: '/systems/stock-report',
     icon: FileSpreadsheet,
     subtabs: [
