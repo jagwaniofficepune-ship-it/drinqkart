@@ -59,3 +59,59 @@ input::-webkit-inner-spin-button {
 input[type=number] {
   -moz-appearance: textfield;
 }
+
+.petty-cash-root .audit-grid {
+  container: audit / inline-size;
+  overflow-wrap: anywhere;
+}
+
+.audit-grid .audit-cards {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.audit-grid[data-store="true"] th {
+  padding-block: 7px !important;
+}
+
+.audit-grid[data-store="true"] td {
+  padding-block: 3px;
+  line-height: 1.2;
+}
+
+@container audit (min-width: 840px) {
+  .audit-grid[data-store="true"] :is(th, td):nth-child(n+3) {
+    text-align: center;
+  }
+}
+
+@container audit (max-width: 1000px) {
+  .audit-grid table {
+    font-size: 11px;
+  }
+}
+
+@container audit (max-width: 839px) {
+  .audit-grid .audit-cards {
+    grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+  }
+  .audit-grid :is(table, tbody) {
+    display: block;
+  }
+  .audit-grid thead {
+    display: none;
+  }
+  .audit-grid tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(98px, 100%), 1fr));
+    align-items: center;
+  }
+  .audit-grid td[colspan] {
+    grid-column: 1 / -1;
+  }
+  .audit-grid td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: #475569;
+    font-weight: 600;
+  }
+}

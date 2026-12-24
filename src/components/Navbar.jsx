@@ -27,7 +27,7 @@ const Navbar = ({ toggleCart }) => {
   }, []);
 
   const systemLinks = [
-    { label: 'Checklist Delegation', url: '/dashboard/admin', enabled: true, isInternal: true },
+    { label: 'Checklist', url: '/dashboard/admin', enabled: true, isInternal: true },
     { label: 'HR System', url: '/systems/hr', enabled: true, isInternal: true },
     { label: 'SNACKS INVENTRY', url: '/systems/inventory', enabled: true, isInternal: true },
     { label: 'Petty Cash', url: '/systems/petty-cash', enabled: true, isInternal: true },

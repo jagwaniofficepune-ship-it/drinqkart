@@ -110,7 +110,6 @@
   opacity: .28;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
   background: linear-gradient(90deg,rgba(253,251,246,.97) 0%,rgba(253,251,246,.90) 36%,rgba(253,251,246,.40) 66%,rgba(253,251,246,.08) 100%),
-  url('https://yxtvvjijtraobzaqdevz.supabase.co/storage/v1/object/public/user_assets/about%20us%20image.png') center/cover no-repeat,
   var(--bg)
 }
 .dk-landing .nav {
