@@ -133,11 +133,11 @@ type Signature = {
 };
 type Draft = { entries: Deposit[]; narration: string };
 const tabs = ["Store Data", "Auditor Work", "Result and Sign-off", "Masters"];
-const panel = "bg-white border border-gray-200 rounded-xl shadow-xs p-4";
+const panel = "bg-white border border-gray-200 rounded-xl shadow-xs p-2";
 const input =
-  "rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs min-w-0 focus:ring-2 focus:ring-[#2a5298]";
+  "rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs min-w-0 focus:ring-2 focus:ring-[#2a5298]";
 const button =
-  "rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ";
+  "rounded-lg px-2 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ";
 const primary = button + "bg-[#2a5298] text-white hover:bg-[#1e3c72]";
 const secondary = button + "bg-gray-100 text-gray-700 hover:bg-gray-200";
 const round = (v: number) => Math.round(v * 100) / 100;
@@ -169,7 +169,7 @@ function reconcile(g: GroupedTally, entries = deposits(g)) {
     const status = !balance
       ? "Matched"
       : !verified
-        ? "Not checked"
+        ? "Unverified"
         : balance > 0
           ? "Pending"
           : "Excess";
@@ -243,6 +243,20 @@ function startDraft(g: GroupedTally) {
     narration: g.audit.narration || "",
   };
 }
+function Balance({ value }: { value: number }) {
+  if (value > 0)
+    return (
+      <span
+        className="block font-semibold text-red-600"
+        aria-label={"Unverified " + fmt(value)}
+      >
+        {fmt(value)}
+      </span>
+    );
+  if (value < 0)
+    return <span className="block text-amber-700">Excess {fmt(-value)}</span>;
+  return <span className="block text-emerald-700">Matched</span>;
+}
 function Check({
   g,
   banks,
@@ -264,7 +278,7 @@ function Check({
   }
   return (
     <form
-      className="space-y-3 p-4 bg-slate-50 whitespace-normal"
+      className="space-y-1.5 p-1 bg-slate-50 whitespace-normal"
       onSubmit={(ev) => {
         ev.preventDefault();
         onSave({
@@ -273,21 +287,17 @@ function Check({
         });
       }}
     >
-      <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className="audit-cards grid gap-1.5">
         {reconcile(g, entries).map((l) => (
           <section key={l.mode} className={panel}>
-            <div className="flex justify-between font-bold">
+            <div className="flex justify-between font-bold gap-1">
               <span>{l.mode}</span>
-              <span
-                className={l.balance ? "text-amber-700" : "text-emerald-700"}
-              >
-                {l.status}
-              </span>
+              <span>{fmt(l.reported)}</span>
             </div>
-            <p className="my-2 text-gray-600">
-              Reported {fmt(l.reported)} · Verified {fmt(l.verified)} · Balance{" "}
-              {fmt(l.balance)}
-            </p>
+            <div className="flex justify-between text-[11px] mb-1 gap-1">
+              <span className="text-gray-600">Verified {fmt(l.verified)}</span>
+              <Balance value={l.balance} />
+            </div>
             {entries.map((e, i) => {
               if (e.mode !== l.mode) return null;
               const required = !!(e.bank || e.date || e.amount);
@@ -295,7 +305,7 @@ function Check({
                 <fieldset
                   key={i}
                   disabled={!editable}
-                  className="grid grid-cols-2 gap-2 mb-2"
+                  className="min-w-0 grid gap-1 mb-1 text-[11px] [&_label]:min-w-0 [&_input]:block [&_select]:block"
                 >
                   <label>
                     Bank
@@ -337,7 +347,7 @@ function Check({
                     />
                   </label>
                   {editable && (
-                    <div className="flex flex-wrap gap-1 items-end">
+                    <div className="flex flex-wrap gap-1 items-end [&_button]:text-[11px] [&_button]:px-1.5">
                       {l.balance > 0 && (
                         <button
                           type="button"
@@ -386,16 +396,21 @@ function Check({
           </section>
         ))}
       </div>
-      <label className="block font-semibold">
-        Narration
-        <textarea
-          className={input + " block w-full mt-1"}
-          readOnly={!editable}
-          value={narration}
-          onChange={(ev) => setDraft({ ...draft, narration: ev.target.value })}
-        />
-      </label>
-      {editable && <button className={primary}>Save all</button>}
+      <div className="flex items-center gap-2">
+        <label className="flex items-center gap-2 font-semibold flex-1 min-w-0">
+          Narration
+          <textarea
+            rows={1}
+            className={input + " flex-1"}
+            readOnly={!editable}
+            value={narration}
+            onChange={(ev) =>
+              setDraft({ ...draft, narration: ev.target.value })
+            }
+          />
+        </label>
+        {editable && <button className={primary}>Save all</button>}
+      </div>
     </form>
   );
 }
@@ -855,10 +870,9 @@ export default function BankAudit() {
           {toastMsg.text}
         </div>
       )}
-      <fieldset disabled={busy || loading} className="min-w-0 space-y-4">
-        <div className={panel}>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xl font-bold">Bank Audit</h2>
+      <fieldset disabled={busy || loading} className="min-w-0 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-gray-200 rounded-xl shadow-xs px-3 py-2 [&_button]:px-3 [&_button]:py-1.5">
+          <div className="order-last ml-auto">
             <button
               className={secondary}
               onClick={() => {
@@ -901,12 +915,6 @@ export default function BankAudit() {
           </div>
         ) : (
           <>
-            {(tab === audit || tab === result) && (
-              <p className="text-slate-600">
-                Card entries, bank allocations and sign-offs are saved only in
-                this browser.
-              </p>
-            )}
             {tab === master ? (
               <div className={panel + " max-w-2xl"}>
                 <h3 className="text-base font-bold">Bank Master</h3>
@@ -959,7 +967,7 @@ export default function BankAudit() {
             ) : (
               <>
                 <div
-                  className={panel + " flex flex-wrap items-end gap-3"}
+                  className={panel + " flex flex-wrap items-end gap-2"}
                   onChange={() => {
                     setOpen("");
                     setRemarks("");
@@ -1040,7 +1048,7 @@ export default function BankAudit() {
                     onChange={(ev) => setSearch(ev.target.value)}
                   />
                 </div>
-                <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {[
                     [
                       "Matched",
@@ -1049,19 +1057,19 @@ export default function BankAudit() {
                     ],
                     ["Store reported", fmt(sum("reported")), ""],
                     ["Verified", fmt(sum("verified")), "text-emerald-700"],
-                    ["Pending", fmt(pending), "text-amber-700"],
+                    ["Pending", fmt(pending), "text-red-600"],
                     ["Excess", fmt(pending - sum("balance")), "text-rose-700"],
                   ].map(([title, value, color]) => (
                     <div className={panel} key={title}>
                       {title}
-                      <strong className={"block text-lg mt-1 " + color}>
+                      <strong className={"block text-sm " + color}>
                         {value}
                       </strong>
                     </div>
                   ))}
                 </div>
                 <div className={panel}>
-                  <div className="flex items-center gap-3 mb-3">
+                  <div className="flex items-center gap-2 mb-1">
                     <h3 className="text-base font-bold">
                       {tab} · {visible.length} tallies
                     </h3>
@@ -1077,7 +1085,7 @@ export default function BankAudit() {
                       >
                         {[
                           "Open",
-                          "Not checked",
+                          "Unverified",
                           "Pending",
                           "Excess",
                           "Matched",
@@ -1088,8 +1096,8 @@ export default function BankAudit() {
                       </select>
                     )}
                   </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-right whitespace-nowrap [&_td]:p-3 [&_th]:p-3">
+                  <div className="audit-grid" data-store={tab === store}>
+                    <table className="w-full table-fixed text-right tabular-nums [&_td]:p-1 [&_th]:p-1">
                       <thead className="bg-gray-100 text-gray-600">
                         <tr>
                           <th className="text-left">Date / Tally</th>
@@ -1124,7 +1132,9 @@ export default function BankAudit() {
                               <tr className="border-b border-gray-100 hover:bg-gray-50">
                                 <td className="text-left">
                                   {g.date}
-                                  <div className="text-gray-500">{id}</div>
+                                  <div className="text-gray-500 text-[11px]">
+                                    {id}
+                                  </div>
                                 </td>
                                 <td className="text-left">
                                   {g.shopNames.join(", ")}
@@ -1133,22 +1143,11 @@ export default function BankAudit() {
                                   </div>
                                 </td>
                                 {lines.map((l) => (
-                                  <td key={l.mode}>
+                                  <td key={l.mode} data-label={l.mode}>
                                     {fmt(l.reported)}
                                     {tab !== store &&
                                       !!(l.reported || l.verified) && (
-                                        <div
-                                          className={
-                                            l.balance
-                                              ? "text-amber-700"
-                                              : "text-emerald-700"
-                                          }
-                                        >
-                                          {l.status}{" "}
-                                          {l.balance
-                                            ? fmt(Math.abs(l.balance))
-                                            : ""}
-                                        </div>
+                                        <Balance value={l.balance} />
                                       )}
                                     {tab === result &&
                                       l.payments.map((e, i) => (
@@ -1159,12 +1158,29 @@ export default function BankAudit() {
                                       ))}
                                   </td>
                                 ))}
-                                <td className="font-bold">{fmt(total)}</td>
+                                <td data-label="Reported" className="font-bold">
+                                  {fmt(total)}
+                                </td>
                                 {tab !== store && (
                                   <>
-                                    <td>{fmt(verified)}</td>
-                                    <td>{fmt(round(total - verified))}</td>
-                                    <td>
+                                    <td data-label="Verified">
+                                      {fmt(verified)}
+                                    </td>
+                                    <td
+                                      data-label="Balance"
+                                      className={
+                                        round(total - verified) > 0
+                                          ? "text-red-600"
+                                          : ""
+                                      }
+                                    >
+                                      {fmt(round(total - verified))}
+                                    </td>
+                                    <td
+                                      data-label={
+                                        tab === audit ? "Action" : "Sign-off"
+                                      }
+                                    >
                                       {tab === audit ? (
                                         <button
                                           className={primary}
