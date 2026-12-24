@@ -15,7 +15,7 @@ import { isUserSuperadmin, hasSystemAccess } from '../utils/permissionUtils';
 export const systems = [
   {
     id: 'checklist',
-    label: 'Checklist Delegation',
+    label: 'Checklist',
     base: '/dashboard',
     icon: ClipboardList,
     subtabs: [

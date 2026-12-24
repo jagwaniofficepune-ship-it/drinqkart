@@ -92,7 +92,7 @@ function MainApp() {
       case "petty-cash":
         return "Petty Cash Form";
       case "bank-audit":
-        return "Bank Audit Table";
+        return "Bank Audit";
       case "reports":
         return "Financial Reports";
       case "settings":
@@ -129,7 +129,7 @@ function MainApp() {
         />
       )}
       <div className="flex flex-col min-h-screen">
-        <header className="sticky top-0 z-30 dk-panel p-0">
+        {activeTab !== "bank-audit" && <header className="sticky top-0 z-30 dk-panel p-0">
           <div className="p-4 flex items-center justify-between">
             <h1 className="text-xl font-bold text-gray-900 font-sans tracking-tight">{getPageTitle()}</h1>
 
@@ -143,7 +143,7 @@ function MainApp() {
               </div>
             </div>
           </div>
-        </header>
+        </header>}
 
         <main className="flex-1 pt-5">
           <div className="max-w-7xl mx-auto animate-fadeIn">

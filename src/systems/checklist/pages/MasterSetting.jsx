@@ -22,7 +22,7 @@ import { showConfirm } from "../../../context/DialogContext";
 const AVAILABLE_SYSTEMS = [
   {
     id: "checklist",
-    name: "Checklist Delegation",
+    name: "Checklist",
     pages: [
       "Dashboard",
       "Announcements",

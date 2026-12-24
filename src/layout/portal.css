@@ -95,21 +95,21 @@
   align-items: center;
   padding: 8px 7px;
   gap: 4px;
-  color: #475569;
-  font-size: 11px;
-  font-weight: 700;
+  color: #000;
+  font-size: 12px;
+  font-weight: 800;
   letter-spacing: -.025em;
   white-space: nowrap;
 }
 .dk-icon { display: inline-flex; transition: transform .3s }
 .dk-tab:is(:hover,:focus-visible,[aria-current]) .dk-icon { transform: translateY(-4px) scale(1.05) }
-.dk-tab[aria-current] { color: var(--dk-blue) }
+.dk-tab[aria-current] .dk-icon { color: var(--dk-blue) }
 .dk-tab[aria-current]::after {
   content: "";
   position: absolute;
   inset: auto 12px 0;
   height: 3px;
-  background: currentColor;
+  background: var(--dk-blue);
   border-radius: 3px 3px 0 0;
 }
 .dk-body { padding: 12px 12px 10px; gap: 12px }

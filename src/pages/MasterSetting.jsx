@@ -39,10 +39,10 @@ import SchemeMasterSettings from "./SchemeMasterSettings";
 const AVAILABLE_SYSTEMS = [
   {
     id: "checklist",
-    name: "Checklist Delegation",
+    name: "Checklist",
     sections: [
       {
-        title: "CHECKLIST DELEGATION MODULES",
+        title: "CHECKLIST MODULES",
         pages: [
           "Dashboard",
           "Announcements",
@@ -248,7 +248,7 @@ const AVAILABLE_SYSTEMS = [
       {
         title: "SYSTEM TRAINING PAGES ACCESS",
         pages: [
-          "Checklist Delegation",
+          "Checklist",
           "HR System",
           "SNACKS INVENTRY",
           "Petty Cash",

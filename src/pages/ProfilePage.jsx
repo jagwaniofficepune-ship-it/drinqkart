@@ -16,7 +16,7 @@ import {
 
 const SYSTEM_DETAILS = {
   'checklist': {
-    name: 'Checklist Delegation',
+    name: 'Checklist',
     desc: 'Manage checklists, delegations, and operational tasks.',
     icon: ClipboardList,
     color: 'text-slate-800 bg-slate-100/80 border-slate-200 hover:bg-slate-200/60'
