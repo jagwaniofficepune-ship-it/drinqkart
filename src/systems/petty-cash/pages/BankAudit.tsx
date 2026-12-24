@@ -186,6 +186,21 @@ function reconcile(g: GroupedTally, entries = deposits(g)) {
     };
   });
 }
+function buildDepositsFromAudit(item: any, bankList: Bank[]): Deposit[] {
+  const bankNameById = new Map(bankList.map((b) => [b.id, b.bank_name]));
+  const entries: Deposit[] = [];
+  for (const [mode, , amountCol, dateCol] of modes) {
+    const bankId = item[`${mode.toLowerCase()}_bank`];
+    const bank = bankId != null ? bankNameById.get(Number(bankId)) || "" : "";
+    const date = item[dateCol] || "";
+    const amountNum = mode === "Card" ? 0 : Number(item[amountCol]) || 0;
+    const amount = amountNum > 0 ? String(amountNum) : "";
+    if (bank || date || amount) {
+      entries.push({ mode, bank, date, amount });
+    }
+  }
+  return entries;
+}
 const detailKey = (id: string) => "petty-cash:bank-audit:" + id;
 function readDetails(id: string, updatedAt: string) {
   try {
@@ -193,10 +208,9 @@ function readDetails(id: string, updatedAt: string) {
     if (
       saved &&
       (saved.updated_at === updatedAt ||
-        Date.parse(saved.updated_at) === Date.parse(updatedAt)) &&
-      Array.isArray(saved.deposits)
+        Date.parse(saved.updated_at) === Date.parse(updatedAt))
     )
-      return { deposits: saved.deposits, signoff: saved.signoff };
+      return { signoff: saved.signoff };
   } catch {}
   return {};
 }
@@ -464,7 +478,8 @@ export default function BankAudit() {
           .select("id,bank_name")
           .order("bank_name"),
       ]);
-      setBanks((master.data || []).filter((b) => b.bank_name?.trim()));
+      const bankList = (master.data || []).filter((b) => b.bank_name?.trim());
+      setBanks(bankList);
       if (master.error) showToast(master.error.message, "error");
       const auditMap: Record<string, BankAuditRecord> = {};
       if (auditData) {
@@ -473,6 +488,7 @@ export default function BankAudit() {
           auditMap[tIdStr] = {
             updated_at: item.updated_at,
             ...readDetails(tIdStr, item.updated_at),
+            deposits: buildDepositsFromAudit(item, bankList),
             tally_id: tIdStr,
             audit_cash: Number(item.audit_cash) || 0,
             cash_diff_audit: Number(item.cash_diff_audit) || 0,
@@ -785,21 +801,6 @@ export default function BankAudit() {
       const { error } = await supabase
         .from("petty_cash_bank_audit")
         .upsert(record, { onConflict: "tally_id" });
-      if (!error) {
-        try {
-          localStorage.setItem(
-            detailKey(g.tally_id),
-            JSON.stringify({
-              updated_at: record.updated_at,
-              deposits: draft.entries,
-            }),
-          );
-        } catch {
-          throw new Error(
-            "Supabase totals saved. This browser could not save card and bank details.",
-          );
-        }
-      }
       return { error };
     }, "Audit saved");
   }
