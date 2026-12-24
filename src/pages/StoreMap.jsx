@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import mapArtwork from './maharashtra.svg';
+import MaharashtraArtwork from './MaharashtraArtwork';
 
 const stores = [
   { name: 'Balaji – Akole', region: 'Ahmednagar District', x: 181, y: 145, width: 85,
@@ -24,7 +24,7 @@ export default function StoreMap() {
       onKeyDown={event => { if (event.key === 'Escape') setSelected(null); }}>
       <div className="map-card">
         <svg className="map-svg" viewBox="14 20 496 492" role="group" aria-label="Maharashtra store network map">
-          <image href={mapArtwork} x="14" y="20" width="496" height="492" />
+          <MaharashtraArtwork />
           <defs>
             <linearGradient id="pinGold" x2="0" y2="1">
               <stop stopColor="#c99d50" />
