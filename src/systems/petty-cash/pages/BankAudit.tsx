@@ -475,20 +475,20 @@ function AuditResults({ rows, onReopen }: {
   const otherModes = modes.slice(1);
   const columns = 3 + cashColumns + otherModes.length * 3 + 2;
   return (
-    <div className="max-w-full overflow-x-auto" role="region" aria-label="Audit results" tabIndex={0}>
-      <table className="w-full text-center tabular-nums text-xs border-collapse [&_th]:border [&_th]:border-slate-300 [&_th]:px-2 [&_th]:py-2 [&_td]:border [&_td]:border-slate-200 [&_td]:p-2 [&_td]:whitespace-nowrap">
-        <thead>
-          <tr className="bg-slate-800 text-white">
-            <th rowSpan={2} scope="col" className="min-w-28 text-left">Date / Tally</th>
-            <th rowSpan={2} scope="col" className="min-w-32 text-left">Shop / Counter</th>
+    <div className="max-w-full overflow-x-auto rounded-t-2xl" role="region" aria-label="Audit results" tabIndex={0}>
+      <table className="w-full text-center tabular-nums text-xs border-collapse [&_td]:border [&_td]:border-slate-200 [&_td]:p-2 [&_td]:whitespace-nowrap">
+        <thead className="bg-slate-800 text-slate-200 uppercase font-bold text-[10px] tracking-wider [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-2 [&_th]:text-center [&_th]:border-slate-600">
+          <tr>
+            <th rowSpan={2} scope="col" className="min-w-28">Date / Tally</th>
+            <th rowSpan={2} scope="col" className="min-w-32">Shop / Counter</th>
             <th rowSpan={2} scope="col" className="min-w-24">Audit Date</th>
-            <th colSpan={cashColumns} scope="colgroup">Cash</th>
-            {otherModes.map(([mode]) => <th key={mode} colSpan={3} scope="colgroup">{mode}</th>)}
-            <th rowSpan={2} scope="col">Reported</th>
+            <th colSpan={cashColumns} scope="colgroup" className="border-l">Cash</th>
+            {otherModes.map(([mode]) => <th key={mode} colSpan={3} scope="colgroup" className="border-l">{mode}</th>)}
+            <th rowSpan={2} scope="col" className="border-l">Reported</th>
             <th rowSpan={2} scope="col" className="min-w-32">Auditor Name</th>
           </tr>
-          <tr className="bg-slate-100 text-slate-700 [&_th]:min-w-24">
-            <th scope="col">Cash Amount</th>
+          <tr className="[&_th]:min-w-24">
+            <th scope="col" className="border-l">Cash Amount</th>
             {Array.from({ length: slots }, (_, i) => (
               <Fragment key={i}>
                 <th scope="col">Settled Bank {i + 1}</th>
@@ -498,7 +498,7 @@ function AuditResults({ rows, onReopen }: {
             <th scope="col">Total Settled Amount</th>
             {otherModes.map(([mode]) => (
               <Fragment key={mode}>
-                <th scope="col">{mode} Amount</th>
+                <th scope="col" className="border-l">{mode} Amount</th>
                 <th scope="col">Settled Bank</th>
                 <th scope="col">Settled Amount</th>
               </Fragment>
@@ -1061,82 +1061,97 @@ export default function BankAudit() {
                   </form>
                 )}
                 {!banks.length && <p>No banks configured.</p>}
-                {banks.map((b) => (
-                  <div
-                    key={b.id}
-                    className="flex items-center justify-between gap-3 border-t border-gray-100 py-3"
-                  >
-                    {editingBankId === b.id ? (
-                      <div className="flex flex-1 items-center gap-2">
-                        <input
-                          className={input + " flex-1"}
-                          value={editingBankName}
-                          onChange={(ev) => setEditingBankName(ev.target.value)}
-                          aria-label="Edit bank name"
-                        />
-                        <button
-                          type="button"
-                          className={primary}
-                          disabled={!canEdit}
-                          onClick={() => {
-                            const name = editingBankName.trim();
-                            if (
-                              !name ||
-                              banks.some(
-                                (other) =>
-                                  other.id !== b.id &&
-                                  other.bank_name.trim().toLowerCase() ===
-                                    name.toLowerCase(),
-                              )
-                            ) {
-                              return showToast("Enter a unique bank name", "error");
-                            }
-                            commit(
-                              () =>
-                                supabase
-                                  .from("petty_cash_bank_master")
-                                  .update({ bank_name: name })
-                                  .eq("id", b.id),
-                              "Bank updated",
-                            );
-                            setEditingBankId(null);
-                            setEditingBankName("");
-                          }}
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50"
-                          onClick={() => {
-                            setEditingBankId(null);
-                            setEditingBankName("");
-                          }}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <span className="font-medium text-gray-800">{b.bank_name}</span>
-                        {canEdit && (
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              className="rounded-lg border border-gray-200 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
-                              onClick={() => {
-                                setEditingBankId(b.id);
-                                setEditingBankName(b.bank_name);
-                              }}
-                            >
-                              Edit
-                            </button>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                ))}
+                {!!banks.length && (
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-800 text-white">
+                      <tr>
+                        <th scope="col" className="w-16 px-2 py-2 text-center">Sr. No.</th>
+                        <th scope="col" className="px-3 py-2 text-left">Bank Name</th>
+                        {isModifyAllowed && <th scope="col" className="w-32 px-2 py-2 text-center">Actions</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {banks.map((b, index) => (
+                        <tr key={b.id} className="border-b border-gray-100 hover:bg-slate-50">
+                          <td className="p-2 text-center tabular-nums">{index + 1}</td>
+                          <td className="px-3 py-2 font-medium text-gray-800">
+                            {isModifyAllowed && editingBankId === b.id ? (
+                              <input
+                                autoFocus
+                                className={input + " w-full"}
+                                value={editingBankName}
+                                onChange={(ev) => setEditingBankName(ev.target.value)}
+                                aria-label="Edit bank name"
+                              />
+                            ) : b.bank_name}
+                          </td>
+                          {isModifyAllowed && (
+                            <td className="p-2 text-center">
+                              {editingBankId === b.id ? (
+                                <div className="flex justify-center gap-1">
+                                  <button
+                                    type="button"
+                                    className={primary}
+                                    disabled={!canEdit}
+                                    onClick={() => {
+                                      const name = editingBankName.trim();
+                                      if (
+                                        !name ||
+                                        banks.some(
+                                          (other) =>
+                                            other.id !== b.id &&
+                                            other.bank_name.trim().toLowerCase() ===
+                                              name.toLowerCase(),
+                                        )
+                                      ) {
+                                        return showToast("Enter a unique bank name", "error");
+                                      }
+                                      commit(
+                                        () =>
+                                          supabase
+                                            .from("petty_cash_bank_master")
+                                            .update({ bank_name: name })
+                                            .eq("id", b.id),
+                                        "Bank updated",
+                                      );
+                                      setEditingBankId(null);
+                                      setEditingBankName("");
+                                    }}
+                                  >
+                                    Save
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50"
+                                    onClick={() => {
+                                      setEditingBankId(null);
+                                      setEditingBankName("");
+                                    }}
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className={secondary}
+                                  disabled={!canEdit}
+                                  aria-label={"Edit " + b.bank_name}
+                                  onClick={() => {
+                                    setEditingBankId(b.id);
+                                    setEditingBankName(b.bank_name);
+                                  }}
+                                >
+                                  Edit
+                                </button>
+                              )}
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </div>
             ) : (
               <>
@@ -1242,33 +1257,28 @@ export default function BankAudit() {
                   ))}
                 </div>
                 <div className={panel}>
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="text-base font-bold">
-                      {tab} · {visible.length} tallies
-                    </h3>
-                    {tab === audit && (
-                      <select
-                        className={input}
-                        aria-label="Status"
-                        value={status}
-                        onChange={(ev) => {
-                          setStatus(ev.target.value);
-                          setOpen("");
-                        }}
-                      >
-                        {[
-                          "Open",
-                          "Unverified",
-                          "Pending",
-                          "Excess",
-                          "Matched",
-                          "All",
-                        ].map((s) => (
-                          <option key={s}>{s}</option>
-                        ))}
-                      </select>
-                    )}
-                  </div>
+                  {tab === audit && (
+                    <select
+                      className={input + " mb-1"}
+                      aria-label="Status"
+                      value={status}
+                      onChange={(ev) => {
+                        setStatus(ev.target.value);
+                        setOpen("");
+                      }}
+                    >
+                      {[
+                        "Open",
+                        "Unverified",
+                        "Pending",
+                        "Excess",
+                        "Matched",
+                        "All",
+                      ].map((s) => (
+                        <option key={s}>{s}</option>
+                      ))}
+                    </select>
+                  )}
                   {tab === result ? <AuditResults rows={visible} onReopen={canEdit ? reopenTally : undefined} /> : (
                   <div className="audit-grid" data-store={tab === store}>
                     <table className="w-full table-fixed text-center tabular-nums [&_td]:p-1 [&_th]:p-1">
