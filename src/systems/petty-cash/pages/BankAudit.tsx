@@ -149,13 +149,13 @@ function deposits(g: GroupedTally): Deposit[] {
     modes.flatMap(([mode, , amount, date]) =>
       g.audit[amount]
         ? [
-            {
-              mode,
-              amount: String(g.audit[amount]),
-              date: g.audit[date] || "",
-              bank: "",
-            },
-          ]
+          {
+            mode,
+            amount: String(g.audit[amount]),
+            date: g.audit[date] || "",
+            bank: "",
+          },
+        ]
         : [],
     )
   );
@@ -228,7 +228,7 @@ function readDetails(id: string, updatedAt: string) {
         Date.parse(saved.updated_at) === Date.parse(updatedAt))
     )
       return { signoff: saved.signoff };
-  } catch {}
+  } catch { }
   return {};
 }
 function payload(
@@ -425,9 +425,9 @@ function Check({
                           l.payments.length === 1
                             ? update(i, blank(e.mode))
                             : setDraft({
-                                ...draft,
-                                entries: entries.filter((_, j) => j !== i),
-                              })
+                              ...draft,
+                              entries: entries.filter((_, j) => j !== i),
+                            })
                         }
                       >
                         Clear
@@ -575,7 +575,7 @@ function AuditResults({ rows, onReopen }: {
 // Fetch every page so an audit outside the first API page never appears unsigned.
 async function readAll(table: string, order: string, columns = "*") {
   const rows = [];
-  for (;;) {
+  for (; ;) {
     const query = supabase
       .from(table)
       .select(columns)
@@ -1094,7 +1094,7 @@ export default function BankAudit() {
                                 (other) =>
                                   other.id !== b.id &&
                                   other.bank_name.trim().toLowerCase() ===
-                                    name.toLowerCase(),
+                                  name.toLowerCase(),
                               )
                             ) {
                               return showToast("Enter a unique bank name", "error");
@@ -1162,8 +1162,8 @@ export default function BankAudit() {
                       choosePeriod(
                         ev.target.value,
                         fromDate ||
-                          filtered[0]?.date ||
-                          new Date().toISOString(),
+                        filtered[0]?.date ||
+                        new Date().toISOString(),
                       )
                     }
                   >
@@ -1278,126 +1278,126 @@ export default function BankAudit() {
                     )}
                   </div>
                   {tab === result ? <AuditResults rows={visible} onReopen={canEdit ? reopenTally : undefined} /> : (
-                  <div className="audit-grid" data-store={tab === store}>
-                    <table className="w-full table-fixed text-center tabular-nums [&_td]:p-1 [&_th]:p-1">
-                      <thead className="bg-gray-100 text-gray-600">
-                        <tr>
-                          <th className="text-left">Date / Tally</th>
-                          <th className="text-left">Shop / Counter</th>
-                          {modes.map(([m]) => (
-                            <th key={m}>{m}</th>
-                          ))}
-                          <th>Reported</th>
-                          {tab !== store && (
-                            <>
-                              <th>Verified</th>
-                              <th>Balance</th>
-                              <th>Action</th>
-                            </>
-                          )}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {visible.map(({ g, lines }) => {
-                          const id = g.tally_id;
-                          const sg = g.audit.signoff;
-                          const total = lines.reduce(
-                            (s, l) => s + l.reported,
-                            0,
-                          );
-                          const verified = lines.reduce(
-                            (s, l) => s + l.verified,
-                            0,
-                          );
-                          return (
-                            <Fragment key={id}>
-                              <tr className="border-b border-gray-100 hover:bg-gray-50">
-                                <td className="text-left">
-                                  {g.date}
-                                  <div className="text-gray-500 text-[11px]">
-                                    {id}
-                                  </div>
-                                </td>
-                                <td className="text-left">
-                                  {g.shopNames.join(", ")}
-                                  <div className="text-gray-500">
-                                    {g.counters.join(", ")}
-                                  </div>
-                                </td>
-                                {lines.map((l) => (
-                                  <td key={l.mode} data-label={l.mode}>
-                                    {fmt(l.reported)}
-                                    {tab !== store &&
-                                      !!(l.reported || l.verified) && (
-                                        <Balance value={l.balance} />
-                                      )}
+                    <div className="audit-grid" data-store={tab === store}>
+                      <table className="w-full table-fixed text-center tabular-nums [&_td]:p-1 [&_th]:p-1">
+                        <thead className="bg-gray-100 text-gray-600">
+                          <tr>
+                            <th className="text-left">Date / Tally</th>
+                            <th className="text-left">Shop / Counter</th>
+                            {modes.map(([m]) => (
+                              <th key={m}>{m}</th>
+                            ))}
+                            <th>Reported</th>
+                            {tab !== store && (
+                              <>
+                                <th>Verified</th>
+                                <th>Balance</th>
+                                <th>Action</th>
+                              </>
+                            )}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {visible.map(({ g, lines }) => {
+                            const id = g.tally_id;
+                            const sg = g.audit.signoff;
+                            const total = lines.reduce(
+                              (s, l) => s + l.reported,
+                              0,
+                            );
+                            const verified = lines.reduce(
+                              (s, l) => s + l.verified,
+                              0,
+                            );
+                            return (
+                              <Fragment key={id}>
+                                <tr className="border-b border-gray-100 hover:bg-gray-50">
+                                  <td className="text-left">
+                                    {g.date}
+                                    <div className="text-gray-500 text-[11px]">
+                                      {id}
+                                    </div>
                                   </td>
-                                ))}
-                                <td data-label="Reported" className="font-bold">
-                                  {fmt(total)}
-                                </td>
-                                {tab !== store && (
-                                  <>
-                                    <td data-label="Verified">
-                                      {fmt(verified)}
+                                  <td className="text-left">
+                                    {g.shopNames.join(", ")}
+                                    <div className="text-gray-500">
+                                      {g.counters.join(", ")}
+                                    </div>
+                                  </td>
+                                  {lines.map((l) => (
+                                    <td key={l.mode} data-label={l.mode}>
+                                      {fmt(l.reported)}
+                                      {tab !== store &&
+                                        !!(l.reported || l.verified) && (
+                                          <Balance value={l.balance} />
+                                        )}
                                     </td>
-                                    <td
-                                      data-label="Balance"
-                                      className={
-                                        round(total - verified) > 0
-                                          ? "text-red-600"
-                                          : ""
-                                      }
-                                    >
-                                      {fmt(round(total - verified))}
-                                    </td>
-                                    <td data-label="Action">
-                                      <button
-                                        className={primary}
-                                        onClick={() =>
-                                          setOpen(open === id ? "" : id)
+                                  ))}
+                                  <td data-label="Reported" className="font-bold">
+                                    {fmt(total)}
+                                  </td>
+                                  {tab !== store && (
+                                    <>
+                                      <td data-label="Verified">
+                                        {fmt(verified)}
+                                      </td>
+                                      <td
+                                        data-label="Balance"
+                                        className={
+                                          round(total - verified) > 0
+                                            ? "text-red-600"
+                                            : ""
                                         }
                                       >
-                                        {open === id
-                                          ? "Close"
-                                          : sg || !canEdit
-                                            ? "View"
-                                            : "Check"}
-                                      </button>
-                                    </td>
-                                  </>
-                                )}
-                              </tr>
-                              {tab === audit && open === id && (
-                                <tr>
-                                  <td colSpan={11} className="text-left">
-                                    {sg && (
-                                      <p>
-                                        Signed by {sg.name}. Reopen in Result
-                                        and Sign-off to edit.
-                                      </p>
-                                    )}
-                                    <Check
-                                      g={g}
-                                      editable={canEdit && !sg}
-                                      banks={banks}
-                                      onSave={(draft) => save(g, draft)}
-                                    />
-                                  </td>
+                                        {fmt(round(total - verified))}
+                                      </td>
+                                      <td data-label="Action">
+                                        <button
+                                          className={primary}
+                                          onClick={() =>
+                                            setOpen(open === id ? "" : id)
+                                          }
+                                        >
+                                          {open === id
+                                            ? "Close"
+                                            : sg || !canEdit
+                                              ? "View"
+                                              : "Check"}
+                                        </button>
+                                      </td>
+                                    </>
+                                  )}
                                 </tr>
-                              )}
-                            </Fragment>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                                {tab === audit && open === id && (
+                                  <tr>
+                                    <td colSpan={11} className="text-left">
+                                      {sg && (
+                                        <p>
+                                          Signed by {sg.name}. Reopen in Result
+                                          and Sign-off to edit.
+                                        </p>
+                                      )}
+                                      <Check
+                                        g={g}
+                                        editable={canEdit && !sg}
+                                        banks={banks}
+                                        onSave={(draft) => save(g, draft)}
+                                      />
+                                    </td>
+                                  </tr>
+                                )}
+                              </Fragment>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
-                    {!visible.length && (
-                      <p className="text-center text-gray-500 py-8">
-                        No tallies match your filters.
-                      </p>
-                    )}
+                  {!visible.length && (
+                    <p className="text-center text-gray-500 py-8">
+                      No tallies match your filters.
+                    </p>
+                  )}
                 </div>
 
               </>
