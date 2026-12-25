@@ -1,6 +1,7 @@
 // src/contexts/AuthContext.tsx
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { supabase } from '../supabase';
+import { bankAuditAccess, bankAuditPages } from '../../../utils/bankAuditAccess';
 
 // ----- Types -----
 
@@ -431,6 +432,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const masterPermissions = getMasterPermissions();
 
     if (masterPermissions.length > 0) {
+      if (pageName === 'Bank Audit' || bankAuditPages.includes(pageName)) {
+        return bankAuditAccess(masterPermissions, pageName);
+      }
       // Parse permission keys if they are structured like "system.page.access"
       const userPages = masterPermissions.map(p => {
         const parts = p.split('.');
@@ -462,6 +466,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     // If masterPermissions exist, check for explicit .modify / (Modify) permission
     if (masterPermissions.length > 0) {
+      if (pageName === 'Bank Audit' || bankAuditPages.includes(pageName)) {
+        return bankAuditAccess(masterPermissions, pageName, true);
+      }
       const hasDottedModify = masterPermissions.some(p => {
         const parts = p.split('.');
         if (parts.length >= 3) {

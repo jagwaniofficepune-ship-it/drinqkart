@@ -1,8 +1,11 @@
+export const isLossOfPay = value => /\b(?:lp|loss\s+of\s+pay)\b/i.test(String(value ?? ''));
+
 // Single source of truth for whether an approved leave counts as payable.
 // Loss of Pay / Unpaid / Non Payable leaves are not payable.
 export const isLeavePayable = (leave) => {
   const isPayableVal = String(leave?.is_payable ?? '').trim().toLowerCase();
   const leaveTypeVal = String(leave?.leave_type ?? leave?.leaveType ?? '').trim().toLowerCase();
+  if ([leave?.status, isPayableVal, leaveTypeVal].some(isLossOfPay)) return false;
   const nonPayable = isPayableVal.includes('non') || isPayableVal.includes('unpaid') || isPayableVal.includes('loss');
   const payable = isPayableVal.includes('payable') || isPayableVal.includes('paid') || isPayableVal === 'yes' || isPayableVal === 'true';
   if (nonPayable) return false;

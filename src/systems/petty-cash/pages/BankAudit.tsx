@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Fragment } from "react";
 import { useAuth } from "../contexts/AuthContext";
+import { bankAuditTabs as tabs, bankAuditPage } from "../../../utils/bankAuditAccess";
 import { supabase } from "../supabase";
 
 interface BankAuditRecord {
@@ -132,7 +133,6 @@ type Signature = {
   reported: number[];
 };
 type Draft = { entries: Deposit[]; narration: string };
-const tabs = ["Store Data", "Auditor Work", "Result and Sign-off", "Masters"];
 const panel = "bg-white border border-gray-200 rounded-xl shadow-xs p-2";
 const input =
   "rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs min-w-0 focus:ring-2 focus:ring-[#2a5298]";
@@ -445,9 +445,10 @@ export default function BankAudit() {
     isAdmin,
     getAllowedCounters,
     hasShopAccess,
+    hasPageAccess,
     hasPageModifyAccess,
   } = useAuth();
-  const isModifyAllowed = hasPageModifyAccess("Bank Audit");
+  const visibleTabs = tabs.filter(t => hasPageAccess(bankAuditPage(t)));
   const [groupedTallies, setGroupedTallies] = useState<GroupedTally[]>([]);
   const [shops, setShops] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -736,7 +737,9 @@ export default function BankAudit() {
     { id: string | number; bank_name: string }[]
   >([]);
 
-  const [tab, setTab] = useState(tabs[0]);
+  const [selectedTab, setTab] = useState(visibleTabs[0]);
+  const tab = visibleTabs.includes(selectedTab) ? selectedTab : visibleTabs[0];
+  const isModifyAllowed = !!tab && hasPageModifyAccess(bankAuditPage(tab));
   const [status, setStatus] = useState("Open");
   const [open, setOpen] = useState("");
   const [busy, setBusy] = useState(false);
@@ -854,6 +857,7 @@ export default function BankAudit() {
     else start.setUTCMonth(start.getUTCMonth() + 1, 0);
     setToDate(start.toISOString().slice(0, 10));
   }
+  if (!tab) return null;
   return (
     <div className="space-y-4 text-xs text-gray-800">
       {toastMsg && (
@@ -881,7 +885,7 @@ export default function BankAudit() {
             </button>
           </div>
           <nav className="flex flex-wrap gap-2">
-            {tabs.map((t) => (
+            {visibleTabs.map((t) => (
               <button
                 key={t}
                 aria-pressed={tab === t}

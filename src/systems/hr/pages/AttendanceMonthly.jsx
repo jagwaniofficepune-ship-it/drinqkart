@@ -1,3 +1,5 @@
+import { isLossOfPay } from '../utils/leavePayable';
+import { indexApprovedLeaves, resolveMonthlyAbsences, monthlyPayableDays } from '../utils/monthlyLeave';
 import { shiftLate } from '../utils/attendanceLate';
 import { attendanceId, attendanceName, indexAttendanceEmployees } from '../utils/attendanceEmployees'
 import React, { useEffect, useState } from 'react';
@@ -6,6 +8,8 @@ import { Search, Download, Filter, RefreshCw, Loader2, Database, Calendar, Users
 import * as XLSX from 'xlsx';
 import { getMonthlyAttendanceFromSupabase, syncMonthlyAttendanceFromApi } from '../services/attendanceSync';
 import { supabase } from '../lib/supabase';
+
+const employeeShopName = employee => employee?.shop_name || employee?.joining_company_name || '-';
 
 const ALL_DEVICES_OPTION = { name: 'ALL DEVICES', apiName: 'ALL', serial: 'ALL' };
 
@@ -26,11 +30,12 @@ const AttendanceMonthly = () => {
         const loadDevices = async () => {
             const { data } = await supabase
                 .from('shop')
-                .select('shop_name, device_serial, api_name')
+                .select('id, shop_name, device_serial, api_name')
                 .not('device_serial', 'is', null)
                 .neq('device_serial', '');
             if (data) {
                 setDevices(data.map(s => ({
+                    storeId: s.id,
                     name: s.shop_name,
                     serial: s.device_serial.trim(),
                     apiName: s.api_name ? s.api_name.trim() : s.shop_name
@@ -207,7 +212,9 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
     }
 };
 
-    const fetchAttendanceData = async (forceSync = false) => {
+    const latestRequest = React.useRef(0);
+    const fetchAttendanceData = async () => {
+        const request = ++latestRequest.current;
         setLoading(true);
         setError(null);
 
@@ -237,12 +244,16 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                     .gte('attendance_date', startDateStr)
                     .lte('attendance_date', endDateStr);
 
+                if (selectedDevice.storeId != null) {
+                    query = query.eq('store_id', selectedDevice.storeId);
+                }
                 query = query
                     .order('attendance_date', { ascending: true })
                     .order('id', { ascending: true })
                     .range(page * pageSize, (page + 1) * pageSize - 1);
 
                 const { data, error: fetchErr } = await query;
+                if (request !== latestRequest.current) return;
                 if (fetchErr) throw fetchErr;
 
                 if (data && data.length > 0) {
@@ -258,7 +269,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
             }
 
             // 2. Fetch shift roster data for the month & holidays from public.holidays & employees for DOJ
-            const [{ data: rosterData }, { data: dbHolidays }, { data: dbAllEmployees }] = await Promise.all([
+            const [{ data: rosterData }, { data: dbHolidays }, { data: dbAllEmployees }, leavesResult] = await Promise.all([
                 supabase
                     .from('hr_management_shift_roster')
                     .select('*')
@@ -271,9 +282,17 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                     .lte('holiday_date', endDateStr),
                 supabase
                     .from('hr_management_employees')
-                    .select('*')
+                    .select('*'),
+                supabase
+                    .from('hr_management_leaves')
+                    .select('employee_id, status, from_date, to_date, is_payable, leave_type')
+                    .lte('from_date', endDateStr)
+                    .gte('to_date', startDateStr)
             ]);
+            if (leavesResult.error) throw leavesResult.error;
+            const approvedLeaves = indexApprovedLeaves(leavesResult.data);
 
+            if (request !== latestRequest.current) return;
             const monthlyEmployees = indexAttendanceEmployees(dbAllEmployees);
             const dojMap = {};
             (dbAllEmployees || []).forEach(emp => {
@@ -307,6 +326,13 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                 logsByEmpId.get(cleanId).push(log);
             });
 
+            // Leave can cover an entire month without attendance records.
+            if (selectedDevice.storeId == null) {
+                for (const id of approvedLeaves.keys()) {
+                    if (monthlyEmployees.has(id) && !logsByEmpId.has(id)) logsByEmpId.set(id, []);
+                }
+            }
+
             // 4. Aggregate monthly stats for each employee
             const aggregatedList = [];
             logsByEmpId.forEach((empLogs, empKey) => {
@@ -314,9 +340,9 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                 const empId = firstLog.employee_id || empKey;
                 const empName = attendanceName(monthlyEmployees, empId);
                 const designation = firstLog.designation || '-';
-                const storeName = firstLog.store_name || '-';
+                const storeName = firstLog.shop?.shop_name;
+                const serialNo = firstLog.shop?.device_serial?.trim() || '-';
                 const deviceId = firstLog.device_id || '-';
-                const serialNo = firstLog.serial_number || '-';
 
                 const empDojStr = dojMap[empKey] || dojMap[String(empId).trim().toLowerCase().replace(/^0+/, '')] || null;
 
@@ -329,7 +355,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                 let holidayCount = 0;
                 let totalWorkSecs = 0;
                 let totalLunchSecs = 0;
-                let effectiveDays = 0;
+                const absentDates = [];
 
                 // Process each day of the elapsed month
                 for (let d = 1; d <= elapsedDays; d++) {
@@ -337,12 +363,14 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                     const isBeforeJoining = Boolean(empDojStr && dateStr < empDojStr);
                     if (isBeforeJoining) continue;
 
-                    effectiveDays++;
                     const att = empLogs.find(a => {
                         const aDate = (a.attendance_date || a.date || '').toString().trim();
                         const key = aDate.includes('T') ? aDate.split('T')[0] : aDate.substring(0, 10);
                         return key === dateStr;
                     });
+
+                    // Explicit unpaid days are neither payable nor absent.
+                    if (isLossOfPay(att?.status)) continue;
 
                     const rEntry = (rosterData || []).find(r => {
                         const rEmpId = (r.employee_id || '').toString().trim().toLowerCase().replace(/^0+/, '');
@@ -462,20 +490,12 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                         status = isLate ? 'Late' : 'Present';
                         presentCount++;
                         if (isLate || status === 'Late') lateCount++;
-                    } else if (!status || status === 'Absent' || !hasPunches) {
-                        if (isRosterWeeklyOff || status === 'Weekly Off' || status === 'WO') {
-                            status = 'Weekly Off';
-                            weeklyOffCount++;
-                        } else if (isRosterDayOff || status === 'Day Off' || status === 'DO') {
-                            status = 'Day Off';
-                            dayOffCount++;
-                        } else {
-                            status = 'Absent';
-                        }
                     } else if (status === 'Weekly Off' || status === 'WO' || isRosterWeeklyOff) {
                         weeklyOffCount++;
                     } else if (status === 'Day Off' || status === 'DO' || isRosterDayOff) {
                         dayOffCount++;
+                    } else {
+                        absentDates.push(dateStr);
                     }
 
                     // Compute lunch time
@@ -519,7 +539,6 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                     totalWorkSecs += dayWorkSec;
                 }
 
-                const absentCount = Math.max(0, effectiveDays - presentCount - halfDayCount - unpunchedHolidayCount - weeklyOffCount - dayOffCount);
 
                 aggregatedList.push({
                     month: monthNames[selectedMonth - 1],
@@ -532,7 +551,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                     serialNo: serialNo,
                     presentDays: presentCount,
                     halfDayDays: halfDayCount,
-                    absentDays: absentCount,
+                    ...resolveMonthlyAbsences(absentDates, approvedLeaves.get(empKey)),
                     lateDays: lateCount,
                     weeklyOffDays: weeklyOffCount,
                     dayOffDays: dayOffCount,
@@ -552,13 +571,16 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
             setAttendanceData(aggregatedList);
             setLastSynced(new Date().toISOString());
         } catch (err) {
+            if (request !== latestRequest.current) return;
             console.error('Error fetching attendance data:', err);
             setError(err.message);
             setAttendanceData([]);
             setLastSynced(null);
         } finally {
-            setLoading(false);
-            setSyncing(false);
+            if (request === latestRequest.current) {
+                setLoading(false);
+                setSyncing(false);
+            }
         }
     };
 
@@ -675,7 +697,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                     ...item,
                     employeeName: employeesData.length ? attendanceName(hrById, item.employeeCode) : item.employeeName,
                     designation: (empProfile && empProfile.designation) ? empProfile.designation : item.designation,
-                    storeName: (empProfile && (empProfile.joining_place || empProfile.store_name)) ? (empProfile.joining_place || empProfile.store_name) : item.storeName
+                    storeName: item.storeName || employeeShopName(empProfile)
                 };
             })
             .filter(item => {
@@ -704,7 +726,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
 
         // 2. If showing verified or all (matchFilter is not UNMATCHED), append remaining employees from employees table
         let combined = baseList;
-        if (matchFilter !== 'UNMATCHED') {
+        if (selectedDevice.storeId == null && matchFilter !== 'UNMATCHED') {
             const hasAttendance = (empId) => {
                 const cleanEmpId = String(empId || '').trim().toLowerCase();
                 return attendanceData.some(item => String(item.employeeCode || '').trim().toLowerCase() === cleanEmpId);
@@ -725,7 +747,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                     // Apply search filter
                     const matchesSearch = name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                         cleanId.includes(searchTerm.toLowerCase()) ||
-                        (emp.joining_place || emp.store_name || '').toString().toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        employeeShopName(emp).toString().toLowerCase().includes(searchTerm.toLowerCase()) ||
                         (emp.designation || '').toString().toLowerCase().includes(searchTerm.toLowerCase());
 
                     const rawDoj = emp.date_of_joining || emp.doj || emp.joining_date;
@@ -752,7 +774,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                         employeeCode: String(emp.employee_id || emp.id || '').trim(),
                         employeeName: attendanceName(hrById, emp.employee_id),
                         designation: emp.designation || '-',
-                        storeName: emp.joining_place || '-',
+                        storeName: employeeShopName(emp),
                         deviceId: '-',
                         serialNo: '-',
                         presentDays: 0,
@@ -816,7 +838,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
             'Store Name': item.storeName,
             'Device ID': item.deviceId,
             'Serial NO': item.serialNo,
-            'Payable Days': (item.presentDays || 0) + ((item.halfDayDays || 0) * 0.5) + (item.unpunchedHolidayDays || 0) + (item.weeklyOffDays || 0) + (item.dayOffDays || 0),
+            'Payable Days': monthlyPayableDays(item),
             'Present': item.presentDays,
             'Half Day': item.halfDayDays || 0,
             'Weekly Off': item.weeklyOffDays || 0,
@@ -918,24 +940,24 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                     </div>
 
                     <div>
-                        <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Device</label>
+                        <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Shops</label>
                         <div className="relative">
                             <select
-                                value={selectedDevice.name}
+                                value={selectedDevice.storeId ?? 'ALL'}
                                 onChange={(e) => {
                                     const selected = e.target.value;
-                                    if (selected === 'ALL DEVICES') {
+                                    if (selected === 'ALL') {
                                         setSelectedDevice(ALL_DEVICES_OPTION);
                                     } else {
-                                        const device = devices.find(d => d.name === selected);
+                                        const device = devices.find(d => String(d.storeId) === selected);
                                         if (device) setSelectedDevice(device);
                                     }
                                 }}
                                 className="w-full appearance-none pl-2 pr-6 py-1.5 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs bg-white"
                             >
-                                <option value="ALL DEVICES">📊 All Devices</option>
+                                <option value="ALL">📊 All Shops</option>
                                 {devices.map(d => (
-                                    <option key={d.name} value={d.name}>{d.name}</option>
+                                    <option key={d.storeId} value={d.storeId}>{d.name}</option>
                                 ))}
                             </select>
                             <Filter size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -990,31 +1012,29 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
             <div className="bg-white rounded-md border border-gray-200 overflow-hidden flex flex-col h-[calc(88vh-220px)] min-h-[500px] shadow-sm">
                 <div className="overflow-x-auto overflow-y-auto flex-1 scrollbar-thin">
                     <table className="w-full min-w-[1100px] text-xs relative border-collapse">
-                        <thead className="bg-gray-50 border-b border-gray-200 sticky top-0 z-10 shadow-sm">
+                        <thead className="bg-slate-800 border-b border-gray-200 sticky top-0 z-10 shadow-sm">
                             <tr>
-                                <th className="sticky top-0 bg-gray-50 text-left px-2 py-1.5 font-medium text-gray-600 text-[10px] w-12 min-w-[48px] z-10">#</th>
-                                <th className="sticky top-0 bg-gray-50 text-left px-2 py-1.5 font-medium text-gray-600 text-[10px] w-28 min-w-[100px] z-10">Month/Year</th>
-                                <th className="sticky top-0 bg-gray-50 text-left px-2 py-1.5 font-medium text-gray-600 text-[10px] w-28 min-w-[100px] z-10">Employee Id</th>
-                                <th className="sticky top-0 bg-gray-50 text-left px-2 py-1.5 font-medium text-gray-600 text-[10px] w-48 min-w-[180px] z-10">Employee Name</th>
+                                <th className="text-white text-left px-2 py-1.5 font-medium text-[10px] w-12 min-w-[48px] z-10">#</th>
+                                <th className="text-white text-left px-2 py-1.5 font-medium text-[10px] w-28 min-w-[100px] z-10">Month/Year</th>
+                                <th className="text-white text-left px-2 py-1.5 font-medium text-[10px] w-28 min-w-[100px] z-10">Employee Id</th>
+                                <th className="text-white text-left px-2 py-1.5 font-medium text-[10px] w-48 min-w-[180px] z-10">Employee Name</th>
 
-                                <th className="sticky top-0 bg-gray-50 text-left px-2 py-1.5 font-medium text-gray-600 text-[10px] w-32 min-w-[120px] z-10">Store</th>
-                                <th className="sticky top-0 bg-gray-50 text-left px-2 py-1.5 font-medium text-gray-600 text-[10px] w-28 min-w-[100px] z-10">Device ID</th>
-                                <th className="sticky top-0 bg-gray-50 text-left px-2 py-1.5 font-medium text-gray-600 text-[10px] w-36 min-w-[130px] z-10">Serial No</th>
-                                <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-20 min-w-[70px] z-10" title="Present Days + (Half Day * 0.5) + Weekly Off + Day Off">Payable</th>
-                                <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-16 min-w-[60px] z-10">Present</th>
-                                <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-14 min-w-[50px] z-10">HD</th>
-                                <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-14 min-w-[50px] z-10">WO</th>
-                                <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-14 min-w-[50px] z-10">DO</th>
-                                <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-16 min-w-[60px] z-10">Absent</th>
-                                <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-14 min-w-[50px] z-10">Late</th>
-                                <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-24 min-w-[90px] z-10">Avg Work Hrs</th>
-                                <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-24 min-w-[90px] z-10">Avg Lunch Time</th>
+                                <th className="text-white text-left px-2 py-1.5 font-medium text-[10px] w-32 min-w-[120px] z-10">Store</th>
+                                <th className="text-white text-center px-2 py-1.5 font-medium text-[10px] w-20 min-w-[70px] z-10" title="Present Days + (Half Day * 0.5) + Weekly Off + Day Off + Holidays + Paid Leave">Payable</th>
+                                <th className="text-white text-center px-2 py-1.5 font-medium text-[10px] w-16 min-w-[60px] z-10">Present</th>
+                                <th className="text-white text-center px-2 py-1.5 font-medium text-[10px] w-14 min-w-[50px] z-10">HD</th>
+                                <th className="text-white text-center px-2 py-1.5 font-medium text-[10px] w-14 min-w-[50px] z-10">WO</th>
+                                <th className="text-white text-center px-2 py-1.5 font-medium text-[10px] w-14 min-w-[50px] z-10">DO</th>
+                                <th className="text-white text-center px-2 py-1.5 font-medium text-[10px] w-16 min-w-[60px] z-10">Absent</th>
+                                <th className="text-white text-center px-2 py-1.5 font-medium text-[10px] w-14 min-w-[50px] z-10">Late</th>
+                                <th className="text-white text-center px-2 py-1.5 font-medium text-[10px] w-24 min-w-[90px] z-10">Avg Work Hrs</th>
+                                <th className="text-white text-center px-2 py-1.5 font-medium text-[10px] w-24 min-w-[90px] z-10">Avg Lunch Time</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="15" className="text-center py-24 h-[400px]">
+                                    <td colSpan="14" className="text-center py-24 h-[400px]">
                                         <div className="flex items-center justify-center gap-1.5 text-gray-500 text-xs">
                                             <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
                                             Loading...
@@ -1023,7 +1043,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                                 </tr>
                             ) : error ? (
                                 <tr>
-                                    <td colSpan="15" className="text-center py-24 h-[400px]">
+                                    <td colSpan="14" className="text-center py-24 h-[400px]">
                                         <p className="text-red-600 text-xs mb-2">{error}</p>
                                         <button
                                             onClick={() => fetchAttendanceData()}
@@ -1039,7 +1059,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                                     const actualIndex = (activePage - 1) * pageSize + index;
                                     const employeeProfile = resolveEmployeeProfile(item, employeesData, masterUsers);
                                     const candidatePhoto = getEmployeePhoto(item, employeesData, masterUsers);
-                                    const payableDays = (item.presentDays || 0) + ((item.halfDayDays || 0) * 0.5) + (item.unpunchedHolidayDays || 0) + (item.weeklyOffDays || 0) + (item.dayOffDays || 0);
+                                    const payableDays = monthlyPayableDays(item);
                                     return (
                                         <tr
                                             key={index}
@@ -1085,10 +1105,8 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                                             </td>
 
                                             <td className="px-2 py-1.5 text-[10px] text-gray-600">{item.storeName || '-'}</td>
-                                            <td className="px-2 py-1.5 text-[10px] font-mono text-gray-500">{item.deviceId || '-'}</td>
-                                            <td className="px-2 py-1.5 text-[10px] font-mono text-gray-500">{item.serialNo || '-'}</td>
                                             <td className="px-2 py-1.5 text-center">
-                                                <span className="inline-flex px-1.5 py-0.5 bg-cyan-100 text-cyan-800 rounded text-[10px] font-bold" title="Payable Days (Present + 0.5*HD + WO + DO)">
+                                                <span className="inline-flex px-1.5 py-0.5 bg-cyan-100 text-cyan-800 rounded text-[10px] font-bold" title={`Includes ${item.payableLeaveDays || 0} paid leave days`}>
                                                     {payableDays}
                                                 </span>
                                             </td>
@@ -1121,7 +1139,7 @@ const calculateWorkHours = (inTimeStr, outTimeStr, dateStr, lunchStr = '00:00:00
                                 })
                             ) : (
                                 <tr>
-                                    <td colSpan="15" className="text-center py-24 h-[400px]">
+                                    <td colSpan="14" className="text-center py-24 h-[400px]">
                                         <div className="flex flex-col items-center justify-center text-gray-400">
                                             <Search size={28} className="mb-2" />
                                             <p className="text-xs font-medium">No records found</p>

@@ -3,7 +3,7 @@ import { fetchEmployeeAttendance, attendanceId, attendanceName, indexAttendanceE
 import React, { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Loader2, Download } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { isLeavePayable } from '../utils/leavePayable';
+import { isLeavePayable, isLossOfPay } from '../utils/leavePayable';
 import { isValidPunchAfter6AM } from '../utils/punchFilter';
 import { dailyClockTimes, dailyOutCutoff } from '../utils/dailyPunches';
 
@@ -721,6 +721,8 @@ export default function EmployeeOverviewModal({
     const matchedLeave = leaveLogs.find(l => l.from_date <= dateStr && l.to_date >= dateStr) || null;
     // Leave only counts when an approved leave covers the day; a stale stored "On Leave" status is ignored
     const isExplicitOnLeave = !!matchedLeave;
+    const lossOfPay = isLossOfPay(att.status);
+    const paidLeave = !lossOfPay && matchedLeave && isLeavePayable(matchedLeave);
     const isExplicitHalfDay = (
       statusLower === 'half day' || 
       statusLower === 'hd' || 
@@ -737,7 +739,9 @@ export default function EmployeeOverviewModal({
       status = '—'; // Employee not joined yet
     } else {
       workingDaysCount++;
-      if (isExplicitHoliday) {
+      if (lossOfPay) {
+        status = 'On Leave';
+      } else if (isExplicitHoliday) {
         totalHoliday++;
         if (hasValidWorkingPunch && !isSingleMidnightPunch) {
           status = isExplicitHalfDay ? 'Half Day' : (isLate ? 'Late' : 'Present');
@@ -775,7 +779,7 @@ export default function EmployeeOverviewModal({
         totalDayOff++;
       } else if (status === 'Absent') {
         totalAbsent++;
-      } else if (status === 'On Leave' && matchedLeave && isLeavePayable(matchedLeave)) {
+      } else if (status === 'On Leave' && paidLeave) {
         totalPayableLeave++;
       }
 
@@ -841,7 +845,7 @@ export default function EmployeeOverviewModal({
       isHoliday: isBeforeJoining ? false : isExplicitHoliday,
       isWeeklyOff: isBeforeJoining ? false : isExplicitWeeklyOff,
       isDayOff: isBeforeJoining ? false : isExplicitDayOff,
-      leaveUnpaid: !matchedLeave || !isLeavePayable(matchedLeave),
+      leaveUnpaid: !paidLeave,
       leaveUnlinked: !matchedLeave,
       leaveType: matchedLeave?.leave_type || null,
       shiftSegments,
