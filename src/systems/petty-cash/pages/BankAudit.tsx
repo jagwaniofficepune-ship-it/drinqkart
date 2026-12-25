@@ -5,6 +5,7 @@ import { bankAuditTabs as tabs, bankAuditPage } from "../../../utils/bankAuditAc
 import { supabase } from "../supabase";
 
 interface BankAuditRecord {
+  checkedByName?: string;
   deposits?: Deposit[] | null;
   signoff?: Signature | null;
   updated_at?: string;
@@ -125,7 +126,8 @@ const modes = [
   ],
 ] as const;
 type Mode = (typeof modes)[number][0];
-type Deposit = { mode: Mode; bank: string; date: string; amount: string };
+type Bank = { id: string | number; bank_name: string };
+type Deposit = { mode: Mode; bankId?: Bank["id"]; bank: string; date: string; amount: string };
 type Signature = {
   name: string;
   on: string;
@@ -190,16 +192,28 @@ function buildDepositsFromAudit(
   item: any,
   bankList: { id: string | number; bank_name: string }[],
 ): Deposit[] {
-  const bankNameById = new Map(bankList.map((b) => [Number(b.id), b.bank_name]));
+  const bankNameById = new Map(bankList.map((b) => [String(b.id), b.bank_name]));
   const entries: Deposit[] = [];
   for (const [mode, , amountCol, dateCol] of modes) {
+    if (mode === "Cash" && Array.isArray(item.cash_entries) && item.cash_entries.length) {
+      for (const cash of item.cash_entries) {
+        entries.push({
+          mode,
+          bankId: cash.bank_id,
+          bank: bankNameById.get(String(cash.bank_id)) || "",
+          date: cash.date || "",
+          amount: String(cash.amount ?? ""),
+        });
+      }
+      continue; // audit_cash is the sum of these entries.
+    }
     const bankId = item[`${mode.toLowerCase()}_bank`];
-    const bank = bankId != null ? bankNameById.get(Number(bankId)) || "" : "";
+    const bank = bankId != null ? bankNameById.get(String(bankId)) || "" : "";
     const date = item[dateCol] || "";
-    const amountNum = mode === "Card" ? 0 : Number(item[amountCol]) || 0;
+    const amountNum = Number(item[amountCol]) || 0;
     const amount = amountNum > 0 ? String(amountNum) : "";
     if (bank || date || amount) {
-      entries.push({ mode, bank, date, amount });
+      entries.push({ mode, bankId, bank, date, amount });
     }
   }
   return entries;
@@ -221,15 +235,17 @@ function payload(
   g: GroupedTally,
   draft: Draft,
   banks: { id: string | number; bank_name: string }[],
+  employeeId: string | number | undefined,
 ) {
+  const checkedBy = String(employeeId ?? "").trim();
+  if (!checkedBy) throw new Error("Cannot save this audit. Your account needs a linked employee ID.");
   const lines = reconcile(g, draft.entries);
+  const excess = lines.find(line => line.balance < 0);
+  if (excess) throw new Error(`${excess.mode} entries exceed the reported amount.`);
   const fields: Record<string, number | string | null> = {};
   for (const l of lines) {
-    const bankName = l.payments.map((e) => e.bank).find(Boolean) || "";
-    const bankId = bankName
-      ? banks.find((b) => b.bank_name === bankName)?.id ?? null
-      : null;
-    fields[`${l.mode.toLowerCase()}_bank`] = bankId;
+    const ids = new Set(l.payments.map(e => e.bankId));
+    fields[`${l.mode.toLowerCase()}_bank`] = ids.size === 1 ? l.payments[0].bankId ?? null : null;
     if (l.mode === "Card") continue;
     fields[l.amount] = l.verified;
     fields[l.date] =
@@ -241,7 +257,14 @@ function payload(
   }
   return {
     ...fields,
+    cash_entries: draft.entries.filter(e => e.mode === "Cash").map(e => {
+      const bank = banks.find(b => String(b.id) === String(e.bankId));
+      if (!bank || !e.date || !Number.isFinite(Number(e.amount)) || Number(e.amount) <= 0)
+        throw new Error("Select a bank, deposit date and positive amount for each cash entry.");
+      return { bank_id: bank.id, date: e.date, amount: Number(e.amount) };
+    }),
     tally_id: g.tally_id,
+    checked_by: checkedBy,
     narration: draft.narration || null,
     total_diff: round(
       lines
@@ -252,6 +275,7 @@ function payload(
   };
 }
 const blank = (mode: Mode): Deposit => ({
+  bankId: undefined,
   mode,
   bank: "",
   date: "",
@@ -290,7 +314,7 @@ function Check({
   editable,
 }: {
   g: GroupedTally;
-  banks: string[];
+  banks: Bank[];
   onSave: (d: Draft) => void;
   editable: boolean;
 }) {
@@ -307,6 +331,7 @@ function Check({
       className="space-y-1.5 p-1 bg-slate-50 whitespace-normal"
       onSubmit={(ev) => {
         ev.preventDefault();
+        if (!editable) return;
         onSave({
           narration: narration.trim(),
           entries: entries.filter((e) => e.amount),
@@ -314,22 +339,23 @@ function Check({
       }}
     >
       <div className="audit-cards grid gap-1.5">
-        {reconcile(g, entries).map((l) => (
-          <section key={l.mode} className={panel}>
-            <div className="flex justify-between font-bold gap-1">
-              <span>{l.mode}</span>
-              <span>{fmt(l.reported)}</span>
-            </div>
-            <div className="flex justify-between text-[11px] mb-1 gap-1">
-              <span className="text-gray-600">Verified {fmt(l.verified)}</span>
-              <Balance value={l.balance} />
-            </div>
-            {entries.map((e, i) => {
-              if (e.mode !== l.mode) return null;
-              const required = !!(e.bank || e.date || e.amount);
-              return (
+        {reconcile(g, entries).flatMap((l) =>
+          l.payments.map((e, position) => {
+            const i = entries.indexOf(e);
+            const required = !!(e.bank || e.date || e.amount);
+            // Allow the current entry to be edited up to the balance left by its siblings.
+            const maxAmount = Math.max(0, round(Number(e.amount) + l.balance));
+            return (
+              <section key={l.mode + position} className={panel + " min-w-0 text-left"}>
+                <div className="flex justify-between font-bold gap-1">
+                  <span>{l.mode}{l.payments.length > 1 ? ` ${position + 1}` : ""}</span>
+                  <span>{fmt(l.reported)}</span>
+                </div>
+                <div className="flex justify-between text-[11px] mb-1 gap-1">
+                  <span className="text-gray-600">Verified {fmt(l.verified)}</span>
+                  <Balance value={l.balance} />
+                </div>
                 <fieldset
-                  key={i}
                   disabled={!editable}
                   className="min-w-0 grid gap-1 mb-1 text-[11px] [&_label]:min-w-0 [&_input]:block [&_select]:block"
                 >
@@ -337,15 +363,16 @@ function Check({
                     Bank
                     <select
                       className={input + " w-full"}
-                      required={required && banks.length > 0}
-                      value={e.bank}
-                      onChange={(ev) => update(i, { bank: ev.target.value })}
+                      required={required && (e.mode === "Cash" || banks.length > 0)}
+                      value={e.bankId ?? ""}
+                      onChange={(ev) => {
+                        const selected = banks.find(b => String(b.id) === ev.target.value);
+                        update(i, { bankId: selected?.id, bank: selected?.bank_name || "" });
+                      }}
                     >
                       <option value="">Select bank</option>
-                      {Array.from(
-                        new Set([...banks, ...(e.bank ? [e.bank] : [])]),
-                      ).map((b) => (
-                        <option key={b}>{b}</option>
+                      {banks.map((b) => (
+                        <option key={b.id} value={b.id}>{b.bank_name}</option>
                       ))}
                     </select>
                   </label>
@@ -361,15 +388,21 @@ function Check({
                     />
                   </label>
                   <label>
-                    Amount
+                    Amount (max {fmt(maxAmount)})
                     <input
                       className={input + " w-full"}
                       type="number"
                       min="0.01"
+                      max={maxAmount}
                       step="0.01"
                       required={required}
                       value={e.amount}
-                      onChange={(ev) => update(i, { amount: ev.target.value })}
+                      onChange={(ev) => {
+                        const amount = ev.target.value;
+                        if (amount === "" || (Number(amount) >= 0 && Number(amount) <= maxAmount)) {
+                          update(i, { amount });
+                        }
+                      }}
                     />
                   </label>
                   {editable && (
@@ -379,11 +412,7 @@ function Check({
                           type="button"
                           className={secondary}
                           onClick={() =>
-                            update(i, {
-                              amount: String(
-                                round(Number(e.amount) + l.balance),
-                              ),
-                            })
+                            update(i, { amount: String(maxAmount) })
                           }
                         >
                           Use balance
@@ -406,10 +435,20 @@ function Check({
                     </div>
                   )}
                 </fieldset>
-              );
-            })}
-          </section>
-        ))}
+                {editable && l.mode === "Cash" && position === l.payments.length - 1 && (
+                  <button
+                    type="button"
+                    disabled={l.balance <= 0}
+                    className={secondary + " w-full"}
+                    onClick={() => setDraft({ ...draft, entries: [...entries, blank("Cash")] })}
+                  >
+                    + Add cash entry
+                  </button>
+                )}
+              </section>
+            );
+          })
+        )}
       </div>
       <div className="flex items-center gap-2">
         <label className="flex items-center gap-2 font-semibold flex-1 min-w-0">
@@ -430,13 +469,116 @@ function Check({
   );
 }
 
+const auditDate = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric",
+});
+
+function AuditResults({ rows, onReopen }: {
+  onReopen?: (id: string) => void;
+  rows: { g: GroupedTally; lines: ReturnType<typeof reconcile> }[];
+}) {
+  // Reserve space for the largest split in the filtered results only.
+  const slots = rows.reduce((max, row) => Math.max(max, row.lines[0].payments.length), 1);
+  const cashColumns = 2 + slots * 2;
+  const otherModes = modes.slice(1);
+  const columns = 3 + cashColumns + otherModes.length * 3 + 2;
+  return (
+    <div className="max-w-full overflow-x-auto" role="region" aria-label="Audit results" tabIndex={0}>
+      <table className="w-full text-center tabular-nums text-xs border-collapse [&_th]:border [&_th]:border-slate-300 [&_th]:px-2 [&_th]:py-2 [&_td]:border [&_td]:border-slate-200 [&_td]:p-2 [&_td]:whitespace-nowrap">
+        <thead>
+          <tr className="bg-slate-800 text-white">
+            <th rowSpan={2} scope="col" className="min-w-28 text-left">Date / Tally</th>
+            <th rowSpan={2} scope="col" className="min-w-32 text-left">Shop / Counter</th>
+            <th rowSpan={2} scope="col" className="min-w-24">Audit Date</th>
+            <th colSpan={cashColumns} scope="colgroup">Cash</th>
+            {otherModes.map(([mode]) => <th key={mode} colSpan={3} scope="colgroup">{mode}</th>)}
+            <th rowSpan={2} scope="col">Reported</th>
+            <th rowSpan={2} scope="col" className="min-w-32">Auditor Name</th>
+          </tr>
+          <tr className="bg-slate-100 text-slate-700 [&_th]:min-w-24">
+            <th scope="col">Cash Amount</th>
+            {Array.from({ length: slots }, (_, i) => (
+              <Fragment key={i}>
+                <th scope="col">Settled Bank {i + 1}</th>
+                <th scope="col">Settled Amount {i + 1}</th>
+              </Fragment>
+            ))}
+            <th scope="col">Total Settled Amount</th>
+            {otherModes.map(([mode]) => (
+              <Fragment key={mode}>
+                <th scope="col">{mode} Amount</th>
+                <th scope="col">Settled Bank</th>
+                <th scope="col">Settled Amount</th>
+              </Fragment>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ g, lines }) => {
+            const [cash, ...others] = lines;
+            const unused = slots - cash.payments.length;
+            const { updated_at, checkedByName, signoff, narration } = g.audit;
+            const changed = signoff && lines.some((line, i) => line.reported !== signoff.reported[i]);
+            return (
+              <Fragment key={g.tally_id}>
+                <tr className="hover:bg-blue-50">
+                  <td className="text-left">{g.date}<div className="text-slate-500">{g.tally_id}</div></td>
+                  <td className="text-left">{g.shopNames.join(", ")}<div className="text-slate-500">{g.counters.join(", ")}</div></td>
+                  <td>{updated_at ? auditDate.format(new Date(updated_at)) : "—"}</td>
+                  <td>{fmt(cash.reported)}</td>
+                  {cash.payments.map((entry, i) => (
+                    <Fragment key={i}>
+                      <td title={entry.date}>{entry.bank || "Unassigned"}</td>
+                      <td>{entry.amount ? fmt(Number(entry.amount)) : "—"}</td>
+                    </Fragment>
+                  ))}
+                  {unused > 0 && <td colSpan={unused * 2} className="bg-slate-50" />}
+                  <td className="font-semibold bg-blue-50">{fmt(cash.verified)}</td>
+                  {others.map(line => {
+                    const entry = line.payments[0];
+                    return (
+                      <Fragment key={line.mode}>
+                        <td>{fmt(line.reported)}</td>
+                        <td title={entry?.date}>{entry?.bank || "—"}</td>
+                        <td>{entry?.amount ? fmt(line.verified) : "—"}</td>
+                      </Fragment>
+                    );
+                  })}
+                  <td className="font-bold">{fmt(lines.reduce((sum, line) => sum + line.reported, 0))}</td>
+                  <td>
+                    {checkedByName || "—"}
+                    {signoff && onReopen && (
+                      <button type="button" className={secondary + " block mx-auto mt-1"}
+                        onClick={() => onReopen(g.tally_id)}>
+                        Reopen tally
+                      </button>
+                    )}
+                  </td>
+                </tr>
+                {(narration || changed) && (
+                  <tr>
+                    <td colSpan={columns} className="text-left bg-slate-50">
+                      {narration && <span>Narration · {narration}</span>}
+                      {changed && <strong className="block text-rose-700">Store totals changed since sign-off</strong>}
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // Fetch every page so an audit outside the first API page never appears unsigned.
-async function readAll(table: string, order: string) {
+async function readAll(table: string, order: string, columns = "*") {
   const rows = [];
   for (;;) {
     const query = supabase
       .from(table)
-      .select("*")
+      .select(columns)
       .order(order, { ascending: false });
     if (order === "date") query.order("id");
     const { data, error } = await query.range(rows.length, rows.length + 499);
@@ -480,7 +622,11 @@ export default function BankAudit() {
     try {
       const [talliesData, auditData, master] = await Promise.all([
         readAll("petty_cash_tallies", "date"),
-        readAll("petty_cash_bank_audit", "tally_id"),
+        readAll(
+          "petty_cash_bank_audit",
+          "tally_id",
+          "*,checker:hr_management_employees!petty_cash_bank_audit_checked_by_fkey(name_as_per_aadhar)",
+        ),
         supabase
           .from("petty_cash_bank_master")
           .select("id,bank_name")
@@ -494,6 +640,7 @@ export default function BankAudit() {
         auditData.forEach((item: any) => {
           const tIdStr = (item.tally_id || "").toString();
           auditMap[tIdStr] = {
+            checkedByName: item.checker?.name_as_per_aadhar?.trim() || item.checked_by,
             updated_at: item.updated_at,
             ...readDetails(tIdStr, item.updated_at),
             deposits: buildDepositsFromAudit(item, bankList),
@@ -753,7 +900,6 @@ export default function BankAudit() {
   const [bank, setBank] = useState("");
   const [editingBankId, setEditingBankId] = useState<string | number | null>(null);
   const [editingBankName, setEditingBankName] = useState("");
-  const [remarks, setRemarks] = useState("");
   const [period, setPeriod] = useState("Date range");
   const [store, audit, result, master] = tabs;
   const canEdit = isModifyAllowed && !loading && !busy;
@@ -776,15 +922,6 @@ export default function BankAudit() {
           (status === "Open" ? l.balance : l.status === status),
       ),
   );
-  const unsigned = rows.filter((r) => !r.g.audit.signoff);
-  const signed = rows.filter((r) => r.g.audit.signoff);
-  const unresolved = unsigned.some((r) => r.lines.some((l) => l.balance));
-  const totals = new Map<string, number>();
-  for (const l of lines)
-    for (const e of l.payments) {
-      const key = (e.bank || "Unassigned") + " · " + l.mode;
-      totals.set(key, (totals.get(key) || 0) + Number(e.amount));
-    }
   async function commit(
     work: () => PromiseLike<{ error: any }>,
     message: string,
@@ -795,7 +932,6 @@ export default function BankAudit() {
       const { error } = await work();
       if (error) throw error;
       setOpen("");
-      setRemarks("");
       setBank("");
       showToast(message);
       await fetchRows();
@@ -807,50 +943,20 @@ export default function BankAudit() {
   }
   function save(g: GroupedTally, draft: Draft) {
     return commit(async () => {
-      const record = payload(g, draft, banks);
+      const record = payload(g, draft, banks, user?.employee_id);
       const { error } = await supabase
         .from("petty_cash_bank_audit")
         .upsert(record, { onConflict: "tally_id" });
       return { error };
     }, "Audit saved");
   }
-  function sign(reopen: boolean) {
-    const targets = reopen ? signed : unsigned;
-    if (!targets.length || !user || (!reopen && unresolved && !remarks.trim()))
-      return;
-    if (
-      !window.confirm(
-        (reopen ? "Reopen " : "Sign off ") +
-          targets.length +
-          " filtered tallies?",
-      )
-    )
-      return;
-    const on = new Date().toISOString();
-    commit(
-      async () => {
-        for (const { g, lines } of targets) {
-          const signoff = reopen
-            ? null
-            : {
-                name: user.name || user.username,
-                on,
-                remarks: remarks.trim(),
-                reported: lines.map((l) => l.reported),
-              };
-          localStorage.setItem(
-            detailKey(g.tally_id),
-            JSON.stringify({
-              updated_at: g.audit.updated_at,
-              deposits: deposits(g),
-              signoff,
-            }),
-          );
-        }
-        return { error: null };
-      },
-      reopen ? "Tallies reopened" : "Sign-off saved in this browser",
-    );
+  // Keep previously signed tallies locked until a results editor reopens them.
+  function reopenTally(id: string) {
+    if (tab !== result || !canEdit || !window.confirm("Reopen tally " + id + "?")) return;
+    return commit(async () => {
+      localStorage.removeItem(detailKey(id));
+      return { error: null };
+    }, "Tally reopened");
   }
   function choosePeriod(type: string, date: string) {
     setPeriod(type);
@@ -1033,23 +1139,6 @@ export default function BankAudit() {
                             >
                               Edit
                             </button>
-                            <button
-                              type="button"
-                              className="rounded-lg border border-red-200 px-3 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
-                              onClick={() => {
-                                if (!window.confirm(`Delete bank "${b.bank_name}"?`)) return;
-                                commit(
-                                  () =>
-                                    supabase
-                                      .from("petty_cash_bank_master")
-                                      .delete()
-                                      .eq("id", b.id),
-                                  "Bank deleted",
-                                );
-                              }}
-                            >
-                              Delete
-                            </button>
                           </div>
                         )}
                       </>
@@ -1063,7 +1152,6 @@ export default function BankAudit() {
                   className={panel + " flex flex-wrap items-end gap-2"}
                   onChange={() => {
                     setOpen("");
-                    setRemarks("");
                   }}
                 >
                   <select
@@ -1189,8 +1277,9 @@ export default function BankAudit() {
                       </select>
                     )}
                   </div>
+                  {tab === result ? <AuditResults rows={visible} onReopen={canEdit ? reopenTally : undefined} /> : (
                   <div className="audit-grid" data-store={tab === store}>
-                    <table className="w-full table-fixed text-right tabular-nums [&_td]:p-1 [&_th]:p-1">
+                    <table className="w-full table-fixed text-center tabular-nums [&_td]:p-1 [&_th]:p-1">
                       <thead className="bg-gray-100 text-gray-600">
                         <tr>
                           <th className="text-left">Date / Tally</th>
@@ -1203,7 +1292,7 @@ export default function BankAudit() {
                             <>
                               <th>Verified</th>
                               <th>Balance</th>
-                              <th>{tab === audit ? "Action" : "Sign-off"}</th>
+                              <th>Action</th>
                             </>
                           )}
                         </tr>
@@ -1242,13 +1331,6 @@ export default function BankAudit() {
                                       !!(l.reported || l.verified) && (
                                         <Balance value={l.balance} />
                                       )}
-                                    {tab === result &&
-                                      l.payments.map((e, i) => (
-                                        <div key={i} className="text-gray-500">
-                                          {e.bank || "Unassigned"} · {e.date} ·{" "}
-                                          {fmt(+e.amount)}
-                                        </div>
-                                      ))}
                                   </td>
                                 ))}
                                 <td data-label="Reported" className="font-bold">
@@ -1269,44 +1351,19 @@ export default function BankAudit() {
                                     >
                                       {fmt(round(total - verified))}
                                     </td>
-                                    <td
-                                      data-label={
-                                        tab === audit ? "Action" : "Sign-off"
-                                      }
-                                    >
-                                      {tab === audit ? (
-                                        <button
-                                          className={primary}
-                                          onClick={() =>
-                                            setOpen(open === id ? "" : id)
-                                          }
-                                        >
-                                          {open === id
-                                            ? "Close"
-                                            : sg || !canEdit
-                                              ? "View"
-                                              : "Check"}
-                                        </button>
-                                      ) : sg ? (
-                                        <div className="text-emerald-700 whitespace-normal">
-                                          {sg.name} ·{" "}
-                                          {new Date(sg.on).toLocaleDateString(
-                                            "en-IN",
-                                          )}
-                                          <div>{sg.remarks}</div>
-                                          {lines.some(
-                                            (l, i) =>
-                                              l.reported !== sg.reported[i],
-                                          ) && (
-                                            <strong className="text-rose-700">
-                                              Store totals changed since
-                                              sign-off
-                                            </strong>
-                                          )}
-                                        </div>
-                                      ) : (
-                                        "Unsigned"
-                                      )}
+                                    <td data-label="Action">
+                                      <button
+                                        className={primary}
+                                        onClick={() =>
+                                          setOpen(open === id ? "" : id)
+                                        }
+                                      >
+                                        {open === id
+                                          ? "Close"
+                                          : sg || !canEdit
+                                            ? "View"
+                                            : "Check"}
+                                      </button>
                                     </td>
                                   </>
                                 )}
@@ -1323,19 +1380,9 @@ export default function BankAudit() {
                                     <Check
                                       g={g}
                                       editable={canEdit && !sg}
-                                      banks={banks.map((b) => b.bank_name)}
+                                      banks={banks}
                                       onSave={(draft) => save(g, draft)}
                                     />
-                                  </td>
-                                </tr>
-                              )}
-                              {tab === result && g.audit.narration && (
-                                <tr>
-                                  <td
-                                    colSpan={11}
-                                    className="text-left whitespace-normal bg-gray-50"
-                                  >
-                                    Narration · {g.audit.narration}
                                   </td>
                                 </tr>
                               )}
@@ -1344,77 +1391,15 @@ export default function BankAudit() {
                         })}
                       </tbody>
                     </table>
+                  </div>
+                  )}
                     {!visible.length && (
                       <p className="text-center text-gray-500 py-8">
                         No tallies match your filters.
                       </p>
                     )}
-                  </div>
                 </div>
-                {tab === result && (
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className={panel}>
-                      <h3 className="text-base font-bold mb-2">
-                        Deposits by bank and mode
-                      </h3>
-                      {!totals.size && "No deposits recorded."}
-                      {Array.from(totals).map(([key, value]) => (
-                        <div
-                          className="flex justify-between py-2 border-t border-gray-100"
-                          key={key}
-                        >
-                          {key}
-                          <b>{fmt(value)}</b>
-                        </div>
-                      ))}
-                    </div>
-                    <div className={panel + " space-y-3"}>
-                      <h3 className="text-base font-bold">
-                        Sign-off · {signed.length} of {rows.length} tallies
-                        signed
-                      </h3>
-                      {isModifyAllowed && (
-                        <>
-                          <p>Auditor · {user?.name || user?.username}</p>
-                          {!!unsigned.length && (
-                            <textarea
-                              className={input + " w-full"}
-                              placeholder={
-                                unresolved
-                                  ? "Remarks required for open items"
-                                  : "Remarks"
-                              }
-                              value={remarks}
-                              onChange={(ev) => setRemarks(ev.target.value)}
-                            />
-                          )}
-                          <div className="flex flex-wrap gap-2">
-                            {!!unsigned.length && (
-                              <button
-                                className={primary}
-                                disabled={
-                                  !canEdit || (unresolved && !remarks.trim())
-                                }
-                                onClick={() => sign(false)}
-                              >
-                                Sign off {unsigned.length} filtered tallies
-                              </button>
-                            )}
-                            {!!signed.length && (
-                              <button
-                                className={secondary}
-                                disabled={!canEdit}
-                                onClick={() => sign(true)}
-                              >
-                                Reopen {signed.length} filtered tallies
-                              </button>
-                            )}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
+
               </>
             )}
           </>
