@@ -13,7 +13,17 @@ const fmtQty = (n) => Number(n || 0).toLocaleString('en-IN', { maximumFractionDi
 const fmtMoney = (n) =>
   Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const KPI_OPTIONS = ['Purchase Value', 'MRP Value'];
+const metrics = [
+  { label: 'Closing Qty', field: 'qty', format: fmtQty },
+  { label: 'Purchase Value', field: 'purchase', format: fmtMoney },
+  { label: 'MRP Value', field: 'mrp', format: fmtMoney },
+];
+const KPI_OPTIONS = metrics.map(({ label }) => label);
+const dimensions = [
+  { label: 'Liquor Type', field: 'liquor_type' },
+  { label: 'Category', field: 'subhead' },
+  { label: 'Types (BII/BIO)', field: 'type5' },
+];
 
 const groupKey =(r) => [r.liquor_type || '—', r.subhead || '—', r.type5 || '—'].join('||');
 
@@ -31,10 +41,14 @@ export default function ValuationReport() {
   const [endDate, setEndDate] = useState(() => getDefaultDateRange().end);
   const [snapshotDate, setSnapshotDate] = useState(''); // snapshot actually valued (latest one inside the range)
   const [selectedShops, setSelectedShops] = useState(() => new Set());
-  // Value Type: tick Purchase Value, MRP Value or both; nothing ticked shows both
+  const [filters, setFilters] = useState(() =>
+    Object.fromEntries(dimensions.map(({ field }) => [field, new Set()]))
+  );
+  const filterOptions = useMemo(() => dimensions.map(({ label, field }) => ({
+    label, field, options: [...new Set(rows.map((row) => row[field] || '—'))].sort(),
+  })), [rows]);
   const [kpiSel, setKpiSel] = useState(() => new Set(KPI_OPTIONS));
-  const showPurchase = kpiSel.size === 0 || kpiSel.has('Purchase Value');
-  const showMrp = kpiSel.size === 0 || kpiSel.has('MRP Value');
+  const visibleMetrics = metrics.filter(({ label }) => !kpiSel.size || kpiSel.has(label));
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState(new Set());
   const [masterMap, setMasterMap] = useState({});
@@ -130,6 +144,7 @@ export default function ValuationReport() {
     rows.forEach((r) => {
       const shop = r.store_name;
       if (selectedShops.size > 0 && !selectedShops.has(shop)) return;
+      if (dimensions.some(({ field }) => filters[field].size && !filters[field].has(r[field] || '—'))) return;
       if (term) {
         const hay = `${r.item_description || ''} ${r.item_id || ''} ${r.subhead || ''} ${r.liquor_type || ''} ${r.type5 || ''}`.toLowerCase();
         if (!hay.includes(term)) return;
@@ -180,7 +195,7 @@ export default function ValuationReport() {
           a.biobii.localeCompare(b.biobii)
       );
     return { groups: list, grand: { cells: grandCells, total } };
-  }, [rows, shops, selectedShops, search]);
+  }, [rows, shops, selectedShops, filters, search]);
 
   const toggle = (key) =>
     setExpanded((prev) => {
@@ -190,8 +205,7 @@ export default function ValuationReport() {
       return next;
     });
 
-  // Qty, Required, Short/Extra plus 3 columns per selected value basis, for each shop and the total
-  const perShopCols = 3 + (showPurchase ? 3 : 0) + (showMrp ? 3 : 0);
+  const perShopCols = visibleMetrics.length * 3;
   const colCount = 4 + (shops.length + 1) * perShopCols;
 
   const diffCellCls = (diff) =>
@@ -225,42 +239,22 @@ export default function ValuationReport() {
             req = masterMap[`${s}||${group.liquorType}||${group.category}||${group.biobii}`] || { qty: 0, purchase: 0, mrp: 0 };
           }
         }
-        const qtyDiff = req ? c.qty - req.qty : null;
-        const purDiff = req ? c.purchase - req.purchase : null;
-        const mrpDiff = req ? c.mrp - req.mrp : null;
         return (
           <React.Fragment key={s}>
-            <td className={`px-3 py-2 text-right font-mono border-l ${isTotal ? 'border-slate-300 font-bold' : 'border-slate-200'} ${cls}`}>
-              {fmtQty(c.qty)}
-            </td>
-            <td className={`px-3 py-2 text-right font-mono ${isTotal ? 'font-bold' : ''} ${cls}`}>
-              {req === null ? '—' : fmtQty(req.qty)}
-            </td>
-            <td className={`px-3 py-2 text-right font-mono ${diffCellCls(qtyDiff)} ${cls}`}>
-              {qtyDiff === null ? '—' : qtyDiff > 0 ? `+${fmtQty(qtyDiff)}` : fmtQty(qtyDiff)}
-            </td>
-            {showPurchase && (
-              <>
-                <td className={`px-3 py-2 text-right font-mono border-l ${isTotal ? 'border-slate-300 font-bold' : 'border-slate-200'} ${cls}`}>{fmtMoney(c.purchase)}</td>
-                <td className={`px-3 py-2 text-right font-mono ${isTotal ? 'font-bold' : ''} ${cls}`}>
-                  {req === null ? '—' : fmtMoney(req.purchase)}
-                </td>
-                <td className={`px-3 py-2 text-right font-mono ${diffCellCls(purDiff)} ${cls}`}>
-                  {purDiff === null ? '—' : purDiff > 0 ? `+${fmtMoney(purDiff)}` : fmtMoney(purDiff)}
-                </td>
-              </>
-            )}
-            {showMrp && (
-              <>
-                <td className={`px-3 py-2 text-right font-mono border-l ${isTotal ? 'border-slate-300 font-bold' : 'border-slate-200'} ${cls}`}>{fmtMoney(c.mrp)}</td>
-                <td className={`px-3 py-2 text-right font-mono ${isTotal ? 'font-bold' : ''} ${cls}`}>
-                  {req === null ? '—' : fmtMoney(req.mrp)}
-                </td>
-                <td className={`px-3 py-2 text-right font-mono ${diffCellCls(mrpDiff)} ${cls}`}>
-                  {mrpDiff === null ? '—' : mrpDiff > 0 ? `+${fmtMoney(mrpDiff)}` : fmtMoney(mrpDiff)}
-                </td>
-              </>
-            )}
+            {visibleMetrics.map(({ field, format }) => {
+              const diff = req ? c[field] - req[field] : null;
+              return (
+                <React.Fragment key={field}>
+                  <td className={`px-3 py-2 text-right font-mono border-l ${isTotal ? 'border-slate-300 font-bold' : 'border-slate-200'} ${cls}`}>{format(c[field])}</td>
+                  <td className={`px-3 py-2 text-right font-mono ${isTotal ? 'font-bold' : ''} ${cls}`}>
+                    {req ? format(req[field]) : '—'}
+                  </td>
+                  <td className={`px-3 py-2 text-right font-mono ${diffCellCls(diff)} ${cls}`}>
+                    {diff === null ? '—' : (diff > 0 ? '+' : '') + format(diff)}
+                  </td>
+                </React.Fragment>
+              );
+            })}
           </React.Fragment>
         );
       })}
@@ -380,6 +374,17 @@ export default function ValuationReport() {
           />
         </div>
 
+        {filterOptions.map(({ label, field, options }) => (
+          <div className="w-44" key={field}>
+            <MultiSelectDropdown
+              label={label}
+              options={options}
+              selected={filters[field]}
+              onChange={(selected) => setFilters((prev) => ({ ...prev, [field]: selected }))}
+            />
+          </div>
+        ))}
+
         <div className="w-44">
           <MultiSelectDropdown
             label="Value Type"
@@ -413,23 +418,13 @@ export default function ValuationReport() {
               <tr>
                 {[...shops, 'TOTAL'].map((s) => (
                   <React.Fragment key={s}>
-                    <th className="px-3 py-2 text-right border-l border-slate-600">Closing Qty</th>
-                    <th className="px-3 py-2 text-right">Required</th>
-                    <th className="px-3 py-2 text-right">Short / Extra</th>
-            {showPurchase && (
-              <>
-                <th className="px-3 py-2 text-right border-l border-slate-600">Purchase Value</th>
-                <th className="px-3 py-2 text-right">Required</th>
-                <th className="px-3 py-2 text-right">Short / Extra</th>
-              </>
-            )}
-            {showMrp && (
-              <>
-                <th className="px-3 py-2 text-right border-l border-slate-600">MRP Value</th>
-                <th className="px-3 py-2 text-right">Required</th>
-                <th className="px-3 py-2 text-right">Short / Extra</th>
-              </>
-            )}
+                    {visibleMetrics.map(({ label, field }) => (
+                      <React.Fragment key={field}>
+                        <th className="px-3 py-2 text-right border-l border-slate-600">{label}</th>
+                        <th className="px-3 py-2 text-right">Required</th>
+                        <th className="px-3 py-2 text-right">Short / Extra</th>
+                      </React.Fragment>
+                    ))}
                   </React.Fragment>
                 ))}
               </tr>
