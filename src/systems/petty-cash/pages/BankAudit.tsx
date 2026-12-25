@@ -186,6 +186,21 @@ function reconcile(g: GroupedTally, entries = deposits(g)) {
     };
   });
 }
+function buildDepositsFromAudit(item: any, bankList: Bank[]): Deposit[] {
+  const bankNameById = new Map(bankList.map((b) => [b.id, b.bank_name]));
+  const entries: Deposit[] = [];
+  for (const [mode, , amountCol, dateCol] of modes) {
+    const bankId = item[`${mode.toLowerCase()}_bank`];
+    const bank = bankId != null ? bankNameById.get(Number(bankId)) || "" : "";
+    const date = item[dateCol] || "";
+    const amountNum = mode === "Card" ? 0 : Number(item[amountCol]) || 0;
+    const amount = amountNum > 0 ? String(amountNum) : "";
+    if (bank || date || amount) {
+      entries.push({ mode, bank, date, amount });
+    }
+  }
+  return entries;
+}
 const detailKey = (id: string) => "petty-cash:bank-audit:" + id;
 function readDetails(id: string, updatedAt: string) {
   try {
@@ -193,17 +208,21 @@ function readDetails(id: string, updatedAt: string) {
     if (
       saved &&
       (saved.updated_at === updatedAt ||
-        Date.parse(saved.updated_at) === Date.parse(updatedAt)) &&
-      Array.isArray(saved.deposits)
+        Date.parse(saved.updated_at) === Date.parse(updatedAt))
     )
-      return { deposits: saved.deposits, signoff: saved.signoff };
+      return { signoff: saved.signoff };
   } catch {}
   return {};
 }
-function payload(g: GroupedTally, draft: Draft) {
+function payload(g: GroupedTally, draft: Draft, banks: Bank[]) {
   const lines = reconcile(g, draft.entries);
   const fields: Record<string, number | string | null> = {};
   for (const l of lines) {
+    const bankName = l.payments.map((e) => e.bank).find(Boolean) || "";
+    const bankId = bankName
+      ? banks.find((b) => b.bank_name === bankName)?.id ?? null
+      : null;
+    fields[`${l.mode.toLowerCase()}_bank`] = bankId;
     if (l.mode === "Card") continue;
     fields[l.amount] = l.verified;
     fields[l.date] =
@@ -382,17 +401,6 @@ function Check({
                 </fieldset>
               );
             })}
-            {editable && (
-              <button
-                className="text-[#2a5298] font-semibold"
-                type="button"
-                onClick={() =>
-                  setDraft({ ...draft, entries: [...entries, blank(l.mode)] })
-                }
-              >
-                + Add another bank
-              </button>
-            )}
           </section>
         ))}
       </div>
@@ -471,7 +479,8 @@ export default function BankAudit() {
           .select("id,bank_name")
           .order("bank_name"),
       ]);
-      setBanks((master.data || []).filter((b) => b.bank_name?.trim()));
+      const bankList = (master.data || []).filter((b) => b.bank_name?.trim());
+      setBanks(bankList);
       if (master.error) showToast(master.error.message, "error");
       const auditMap: Record<string, BankAuditRecord> = {};
       if (auditData) {
@@ -480,6 +489,7 @@ export default function BankAudit() {
           auditMap[tIdStr] = {
             updated_at: item.updated_at,
             ...readDetails(tIdStr, item.updated_at),
+            deposits: buildDepositsFromAudit(item, bankList),
             tally_id: tIdStr,
             audit_cash: Number(item.audit_cash) || 0,
             cash_diff_audit: Number(item.cash_diff_audit) || 0,
@@ -734,6 +744,8 @@ export default function BankAudit() {
   const [open, setOpen] = useState("");
   const [busy, setBusy] = useState(false);
   const [bank, setBank] = useState("");
+  const [editingBankId, setEditingBankId] = useState<string | number | null>(null);
+  const [editingBankName, setEditingBankName] = useState("");
   const [remarks, setRemarks] = useState("");
   const [period, setPeriod] = useState("Date range");
   const [store, audit, result, master] = tabs;
@@ -788,25 +800,10 @@ export default function BankAudit() {
   }
   function save(g: GroupedTally, draft: Draft) {
     return commit(async () => {
-      const record = payload(g, draft);
+      const record = payload(g, draft, banks);
       const { error } = await supabase
         .from("petty_cash_bank_audit")
         .upsert(record, { onConflict: "tally_id" });
-      if (!error) {
-        try {
-          localStorage.setItem(
-            detailKey(g.tally_id),
-            JSON.stringify({
-              updated_at: record.updated_at,
-              deposits: draft.entries,
-            }),
-          );
-        } catch {
-          throw new Error(
-            "Supabase totals saved. This browser could not save card and bank details.",
-          );
-        }
-      }
       return { error };
     }, "Audit saved");
   }
@@ -962,9 +959,94 @@ export default function BankAudit() {
                 {banks.map((b) => (
                   <div
                     key={b.id}
-                    className="flex items-center justify-between border-t border-gray-100 py-3"
+                    className="flex items-center justify-between gap-3 border-t border-gray-100 py-3"
                   >
-                    {b.bank_name}
+                    {editingBankId === b.id ? (
+                      <div className="flex flex-1 items-center gap-2">
+                        <input
+                          className={input + " flex-1"}
+                          value={editingBankName}
+                          onChange={(ev) => setEditingBankName(ev.target.value)}
+                          aria-label="Edit bank name"
+                        />
+                        <button
+                          type="button"
+                          className={primary}
+                          disabled={!canEdit}
+                          onClick={() => {
+                            const name = editingBankName.trim();
+                            if (
+                              !name ||
+                              banks.some(
+                                (other) =>
+                                  other.id !== b.id &&
+                                  other.bank_name.trim().toLowerCase() ===
+                                    name.toLowerCase(),
+                              )
+                            ) {
+                              return showToast("Enter a unique bank name", "error");
+                            }
+                            commit(
+                              () =>
+                                supabase
+                                  .from("petty_cash_bank_master")
+                                  .update({ bank_name: name })
+                                  .eq("id", b.id),
+                              "Bank updated",
+                            );
+                            setEditingBankId(null);
+                            setEditingBankName("");
+                          }}
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50"
+                          onClick={() => {
+                            setEditingBankId(null);
+                            setEditingBankName("");
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <span className="font-medium text-gray-800">{b.bank_name}</span>
+                        {canEdit && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              className="rounded-lg border border-gray-200 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                              onClick={() => {
+                                setEditingBankId(b.id);
+                                setEditingBankName(b.bank_name);
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="rounded-lg border border-red-200 px-3 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                              onClick={() => {
+                                if (!window.confirm(`Delete bank "${b.bank_name}"?`)) return;
+                                commit(
+                                  () =>
+                                    supabase
+                                      .from("petty_cash_bank_master")
+                                      .delete()
+                                      .eq("id", b.id),
+                                  "Bank deleted",
+                                );
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    )}
                   </div>
                 ))}
               </div>
