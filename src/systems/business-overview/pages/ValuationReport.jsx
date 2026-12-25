@@ -3,6 +3,7 @@ import {
   FileSpreadsheet, RefreshCw, Search, Calendar, Store, ChevronRight, ChevronDown, BarChart3
 } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
+import { supabase } from '../../../lib/supabase';
 import MultiSelectDropdown from '../components/MultiSelectDropdown';
 import {
   getDefaultDateRange, todayISO, findLatestSnapshotDate, loadStockDay, invalidateStockCache
@@ -36,7 +37,31 @@ export default function ValuationReport() {
   const showMrp = kpiSel.size === 0 || kpiSel.has('MRP Value');
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState(new Set());
+  const [masterMap, setMasterMap] = useState({});
+  const [masterOpen, setMasterOpen] = useState(false);
+  const [masterDraft, setMasterDraft] = useState({});
+  const [savingMaster, setSavingMaster] = useState(false);
   const latestRequestRef = useRef(0);
+
+  const loadMaster = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('master_ims')
+      .select('shop_name, liquor_type, category, bii_bio, req_qty, req_purchase, req_mrp');
+    if (error) return;
+    const map = {};
+    (data || []).forEach((r) => {
+      map[`${r.shop_name}||${r.liquor_type}||${r.category}||${r.bii_bio}`] = {
+        qty: Number(r.req_qty) || 0,
+        purchase: Number(r.req_purchase) || 0,
+        mrp: Number(r.req_mrp) || 0,
+      };
+    });
+    setMasterMap(map);
+  }, []);
+
+  useEffect(() => {
+    loadMaster();
+  }, [loadMaster]);
 
   // Value the closing stock of the most recent snapshot inside [startDate, endDate].
   // The day comes from the shared cache, so it is free when another stock page already loaded it.
@@ -165,25 +190,80 @@ export default function ValuationReport() {
       return next;
     });
 
-  // Qty plus one column per selected value basis, for each shop and the total
-  const perShopCols = 1 + (showPurchase ? 1 : 0) + (showMrp ? 1 : 0);
+  // Qty, Required, Short/Extra plus 3 columns per selected value basis, for each shop and the total
+  const perShopCols = 3 + (showPurchase ? 3 : 0) + (showMrp ? 3 : 0);
   const colCount = 4 + (shops.length + 1) * perShopCols;
 
-  const renderCells = (cells, total, cls = '') => (
+  const diffCellCls = (diff) =>
+    diff === null
+      ? 'text-slate-400'
+      : diff > 0
+        ? 'text-emerald-600 font-bold'
+        : diff < 0
+          ? 'text-rose-600 font-bold'
+          : 'text-slate-500';
+
+  const renderCells = (cells, total, cls = '', group = null) => (
     <>
-      {[...shops.map((s) => [s, cells[s] || emptyCell(), false]), ['TOTAL', total, true]].map(([s, c, isTotal]) => (
-        <React.Fragment key={s}>
-          <td className={`px-3 py-2 text-right font-mono border-l ${isTotal ? 'border-slate-300 font-bold' : 'border-slate-200'} ${cls}`}>
-            {fmtQty(c.qty)}
-          </td>
-          {showPurchase && (
-            <td className={`px-3 py-2 text-right font-mono ${isTotal ? 'font-bold' : ''} ${cls}`}>{fmtMoney(c.purchase)}</td>
-          )}
-          {showMrp && (
-            <td className={`px-3 py-2 text-right font-mono ${isTotal ? 'font-bold' : ''} ${cls}`}>{fmtMoney(c.mrp)}</td>
-          )}
-        </React.Fragment>
-      ))}
+      {[...shops.map((s) => [s, cells[s] || emptyCell(), false]), ['TOTAL', total, true]].map(([s, c, isTotal]) => {
+        let req = null;
+        if (group) {
+          if (isTotal) {
+            req = shops.reduce(
+              (acc, sh) => {
+                const m = masterMap[`${sh}||${group.liquorType}||${group.category}||${group.biobii}`];
+                if (m) {
+                  acc.qty += m.qty;
+                  acc.purchase += m.purchase;
+                  acc.mrp += m.mrp;
+                }
+                return acc;
+              },
+              { qty: 0, purchase: 0, mrp: 0 },
+            );
+          } else {
+            req = masterMap[`${s}||${group.liquorType}||${group.category}||${group.biobii}`] || { qty: 0, purchase: 0, mrp: 0 };
+          }
+        }
+        const qtyDiff = req ? c.qty - req.qty : null;
+        const purDiff = req ? c.purchase - req.purchase : null;
+        const mrpDiff = req ? c.mrp - req.mrp : null;
+        return (
+          <React.Fragment key={s}>
+            <td className={`px-3 py-2 text-right font-mono border-l ${isTotal ? 'border-slate-300 font-bold' : 'border-slate-200'} ${cls}`}>
+              {fmtQty(c.qty)}
+            </td>
+            <td className={`px-3 py-2 text-right font-mono ${isTotal ? 'font-bold' : ''} ${cls}`}>
+              {req === null ? '—' : fmtQty(req.qty)}
+            </td>
+            <td className={`px-3 py-2 text-right font-mono ${diffCellCls(qtyDiff)} ${cls}`}>
+              {qtyDiff === null ? '—' : qtyDiff > 0 ? `+${fmtQty(qtyDiff)}` : fmtQty(qtyDiff)}
+            </td>
+            {showPurchase && (
+              <>
+                <td className={`px-3 py-2 text-right font-mono border-l ${isTotal ? 'border-slate-300 font-bold' : 'border-slate-200'} ${cls}`}>{fmtMoney(c.purchase)}</td>
+                <td className={`px-3 py-2 text-right font-mono ${isTotal ? 'font-bold' : ''} ${cls}`}>
+                  {req === null ? '—' : fmtMoney(req.purchase)}
+                </td>
+                <td className={`px-3 py-2 text-right font-mono ${diffCellCls(purDiff)} ${cls}`}>
+                  {purDiff === null ? '—' : purDiff > 0 ? `+${fmtMoney(purDiff)}` : fmtMoney(purDiff)}
+                </td>
+              </>
+            )}
+            {showMrp && (
+              <>
+                <td className={`px-3 py-2 text-right font-mono border-l ${isTotal ? 'border-slate-300 font-bold' : 'border-slate-200'} ${cls}`}>{fmtMoney(c.mrp)}</td>
+                <td className={`px-3 py-2 text-right font-mono ${isTotal ? 'font-bold' : ''} ${cls}`}>
+                  {req === null ? '—' : fmtMoney(req.mrp)}
+                </td>
+                <td className={`px-3 py-2 text-right font-mono ${diffCellCls(mrpDiff)} ${cls}`}>
+                  {mrpDiff === null ? '—' : mrpDiff > 0 ? `+${fmtMoney(mrpDiff)}` : fmtMoney(mrpDiff)}
+                </td>
+              </>
+            )}
+          </React.Fragment>
+        );
+      })}
     </>
   );
 
@@ -207,7 +287,30 @@ export default function ValuationReport() {
             </p>
           </div>
         </div>
-        <button
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              const draft = {};
+              groups.forEach((g) => {
+                shops.forEach((s) => {
+                  const k = `${s}||${g.liquorType}||${g.category}||${g.biobii}`;
+                  const m = masterMap[k];
+                  draft[k] = {
+                    qty: m ? String(m.qty) : '',
+                    purchase: m ? String(m.purchase) : '',
+                    mrp: m ? String(m.mrp) : '',
+                  };
+                });
+              });
+              setMasterDraft(draft);
+              setMasterOpen(true);
+            }}
+            className="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition-colors"
+          >
+            Master Stock
+          </button>
+          <button
           onClick={handleRefresh}
           disabled={loading}
           className="flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 rounded-xl transition-all cursor-pointer self-start sm:self-auto"
@@ -215,6 +318,7 @@ export default function ValuationReport() {
           <RefreshCw size={14} className={loading ? 'animate-spin text-indigo-600' : ''} />
           <span>Refresh</span>
         </button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -253,7 +357,8 @@ export default function ValuationReport() {
             className="bg-transparent text-xs text-slate-700 outline-none font-medium"
           />
         </div>
-        <button
+        <div className="flex items-center gap-2 shrink-0">
+          <button
           type="button"
           onClick={() => {
             const def = getDefaultDateRange();
@@ -310,8 +415,22 @@ export default function ValuationReport() {
                 {[...shops, 'TOTAL'].map((s) => (
                   <React.Fragment key={s}>
                     <th className="px-3 py-2 text-right border-l border-slate-600">Closing Qty</th>
-                    {showPurchase && <th className="px-3 py-2 text-right">Purchase Value</th>}
-                    {showMrp && <th className="px-3 py-2 text-right">MRP Value</th>}
+                    <th className="px-3 py-2 text-right">Required</th>
+                    <th className="px-3 py-2 text-right">Short / Extra</th>
+            {showPurchase && (
+              <>
+                <th className="px-3 py-2 text-right border-l border-slate-600">Purchase Value</th>
+                <th className="px-3 py-2 text-right">Required</th>
+                <th className="px-3 py-2 text-right">Short / Extra</th>
+              </>
+            )}
+            {showMrp && (
+              <>
+                <th className="px-3 py-2 text-right border-l border-slate-600">MRP Value</th>
+                <th className="px-3 py-2 text-right">Required</th>
+                <th className="px-3 py-2 text-right">Short / Extra</th>
+              </>
+            )}
                   </React.Fragment>
                 ))}
               </tr>
@@ -354,7 +473,7 @@ export default function ValuationReport() {
                           <td className="px-3 py-2 font-bold text-slate-900">{g.liquorType}</td>
                           <td className="px-3 py-2 text-slate-800">{g.category}</td>
                           <td className="px-3 py-2 text-slate-600">{g.biobii}</td>
-                          {renderCells(g.cells, g.total)}
+                          {renderCells(g.cells, g.total, '', g)}
                         </tr>
 
                         {open && (
@@ -391,6 +510,137 @@ export default function ValuationReport() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {masterOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-6xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Master Stock (Required Qty per Shop)</h2>
+                <p className="text-xs text-slate-500">Set required closing qty for each group and shop.</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMasterOpen(false)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={savingMaster}
+                  onClick={async () => {
+                    setSavingMaster(true);
+                    try {
+                      const rowsToSave = [];
+                      groups.forEach((g) => {
+                        shops.forEach((s) => {
+                          const k = `${s}||${g.liquorType}||${g.category}||${g.biobii}`;
+                          const entry = masterDraft[k] || {};
+                          const hasAny = entry.qty !== '' || entry.purchase !== '' || entry.mrp !== '';
+                          if (hasAny) {
+                            rowsToSave.push({
+                              shop_name: s,
+                              liquor_type: g.liquorType,
+                              category: g.category,
+                              bii_bio: g.biobii,
+                              req_qty: Number(entry.qty) || 0,
+                              req_purchase: Number(entry.purchase) || 0,
+                              req_mrp: Number(entry.mrp) || 0,
+                              updated_at: new Date().toISOString(),
+                            });
+                          }
+                        });
+                      });
+                      if (rowsToSave.length) {
+                        const { error } = await supabase
+                          .from('master_ims')
+                          .upsert(rowsToSave, { onConflict: 'shop_name,liquor_type,category,bii_bio' });
+                        if (error) throw error;
+                      }
+                      await loadMaster();
+                      toast.success('Master stock saved');
+                      setMasterOpen(false);
+                    } catch (err) {
+                      toast.error(err.message || 'Failed to save master stock');
+                    } finally {
+                      setSavingMaster(false);
+                    }
+                  }}
+                  className="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  {savingMaster ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+            </div>
+            <div className="overflow-auto flex-1">
+              <table className="w-full text-left text-xs whitespace-nowrap border-collapse">
+                <thead className="bg-slate-800 text-slate-200 uppercase font-bold text-[10px] sticky top-0 z-10">
+                  <tr>
+                    <th className="px-3 py-2.5">Liquor Type</th>
+                    <th className="px-3 py-2.5">Category</th>
+                    <th className="px-3 py-2.5">BII/BIO</th>
+                    {shops.map((s) => (
+                      <th key={s} className="px-3 py-2.5 text-right border-l border-slate-600">{s}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {groups.map((g) => (
+                    <tr key={g.key} className="border-b border-slate-100 hover:bg-slate-50">
+                      <td className="px-3 py-2 font-bold text-slate-900">{g.liquorType}</td>
+                      <td className="px-3 py-2 text-slate-800">{g.category}</td>
+                      <td className="px-3 py-2 text-slate-600">{g.biobii}</td>
+                      {shops.map((s) => {
+                        const k = `${s}||${g.liquorType}||${g.category}||${g.biobii}`;
+                        const entry = masterDraft[k] || { qty: '', purchase: '', mrp: '' };
+                        return (
+                          <td key={s} className="px-2 py-1.5 border-l border-slate-200 text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <input
+                                type="number"
+                                className="w-16 px-1.5 py-1 rounded border border-slate-300 text-right font-mono text-xs focus:outline-none focus:border-indigo-500"
+                                placeholder="Qty"
+                                title="Required Qty"
+                                value={entry.qty}
+                                onChange={(ev) =>
+                                  setMasterDraft((d) => ({ ...d, [k]: { ...(d[k] || { qty: '', purchase: '', mrp: '' }), qty: ev.target.value } }))
+                                }
+                              />
+                              <input
+                                type="number"
+                                className="w-20 px-1.5 py-1 rounded border border-slate-300 text-right font-mono text-xs focus:outline-none focus:border-indigo-500"
+                                placeholder="Purchase"
+                                title="Required Purchase Value"
+                                value={entry.purchase}
+                                onChange={(ev) =>
+                                  setMasterDraft((d) => ({ ...d, [k]: { ...(d[k] || { qty: '', purchase: '', mrp: '' }), purchase: ev.target.value } }))
+                                }
+                              />
+                              <input
+                                type="number"
+                                className="w-20 px-1.5 py-1 rounded border border-slate-300 text-right font-mono text-xs focus:outline-none focus:border-indigo-500"
+                                placeholder="MRP"
+                                title="Required MRP Value"
+                                value={entry.mrp}
+                                onChange={(ev) =>
+                                  setMasterDraft((d) => ({ ...d, [k]: { ...(d[k] || { qty: '', purchase: '', mrp: '' }), mrp: ev.target.value } }))
+                                }
+                              />
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
       </div>
     </div>
   );

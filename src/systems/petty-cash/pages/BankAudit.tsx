@@ -186,8 +186,11 @@ function reconcile(g: GroupedTally, entries = deposits(g)) {
     };
   });
 }
-function buildDepositsFromAudit(item: any, bankList: Bank[]): Deposit[] {
-  const bankNameById = new Map(bankList.map((b) => [b.id, b.bank_name]));
+function buildDepositsFromAudit(
+  item: any,
+  bankList: { id: string | number; bank_name: string }[],
+): Deposit[] {
+  const bankNameById = new Map(bankList.map((b) => [Number(b.id), b.bank_name]));
   const entries: Deposit[] = [];
   for (const [mode, , amountCol, dateCol] of modes) {
     const bankId = item[`${mode.toLowerCase()}_bank`];
@@ -214,7 +217,11 @@ function readDetails(id: string, updatedAt: string) {
   } catch {}
   return {};
 }
-function payload(g: GroupedTally, draft: Draft, banks: Bank[]) {
+function payload(
+  g: GroupedTally,
+  draft: Draft,
+  banks: { id: string | number; bank_name: string }[],
+) {
   const lines = reconcile(g, draft.entries);
   const fields: Record<string, number | string | null> = {};
   for (const l of lines) {
