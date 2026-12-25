@@ -1,3 +1,4 @@
+import { bankAuditPages } from '../utils/bankAuditAccess';
 import {
   ClipboardList,
   Users,
@@ -337,7 +338,7 @@ export const getVisibleSystems = (user) => {
       if (sub.label === 'Work Details') labelsToCheck.push('Work Records');
       if (sub.label === 'User & System Access') labelsToCheck.push('Master Setting');
       if (sub.label === 'Petty Cash Form Entry') labelsToCheck.push('Form Entry', 'Petty Cash Form Entry', 'Petty Cash Form', 'Petty Cash');
-      if (sub.label === 'Bank Audit') labelsToCheck.push('Bank Audit', 'bank audit', 'bank-audit', 'bankaudit');
+      if (sub.label === 'Bank Audit') labelsToCheck.push('bank-audit', 'bankaudit', ...bankAuditPages);
       if (sub.label === 'Cash Tally Counter') labelsToCheck.push('Cash Tally Counter', 'Cash Tally', 'Counter', 'Cash Tally - Counter 1', 'Cash Tally - Counter 2', 'Cash Tally - Counter 3');
       if (sub.label === 'Financial Reports') labelsToCheck.push('Financial Reports', 'Reports', 'financialreports');
       // business-overview: Feedback, Help Center and Gift Stock pages are granted individually by their own label

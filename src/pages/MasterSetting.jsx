@@ -1,3 +1,4 @@
+import { bankAuditPages, expandBankAuditAccess } from "../utils/bankAuditAccess";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useLocation, Navigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -128,9 +129,9 @@ const AVAILABLE_SYSTEMS = [
           "Form Entry",
           "Cash Tally Counter",
           "Financial Reports",
-          "Bank Audit",
         ],
       },
+      { title: "BANK AUDIT", pages: bankAuditPages },
     ],
   },
   {
@@ -1482,6 +1483,7 @@ export default function MasterSetting() {
       permObj = getAllModifyPermissions();
     }
 
+    permObj = Object.fromEntries(expandBankAuditAccess(Object.keys(permObj)).map(key => [key, key]));
     setAccessPermissions(permObj);
     const initialArray = Object.keys(permObj);
     setRawJsonText(JSON.stringify(initialArray, null, 2));
@@ -1608,6 +1610,7 @@ export default function MasterSetting() {
       } else if (parsed && typeof parsed === "object") {
         updated = { ...parsed };
       }
+      updated = Object.fromEntries(expandBankAuditAccess(Object.keys(updated)).map(key => [key, key]));
       setAccessPermissions(updated);
       setJsonError("");
     } catch (err) {
@@ -3402,7 +3405,7 @@ export default function MasterSetting() {
                                               }`}
                                             />
                                             <span className="text-xs font-bold text-slate-800 tracking-tight font-sans truncate">
-                                              {pg}
+                                              {sec.title === "BANK AUDIT" ? pg.replace("Bank Audit - ", "") : pg}
                                             </span>
                                             {currentLevel === "modify" && (
                                               <span className="px-1.5 py-0.5 bg-[#4353FF]/20 text-[#3544D9] font-mono font-bold text-[9px] uppercase tracking-wider rounded">
