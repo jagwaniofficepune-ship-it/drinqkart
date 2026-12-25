@@ -66,7 +66,7 @@ input[type=number] {
 }
 
 .audit-grid .audit-cards {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .audit-grid[data-store="true"] th {
@@ -78,12 +78,6 @@ input[type=number] {
   line-height: 1.2;
 }
 
-@container audit (min-width: 840px) {
-  .audit-grid[data-store="true"] :is(th, td):nth-child(n+3) {
-    text-align: center;
-  }
-}
-
 @container audit (max-width: 1000px) {
   .audit-grid table {
     font-size: 11px;
@@ -92,7 +86,7 @@ input[type=number] {
 
 @container audit (max-width: 839px) {
   .audit-grid .audit-cards {
-    grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(170px, 23%)), 1fr));
   }
   .audit-grid :is(table, tbody) {
     display: block;

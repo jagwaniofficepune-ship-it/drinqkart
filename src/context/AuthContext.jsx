@@ -286,6 +286,7 @@ const syncSubsystemSessions = (userObj) => {
   localStorage.setItem(
     "currentUser",
     JSON.stringify({
+      employee_id: userObj.employee_id,
       username: userObj.user_name || userObj.username || "",
       name: userObj.user_name || userObj.username || "User",
       role: userObj.role || "user",
