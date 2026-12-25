@@ -19,12 +19,18 @@ export default function MasterIms() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: masterRows, error } = await supabase
-        .from('master_ims')
-        .select('shop_name, liquor_type, category, bii_bio, req_qty, req_purchase, req_mrp');
+      const [{ data: masterRows, error }, storesRes] = await Promise.all([
+        supabase
+          .from('master_ims')
+          .select('shop_name, liquor_type, category, bii_bio, req_qty, req_purchase, req_mrp'),
+        supabase.from('shop').select('shop_name'),
+      ]);
       if (error) throw error;
 
       const shopSet = new Set();
+      (storesRes.data || []).forEach((s) => {
+        if (s.shop_name) shopSet.add(s.shop_name);
+      });
       const gMap = new Map();
       (masterRows || []).forEach((r) => {
         if (r.shop_name) shopSet.add(r.shop_name);
@@ -112,10 +118,14 @@ export default function MasterIms() {
           .from('master_ims')
           .upsert(rowsToSave, { onConflict: 'shop_name,liquor_type,category,bii_bio' });
         if (error) throw error;
+        console.log('Master IMS saved:', rowsToSave);
+      } else {
+        console.warn('Master IMS: no rows to save', { groups, shops, draft });
       }
       toast.success('Master IMS saved');
       await loadData();
     } catch (err) {
+      console.error('Master IMS save error:', err);
       toast.error(err.message || 'Failed to save Master IMS');
     } finally {
       setSaving(false);
@@ -125,7 +135,7 @@ export default function MasterIms() {
   const handleAddRow = () => {
     const liquorType = newRow.liquorType.trim().toUpperCase();
     const category = newRow.category.trim().toUpperCase();
-    const biobii = newRow.biobii.trim().toUpperCase() || '—';
+    const biobii = newRow.biobii.trim().toUpperCase() || 'BII';
     if (!liquorType || !category) {
       toast.error('Enter Liquor Type and Category');
       return;
@@ -242,13 +252,22 @@ export default function MasterIms() {
           <table className="w-full text-left text-xs whitespace-nowrap border-collapse">
             <thead className="bg-slate-800 text-slate-200 uppercase font-bold text-[10px] tracking-wider sticky top-0 z-10">
               <tr>
-                <th className="px-3 py-3">Liquor Type</th>
-                <th className="px-3 py-3">Category</th>
-                <th className="px-3 py-3">BII/BIO</th>
+                <th rowSpan={2} className="px-3 py-3">Liquor Type</th>
+                <th rowSpan={2} className="px-3 py-3">Category</th>
+                <th rowSpan={2} className="px-3 py-3">BII/BIO</th>
                 {visibleShops.map((s) => (
-                  <th key={s} className="px-3 py-3 text-center border-l border-slate-600">
-                    {s} (Qty / Purchase / MRP)
+                  <th key={s} colSpan={3} className="px-3 py-2 text-center border-l border-slate-600">
+                    {s}
                   </th>
+                ))}
+              </tr>
+              <tr>
+                {visibleShops.map((s) => (
+                  <React.Fragment key={s}>
+                    <th className="px-3 py-2 text-right border-l border-slate-600">Closing Qty</th>
+                    <th className="px-3 py-2 text-right">Purchase Value</th>
+                    <th className="px-3 py-2 text-right">MRP Value</th>
+                  </React.Fragment>
                 ))}
               </tr>
             </thead>
@@ -274,59 +293,42 @@ export default function MasterIms() {
                     {visibleShops.map((s) => {
                       const k = `${s}||${g.liquorType}||${g.category}||${g.biobii}`;
                       const entry = draft[k] || { qty: '', purchase: '', mrp: '' };
-                      const handleAddRow = () => {
-    const liquorType = newRow.liquorType.trim().toUpperCase();
-    const category = newRow.category.trim().toUpperCase();
-    const biobii = newRow.biobii.trim().toUpperCase() || '—';
-    if (!liquorType || !category) {
-      toast.error('Enter Liquor Type and Category');
-      return;
-    }
-    const key = [liquorType, category, biobii].join('||');
-    if (groups.some((g) => g.key === key)) {
-      toast.error('This group already exists');
-      return;
-    }
-    setGroups((prev) => [{ key, liquorType, category, biobii }, ...prev]);
-    setNewRow({ liquorType: '', category: '', biobii: 'BII' });
-    toast.success('Row added — enter values and click Save All');
-  };
-
-  return (
-                        <td key={s} className="px-2 py-1.5 border-l border-slate-200">
-                          <div className="flex items-center justify-end gap-1">
+                      return (
+                        <React.Fragment key={s}>
+                          <td className="px-2 py-1.5 border-l border-slate-200 text-right">
                             <input
                               type="number"
-                              className="w-16 px-1.5 py-1 rounded border border-slate-300 text-right font-mono text-xs focus:outline-none focus:border-indigo-500"
-                              placeholder="Qty"
-                              title="Required Qty"
+                              className="w-20 px-2 py-1 rounded border border-slate-300 text-right font-mono text-xs focus:outline-none focus:border-indigo-500"
+                              placeholder="0"
                               value={entry.qty}
                               onChange={(ev) =>
                                 setDraft((d) => ({ ...d, [k]: { ...(d[k] || { qty: '', purchase: '', mrp: '' }), qty: ev.target.value } }))
                               }
                             />
+                          </td>
+                          <td className="px-2 py-1.5 text-right">
                             <input
                               type="number"
-                              className="w-20 px-1.5 py-1 rounded border border-slate-300 text-right font-mono text-xs focus:outline-none focus:border-indigo-500"
-                              placeholder="Purchase"
-                              title="Required Purchase Value"
+                              className="w-24 px-2 py-1 rounded border border-slate-300 text-right font-mono text-xs focus:outline-none focus:border-indigo-500"
+                              placeholder="0.00"
                               value={entry.purchase}
                               onChange={(ev) =>
                                 setDraft((d) => ({ ...d, [k]: { ...(d[k] || { qty: '', purchase: '', mrp: '' }), purchase: ev.target.value } }))
                               }
                             />
+                          </td>
+                          <td className="px-2 py-1.5 text-right">
                             <input
                               type="number"
-                              className="w-20 px-1.5 py-1 rounded border border-slate-300 text-right font-mono text-xs focus:outline-none focus:border-indigo-500"
-                              placeholder="MRP"
-                              title="Required MRP Value"
+                              className="w-24 px-2 py-1 rounded border border-slate-300 text-right font-mono text-xs focus:outline-none focus:border-indigo-500"
+                              placeholder="0.00"
                               value={entry.mrp}
                               onChange={(ev) =>
                                 setDraft((d) => ({ ...d, [k]: { ...(d[k] || { qty: '', purchase: '', mrp: '' }), mrp: ev.target.value } }))
                               }
                             />
-                          </div>
-                        </td>
+                          </td>
+                        </React.Fragment>
                       );
                     })}
                   </tr>
