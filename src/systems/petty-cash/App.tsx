@@ -109,7 +109,7 @@ function MainApp() {
       case "petty-cash":
         return <PettyCash onClose={() => setActiveTab("cash-tally-counter")} />;
       case "bank-audit":
-        return <BankAudit />;
+        return hasPageAccess("Bank Audit") ? <BankAudit /> : null;
       case "reports":
         return <Reports />;
       case "settings":

@@ -32,6 +32,7 @@ import BusinessOverviewApp from './systems/business-overview/App';
 import StockBalanceDashboard from './systems/business-overview/pages/StockBalanceDashboard';
 import StockBalance from './systems/business-overview/pages/StockBalance';
 import ValuationReport from './systems/business-overview/pages/ValuationReport';
+import MasterIms from './systems/business-overview/pages/MasterIms';
 import CurrentStock from './systems/business-overview/pages/CurrentStock';
 import NotSoldStock from './systems/business-overview/pages/NotSoldStock';
 import ReqStockReport from './systems/business-overview/pages/ReqStockReport';
@@ -224,6 +225,14 @@ const AppLayout = () => {
             element={
               <ConsoleRoute systemId="purchase">
                 <PurchaseApp />
+              </ConsoleRoute>
+            }
+          />
+          <Route
+            path="/systems/master-setting/master-ims"
+            element={
+              <ConsoleRoute systemId="master-setting">
+                <MasterIms />
               </ConsoleRoute>
             }
           />

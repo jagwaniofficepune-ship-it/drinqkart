@@ -1,6 +1,7 @@
 // src/contexts/AuthContext.tsx
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { supabase } from '../supabase';
+import { bankAuditAccess, bankAuditPages } from '../../../utils/bankAuditAccess';
 
 // ----- Types -----
 
@@ -102,6 +103,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const userData = JSON.parse(decodeURIComponent(authData));
         if (userData) {
           const mappedUser: User = {
+            employee_id: userData.employee_id,
             username: userData.user_name || userData.username || userData.name || "User",
             name: userData.user_name || userData.username || userData.name || "User",
             role: userData.role || "user",
@@ -130,6 +132,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (saved) {
       try {
         const parsed = JSON.parse(saved) as User;
+        // Older portal sessions omitted the employee code from currentUser.
+        if (parsed.employee_id == null && parsed.username) {
+          try {
+            const portal = JSON.parse(localStorage.getItem('drinqkart_user') || 'null');
+            if (parsed.username === (portal?.user_name || portal?.username)) {
+              parsed.employee_id = portal.employee_id;
+            }
+          } catch {
+            // Keep the existing session if the portal cache is unreadable.
+          }
+        }
         // Normalize pages to an array instead of discarding valid sessions
         parsed.pages = Array.isArray(parsed.pages) ? parsed.pages : parsePages(parsed.pages);
         return parsed;
@@ -150,6 +163,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           const parsedPages = parsePages(u.page_access || u.pages);
           return {
             username: u.user_name || u.username || '',
+            employee_id: u.employee_id,
             name: u.user_name || u.username || 'User',
             role: u.role || 'user',
             master_user_system_page_access: u.master_user_system_page_access,
@@ -330,6 +344,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         const userData: User = {
           username: inputUser,
+          employee_id: data.employee_id,
           name,
           role,
           pages,
@@ -431,6 +446,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const masterPermissions = getMasterPermissions();
 
     if (masterPermissions.length > 0) {
+      if (pageName === 'Bank Audit' || bankAuditPages.includes(pageName)) {
+        return bankAuditAccess(masterPermissions, pageName);
+      }
       // Parse permission keys if they are structured like "system.page.access"
       const userPages = masterPermissions.map(p => {
         const parts = p.split('.');
@@ -462,6 +480,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     // If masterPermissions exist, check for explicit .modify / (Modify) permission
     if (masterPermissions.length > 0) {
+      if (pageName === 'Bank Audit' || bankAuditPages.includes(pageName)) {
+        return bankAuditAccess(masterPermissions, pageName, true);
+      }
       const hasDottedModify = masterPermissions.some(p => {
         const parts = p.split('.');
         if (parts.length >= 3) {
