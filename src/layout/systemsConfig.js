@@ -127,6 +127,7 @@ export const systems = [
       { label: 'Expenses', to: '/systems/master-setting/Expenses' },
       { label: 'Shop Visit Checklist', to: '/systems/master-setting/shop-visit' },
       { label: 'Scheme Master', to: '/systems/master-setting/scheme-master' },
+      { label: 'Master IMS', to: '/systems/master-setting/master-ims' },
     ]
   },
   {
@@ -378,6 +379,9 @@ export const getVisibleSystems = (user) => {
         }
         if (sub.label === 'Scheme Master') {
           labelsToCheck.push('Scheme Master', 'Scheme Discussions', 'Scheme Parties', 'Master Setting');
+        }
+        if (sub.label === 'Master IMS') {
+          labelsToCheck.push('Master IMS', 'Master Setting');
         }
         if (sub.label === 'User & System Access') {
           labelsToCheck.push('User & System Access', 'Master Setting', 'User Access');
