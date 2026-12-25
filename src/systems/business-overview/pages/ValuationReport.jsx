@@ -12,7 +12,17 @@ const fmtQty = (n) => Number(n || 0).toLocaleString('en-IN', { maximumFractionDi
 const fmtMoney = (n) =>
   Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const KPI_OPTIONS = ['Purchase Value', 'MRP Value'];
+const metrics = [
+  { label: 'Closing Qty', field: 'qty', format: fmtQty },
+  { label: 'Purchase Value', field: 'purchase', format: fmtMoney },
+  { label: 'MRP Value', field: 'mrp', format: fmtMoney },
+];
+const KPI_OPTIONS = metrics.map(({ label }) => label);
+const dimensions = [
+  { label: 'Liquor Type', field: 'liquor_type' },
+  { label: 'Category', field: 'subhead' },
+  { label: 'Types (BII/BIO)', field: 'type5' },
+];
 
 const groupKey =(r) => [r.liquor_type || '—', r.subhead || '—', r.type5 || '—'].join('||');
 
@@ -30,10 +40,14 @@ export default function ValuationReport() {
   const [endDate, setEndDate] = useState(() => getDefaultDateRange().end);
   const [snapshotDate, setSnapshotDate] = useState(''); // snapshot actually valued (latest one inside the range)
   const [selectedShops, setSelectedShops] = useState(() => new Set());
-  // Value Type: tick Purchase Value, MRP Value or both; nothing ticked shows both
+  const [filters, setFilters] = useState(() =>
+    Object.fromEntries(dimensions.map(({ field }) => [field, new Set()]))
+  );
+  const filterOptions = useMemo(() => dimensions.map(({ label, field }) => ({
+    label, field, options: [...new Set(rows.map((row) => row[field] || '—'))].sort(),
+  })), [rows]);
   const [kpiSel, setKpiSel] = useState(() => new Set(KPI_OPTIONS));
-  const showPurchase = kpiSel.size === 0 || kpiSel.has('Purchase Value');
-  const showMrp = kpiSel.size === 0 || kpiSel.has('MRP Value');
+  const visibleMetrics = metrics.filter(({ label }) => !kpiSel.size || kpiSel.has(label));
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState(new Set());
   const latestRequestRef = useRef(0);
@@ -105,6 +119,7 @@ export default function ValuationReport() {
     rows.forEach((r) => {
       const shop = r.store_name;
       if (selectedShops.size > 0 && !selectedShops.has(shop)) return;
+      if (dimensions.some(({ field }) => filters[field].size && !filters[field].has(r[field] || '—'))) return;
       if (term) {
         const hay = `${r.item_description || ''} ${r.item_id || ''} ${r.subhead || ''} ${r.liquor_type || ''} ${r.type5 || ''}`.toLowerCase();
         if (!hay.includes(term)) return;
@@ -155,7 +170,7 @@ export default function ValuationReport() {
           a.biobii.localeCompare(b.biobii)
       );
     return { groups: list, grand: { cells: grandCells, total } };
-  }, [rows, shops, selectedShops, search]);
+  }, [rows, shops, selectedShops, filters, search]);
 
   const toggle = (key) =>
     setExpanded((prev) => {
@@ -165,23 +180,18 @@ export default function ValuationReport() {
       return next;
     });
 
-  // Qty plus one column per selected value basis, for each shop and the total
-  const perShopCols = 1 + (showPurchase ? 1 : 0) + (showMrp ? 1 : 0);
+  const perShopCols = visibleMetrics.length;
   const colCount = 4 + (shops.length + 1) * perShopCols;
 
   const renderCells = (cells, total, cls = '') => (
     <>
       {[...shops.map((s) => [s, cells[s] || emptyCell(), false]), ['TOTAL', total, true]].map(([s, c, isTotal]) => (
         <React.Fragment key={s}>
-          <td className={`px-3 py-2 text-right font-mono border-l ${isTotal ? 'border-slate-300 font-bold' : 'border-slate-200'} ${cls}`}>
-            {fmtQty(c.qty)}
-          </td>
-          {showPurchase && (
-            <td className={`px-3 py-2 text-right font-mono ${isTotal ? 'font-bold' : ''} ${cls}`}>{fmtMoney(c.purchase)}</td>
-          )}
-          {showMrp && (
-            <td className={`px-3 py-2 text-right font-mono ${isTotal ? 'font-bold' : ''} ${cls}`}>{fmtMoney(c.mrp)}</td>
-          )}
+          {visibleMetrics.map(({ field, format }, index) => (
+            <td key={field} className={`px-3 py-2 text-right font-mono ${index === 0 ? 'border-l' : ''} ${isTotal ? 'border-slate-300 font-bold' : 'border-slate-200'} ${cls}`}>
+              {format(c[field])}
+            </td>
+          ))}
         </React.Fragment>
       ))}
     </>
@@ -276,6 +286,17 @@ export default function ValuationReport() {
           />
         </div>
 
+        {filterOptions.map(({ label, field, options }) => (
+          <div className="w-44" key={field}>
+            <MultiSelectDropdown
+              label={label}
+              options={options}
+              selected={filters[field]}
+              onChange={(selected) => setFilters((prev) => ({ ...prev, [field]: selected }))}
+            />
+          </div>
+        ))}
+
         <div className="w-44">
           <MultiSelectDropdown
             label="Value Type"
@@ -309,9 +330,9 @@ export default function ValuationReport() {
               <tr>
                 {[...shops, 'TOTAL'].map((s) => (
                   <React.Fragment key={s}>
-                    <th className="px-3 py-2 text-right border-l border-slate-600">Closing Qty</th>
-                    {showPurchase && <th className="px-3 py-2 text-right">Purchase Value</th>}
-                    {showMrp && <th className="px-3 py-2 text-right">MRP Value</th>}
+                    {visibleMetrics.map(({ label, field }, index) => (
+                      <th key={field} className={`px-3 py-2 text-right ${index === 0 ? 'border-l border-slate-600' : ''}`}>{label}</th>
+                    ))}
                   </React.Fragment>
                 ))}
               </tr>
