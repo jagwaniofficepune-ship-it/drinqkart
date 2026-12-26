@@ -82,6 +82,28 @@ export default function CurrentStock() {
     [rows, typeFilter]
   );
 
+  // Category (subhead) summary for the sub-navbar, respecting Shop & Liquor Type filters
+  const categorySummary = useMemo(() => {
+    const map = new Map();
+    let totalQty = 0;
+    let totalBox = 0;
+    rows.forEach((r) => {
+      if (shopFilter && r.store_name !== shopFilter) return;
+      if (typeFilter && r.liquor_type !== typeFilter) return;
+      const cat = r.subhead || '—';
+      const closing = Number(r.closing_qty) || 0;
+      const box = toBox(closing, Number(r.bottles_per_case) || 0);
+      totalQty += closing;
+      totalBox += box;
+      const prev = map.get(cat) || { name: cat, qty: 0, box: 0 };
+      prev.qty += closing;
+      prev.box += box;
+      map.set(cat, prev);
+    });
+    const list = [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+    return { total: { qty: totalQty, box: totalBox }, list };
+  }, [rows, shopFilter, typeFilter]);
+
   // One line per item, summed over the selected shop(s)
   const items = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -175,6 +197,37 @@ export default function CurrentStock() {
   return (
     <div className="w-full max-w-full min-w-0 p-3 sm:p-4 md:p-6 space-y-4 overflow-x-hidden flex flex-col flex-1">
       <Toaster position="top-right" />
+
+      {/* Category (Subhead) Sub-Navbar */}
+      {categorySummary.list.length > 0 && (
+        <div className="bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-2 overflow-x-auto min-w-0">
+          {categorySummary.list.map((cat) => {
+            const active = categoryFilter === cat.name;
+            return (
+              <button
+                key={cat.name}
+                type="button"
+                onClick={() => { setCategoryFilter(active ? '' : cat.name); setPage(1); }}
+                className={`shrink-0 px-3.5 py-2 rounded-xl border text-left transition cursor-pointer ${
+                  active
+                    ? 'border-indigo-600 bg-indigo-50 text-indigo-800 shadow-xs'
+                    : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+                }`}
+              >
+                <div className="text-xs font-extrabold whitespace-nowrap">{cat.name}</div>
+                <div className="text-[11px] whitespace-nowrap mt-1">
+                  <span className={`font-bold ${active ? 'text-indigo-700' : 'text-slate-700'}`}>Qty:</span>{' '}
+                  <span className={`font-medium ${active ? 'text-indigo-600' : 'text-slate-500'}`}>{fmtQty(cat.qty)}</span>
+                </div>
+                <div className="text-[11px] whitespace-nowrap mt-0.5">
+                  <span className={`font-bold ${active ? 'text-indigo-700' : 'text-slate-700'}`}>Box:</span>{' '}
+                  <span className={`font-medium ${active ? 'text-indigo-600' : 'text-slate-500'}`}>{fmtBox(cat.box)}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Header */}
       <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-w-0">
