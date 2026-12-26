@@ -238,7 +238,6 @@ function payload(g: GroupedTally, draft: Draft, banks: Bank[], employeeId: strin
   for (const l of lines) {
     const ids = new Set(l.payments.map(e => e.bankId));
     fields[`${l.mode.toLowerCase()}_bank`] = ids.size === 1 ? l.payments[0].bankId ?? null : null;
-    if (l.mode === "Card") continue;
     fields[l.amount] = l.verified;
     fields[l.date] =
       l.payments
@@ -258,11 +257,7 @@ function payload(g: GroupedTally, draft: Draft, banks: Bank[], employeeId: strin
     tally_id: g.tally_id,
     checked_by: checkedBy,
     narration: draft.narration || null,
-    total_diff: round(
-      lines
-        .filter((l) => l.mode !== "Card")
-        .reduce((sum, l) => sum + l.balance, 0),
-    ),
+    total_diff: round(lines.reduce((sum, l) => sum + l.balance, 0)),
     updated_at: new Date().toISOString(),
   };
 }
