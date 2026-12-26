@@ -238,7 +238,7 @@ const AVAILABLE_SYSTEMS = [
     sections: [
       {
         title: "STOCK BALANCE MANAGEMENT",
-        pages: ["Stock Balance Sheet", "Valuation Report", "Current Stock", "Stock Report", "Stock Report 2", "Not Sold Stock", "Req Stock Report", "BIO order dashboard"],
+        pages: ["Stock Balance Sheet", "Valuation Report", "Current Stock", "Brand Wise Sales", "Stock Report", "Stock Report 2", "Not Sold Stock", "Req Stock Report", "BIO order dashboard"],
       },
     ],
   },

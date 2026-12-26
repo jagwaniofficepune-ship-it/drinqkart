@@ -218,6 +218,7 @@ export const systems = [
       { label: 'Valuation Report', to: '/systems/ims/valuation' },
       { label: 'Current Stock', to: '/systems/ims/current' },
       { label: 'Brand Report', to: '/systems/ims/brand-report' },
+      { label: 'Brand Wise Sales', to: '/systems/ims/brand-wise-sales' },
       { label: 'Stock Report', to: '/systems/ims/report' },
       { label: 'Stock Report 2', to: '/systems/ims/report-2' },
       { label: 'Not Sold Stock', to: '/systems/ims/not-sold' },
