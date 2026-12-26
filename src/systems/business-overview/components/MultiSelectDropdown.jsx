@@ -8,6 +8,8 @@ export default function MultiSelectDropdown({
   selected = new Set(),
   onChange,
   icon: Icon,
+  compact = false,
+  alignEnd = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -54,7 +56,7 @@ export default function MultiSelectDropdown({
 
   const isNoneSelected = selected.size === 0;
 
-  let buttonText = "All";
+  let buttonText = compact ? `All ${label}` : "All";
   if (!isNoneSelected) {
     if (selected.size <= 2) {
       buttonText = Array.from(selected).join(", ");
@@ -64,16 +66,24 @@ export default function MultiSelectDropdown({
   }
 
   return (
-    <div className="flex flex-col gap-1 min-w-[140px] flex-1 relative" ref={dropdownRef}>
-      <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
+    <div className={compact ? "relative min-w-0" : "flex flex-col gap-1 min-w-[140px] flex-1 relative"} ref={dropdownRef}
+      onKeyDown={e => {
+        if (e.key === "Escape" && isOpen) {
+          setIsOpen(false);
+          dropdownRef.current.querySelector("button").focus();
+        }
+      }}>
+      {!compact && <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
         {Icon && <Icon className="w-3 h-3 text-indigo-600 shrink-0" />}
         <span>{label}</span>
-      </label>
+      </label>}
 
       <button
         type="button"
+        aria-expanded={isOpen}
+        aria-label={`Filter ${label}: ${buttonText}`}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`w-full px-3 py-2 text-xs font-semibold rounded-xl border flex items-center justify-between gap-1.5 transition-all text-left shadow-2xs ${
+        className={`w-full ${compact ? 'h-7 px-2 rounded-lg' : 'px-3 py-2 rounded-xl'} text-xs font-semibold border flex items-center justify-between gap-1.5 transition-all text-left shadow-2xs ${
           !isNoneSelected
             ? "bg-indigo-50/80 border-indigo-300 text-indigo-950 font-bold ring-2 ring-indigo-200/50"
             : "bg-white border-[#badbf4] text-slate-700 hover:border-indigo-400"
@@ -95,7 +105,7 @@ export default function MultiSelectDropdown({
       </button>
 
       {isOpen && (
-        <div className="absolute top-[calc(100%+4px)] left-0 min-w-[210px] w-full max-w-[280px] bg-white rounded-xl shadow-xl border border-[#badbf4] z-50 p-2 flex flex-col gap-2">
+        <div className={`absolute top-[calc(100%+4px)] ${alignEnd ? 'right-0 lg:left-0 lg:right-auto' : 'left-0'} min-w-[210px] w-full max-w-[280px] bg-white rounded-xl shadow-xl border border-[#badbf4] z-50 p-2 flex flex-col gap-2`}>
           <div className="flex items-center justify-between px-1 pb-1.5 border-b border-slate-100 text-[11px]">
             <button
               type="button"

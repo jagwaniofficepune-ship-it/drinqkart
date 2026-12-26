@@ -113,6 +113,7 @@
   border-radius: 3px 3px 0 0;
 }
 .dk-body { padding: 12px 12px 10px; gap: 12px }
+.dk-body:has(.petty-cash-root[data-page="bank-audit"]) { column-gap: 6px }
 .dk-body > main { background: var(--dk-page) }
 .dk-body > main > .md\:p-4 { padding: 0 0 12px }
 .dk-badge {

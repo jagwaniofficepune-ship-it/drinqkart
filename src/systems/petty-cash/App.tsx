@@ -120,7 +120,7 @@ function MainApp() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f7fa] petty-cash-root font-sans antialiased text-slate-800">
+    <div data-page={activeTab} className="min-h-screen bg-[#f5f7fa] petty-cash-root font-sans antialiased text-slate-800">
       {toast && (
         <Toast
           message={toast.message}
@@ -146,7 +146,7 @@ function MainApp() {
         </header>}
 
         <main className="flex-1 pt-5">
-          <div className="max-w-7xl mx-auto animate-fadeIn">
+          <div className={activeTab === "bank-audit" ? "w-full min-w-0 animate-fadeIn" : "max-w-7xl mx-auto animate-fadeIn"}>
             {renderPage()}
           </div>
         </main>

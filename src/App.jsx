@@ -35,6 +35,7 @@ import ValuationReport from './systems/business-overview/pages/ValuationReport';
 import MasterIms from './systems/business-overview/pages/MasterIms';
 import CurrentStock from './systems/business-overview/pages/CurrentStock';
 import BrandReport from './systems/business-overview/pages/BrandReport';
+import MonthlyReport from './systems/business-overview/pages/MonthlyReport';
 import NotSoldStock from './systems/business-overview/pages/NotSoldStock';
 import ReqStockReport from './systems/business-overview/pages/ReqStockReport';
 import BioOrderDashboard from './systems/business-overview/pages/BioOrderDashboard';
@@ -291,6 +292,14 @@ const AppLayout = () => {
             element={
               <ConsoleRoute systemId="stock-report">
                 <BrandReport />
+              </ConsoleRoute>
+            }
+          />
+          <Route
+            path="/systems/ims/monthly-report"
+            element={
+              <ConsoleRoute systemId="stock-report">
+                <MonthlyReport />
               </ConsoleRoute>
             }
           />
