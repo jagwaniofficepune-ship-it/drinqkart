@@ -10,9 +10,10 @@ import {
   invalidateStockCache
 } from '../stock/stockData';
 
-const fmtMoney = (n) =>
-  Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+const fmtBox = (n) =>
+  Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtPct = (n) => `${Number(n || 0).toFixed(1)}%`;
+const toBox = (qty, bottlesPerCase) => (bottlesPerCase > 0 ? qty / bottlesPerCase : 0);
 
 const csvCell = (v) => {
   const s = String(v ?? '');
@@ -27,6 +28,7 @@ export default function BrandReport() {
   const [loading, setLoading] = useState(false);
   const [shopFilter, setShopFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
+  const [brandFilter, setBrandFilter] = useState('');
   const [thresholdInput, setThresholdInput] = useState('80');
   const threshold = Math.min(100, Math.max(0, Number(thresholdInput) || 0));
   const [search, setSearch] = useState('');
@@ -43,7 +45,7 @@ export default function BrandReport() {
     } catch (err) {
       if (requestId !== latestRequestRef.current) return;
       console.error('Brand report fetch error:', err);
-      toast.error('Failed to load sales data: ' + (err.message || 'unknown error'));
+      toast.error('Failed to load stock data: ' + (err.message || 'unknown error'));
       setRows([]);
     } finally {
       if (requestId === latestRequestRef.current) setLoading(false);
@@ -67,42 +69,53 @@ export default function BrandReport() {
     () => [...new Set(rows.map((r) => r.liquor_type).filter(Boolean))].sort(),
     [rows]
   );
+  const brands = useMemo(
+    () => [...new Set(rows.map((r) => (r.brand_name || r.brand_id || '').trim()).filter(Boolean))].sort(),
+    [rows]
+  );
+
+  const latestSnap = useMemo(() => {
+    let max = '';
+    rows.forEach((r) => {
+      if (r.snapshot_date && r.snapshot_date > max) max = r.snapshot_date;
+    });
+    return max;
+  }, [rows]);
 
   const { paretoRows, grandTotal, vitalCount, trivialCount } = useMemo(() => {
     const map = new Map();
     rows.forEach((r) => {
+      if (latestSnap && r.snapshot_date !== latestSnap) return;
       if (shopFilter && r.store_name !== shopFilter) return;
       if (typeFilter && r.liquor_type !== typeFilter) return;
-      const saleQty = Number(r.qty_out) || 0;
-      const mrpRate = Number(r.mrp_bottle_rate) || 0;
-      const saleAmt = saleQty * mrpRate;
-      if (saleAmt <= 0) return;
 
-      const key = r.item_id || r.item_description;
-      if (!key) return;
-      const prev = map.get(key) || {
-        key,
-        name: r.item_description || r.item_id,
-        liquorType: r.liquor_type || '—',
-        subhead: r.subhead || '—',
-        saleAmount: 0
+      const closingQty = Number(r.closing_qty) || 0;
+      const box = toBox(closingQty, Number(r.bottles_per_case) || 0);
+      if (box <= 0) return;
+
+      const brand = (r.brand_name || r.brand_id || '—').trim();
+      if (brandFilter && brand !== brandFilter) return;
+      const prev = map.get(brand) || {
+        key: brand,
+        name: brand,
+        closingBox: 0
       };
-      prev.saleAmount += saleAmt;
-      map.set(key, prev);
+      prev.closingBox += box;
+      map.set(brand, prev);
     });
 
-    const sorted = [...map.values()].sort((a, b) => b.saleAmount - a.saleAmount);
-    const total = sorted.reduce((s, it) => s + it.saleAmount, 0);
-    const pctThreshold = Math.min(100, Math.max(1, Number(threshold) || 80));
+    const sorted = [...map.values()].sort((a, b) => b.closingBox - a.closingBox);
+    const total = sorted.reduce((s, it) => s + it.closingBox, 0);
+    const pctThreshold = Math.min(100, Math.max(0, Number(threshold) || 0));
 
     let cum = 0;
     let vital = 0;
     let trivial = 0;
 
     const computed = sorted.map((it, idx) => {
-      cum += it.saleAmount;
+      cum += it.closingBox;
       const cumPct = total > 0 ? (cum / total) * 100 : 0;
-      const indPct = total > 0 ? (it.saleAmount / total) * 100 : 0;
+      const indPct = total > 0 ? (it.closingBox / total) * 100 : 0;
       const isVital = cumPct <= pctThreshold;
       if (isVital) vital += 1;
       else trivial += 1;
@@ -110,22 +123,20 @@ export default function BrandReport() {
       return {
         ...it,
         rank: idx + 1,
-        cumulativeAmount: cum,
+        cumulativeBox: cum,
         cumulativePct: cumPct,
         individualPct: indPct,
         isVital,
         categoryLabel: isVital
           ? `TOP ${pctThreshold}% (Vital Few)`
           : `BOTTOM ${100 - pctThreshold}% (Trivial Many)`,
-        impactLabel: isVital ? 'KEY PRODUCT' : 'LOW IMPACT'
+        impactLabel: isVital ? 'KEY BRAND' : 'LOW IMPACT'
       };
     });
 
     const term = search.trim().toLowerCase();
     const filtered = term
-      ? computed.filter((r) =>
-          `${r.name} ${r.key} ${r.subhead}`.toLowerCase().includes(term)
-        )
+      ? computed.filter((r) => r.name.toLowerCase().includes(term))
       : computed;
 
     return {
@@ -134,15 +145,15 @@ export default function BrandReport() {
       vitalCount: vital,
       trivialCount: trivial
     };
-  }, [rows, shopFilter, typeFilter, threshold, search]);
+  }, [rows, latestSnap, shopFilter, typeFilter, brandFilter, threshold, search]);
 
   const exportCsv = () => {
     const out = [
       [
         'Rank',
-        'Product Name',
-        'Sale Amount (₹)',
-        'Cumulative Amount (₹)',
+        'Brand Name',
+        'Closing Box',
+        'Cumulative Box',
         'Cumulative %',
         'Individual %',
         'Category',
@@ -153,22 +164,22 @@ export default function BrandReport() {
       out.push([
         r.rank,
         r.name,
-        r.saleAmount.toFixed(0),
-        r.cumulativeAmount.toFixed(0),
+        r.closingBox.toFixed(2),
+        r.cumulativeBox.toFixed(2),
         `${r.cumulativePct.toFixed(1)}%`,
         `${r.individualPct.toFixed(1)}%`,
         r.categoryLabel,
         r.impactLabel
       ])
     );
-    out.push(['GRAND TOTAL', '', grandTotal.toFixed(0), '', '', '', '', '']);
+    out.push(['GRAND TOTAL', '', grandTotal.toFixed(2), '', '', '', '', '']);
     const blob = new Blob([out.map((r) => r.map(csvCell).join(',')).join('\n')], {
       type: 'text/csv;charset=utf-8;'
     });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `brand-pareto-report_${fromDate}_to_${toDate}.csv`;
+    a.download = `brand-report_${fromDate}_to_${toDate}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -188,8 +199,9 @@ export default function BrandReport() {
               Brand Report
             </h1>
             <p className="text-xs text-slate-500 font-medium mt-0.5">
-              Total Sale Amount: <b className="text-slate-700">₹{fmtMoney(grandTotal)}</b> · Products Analysed:{' '}
+              Total Closing Box: <b className="text-slate-700">{fmtBox(grandTotal)}</b> · Brands Analysed:{' '}
               <b className="text-slate-700">{vitalCount + trivialCount}</b>
+              {latestSnap && <> · valued as of <b className="text-slate-700">{latestSnap}</b></>}
             </p>
           </div>
         </div>
@@ -219,7 +231,7 @@ export default function BrandReport() {
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search product..."
+            placeholder="Search brand..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full h-9 pl-9 pr-4 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
@@ -286,6 +298,19 @@ export default function BrandReport() {
           </select>
         </div>
 
+        <div className="flex items-center gap-1.5 h-9 bg-slate-50 border border-slate-200 px-2.5 rounded-xl">
+          <select
+            value={brandFilter}
+            onChange={(e) => setBrandFilter(e.target.value)}
+            className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer max-w-48"
+          >
+            <option value="">All Brands</option>
+            {brands.map((b) => (
+              <option key={b} value={b}>{b}</option>
+            ))}
+          </select>
+        </div>
+
         <div className="flex items-center gap-1.5 h-9 bg-indigo-50/70 border border-indigo-200 px-2.5 rounded-xl">
           <span className="text-[11px] font-bold text-indigo-700">Threshold %:</span>
           <input
@@ -305,20 +330,20 @@ export default function BrandReport() {
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
-          <div className="text-[11px] font-semibold text-slate-500">Total Sale Amount</div>
-          <div className="text-lg font-bold text-indigo-700 mt-1 tabular-nums">₹{fmtMoney(grandTotal)}</div>
+          <div className="text-[11px] font-semibold text-slate-500">Total Closing Box</div>
+          <div className="text-lg font-bold text-indigo-700 mt-1 tabular-nums">{fmtBox(grandTotal)}</div>
         </div>
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
-          <div className="text-[11px] font-semibold text-slate-500">Products Analysed</div>
+          <div className="text-[11px] font-semibold text-slate-500">Brands Analysed</div>
           <div className="text-lg font-bold text-slate-900 mt-1 tabular-nums">{vitalCount + trivialCount}</div>
         </div>
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
           <div className="text-[11px] font-semibold text-slate-500">TOP {threshold}% (Vital Few)</div>
-          <div className="text-lg font-bold text-emerald-700 mt-1 tabular-nums">{vitalCount} products</div>
+          <div className="text-lg font-bold text-emerald-700 mt-1 tabular-nums">{vitalCount} brands</div>
         </div>
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
           <div className="text-[11px] font-semibold text-slate-500">BOTTOM {100 - threshold}% (Trivial Many)</div>
-          <div className="text-lg font-bold text-amber-700 mt-1 tabular-nums">{trivialCount} products</div>
+          <div className="text-lg font-bold text-amber-700 mt-1 tabular-nums">{trivialCount} brands</div>
         </div>
       </div>
 
@@ -329,9 +354,9 @@ export default function BrandReport() {
             <thead className="bg-[#1e293b] text-white text-[11px] uppercase tracking-wider sticky top-0 z-10">
               <tr>
                 <th className="px-3 py-3 font-semibold">Rank</th>
-                <th className="px-3 py-3 font-semibold">Product Name</th>
-                <th className="px-3 py-3 font-semibold text-right">Sale Amount (₹)</th>
-                <th className="px-3 py-3 font-semibold text-right">Cumulative Amount (₹)</th>
+                <th className="px-3 py-3 font-semibold">Brand Name</th>
+                <th className="px-3 py-3 font-semibold text-right">Closing Box</th>
+                <th className="px-3 py-3 font-semibold text-right">Cumulative Box</th>
                 <th className="px-3 py-3 font-semibold text-right">Cumulative %</th>
                 <th className="px-3 py-3 font-semibold text-right">Individual %</th>
                 <th className="px-3 py-3 font-semibold">Category</th>
@@ -344,14 +369,14 @@ export default function BrandReport() {
                   <td colSpan={8} className="text-center py-12 text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <RefreshCw size={20} className="animate-spin text-indigo-600" />
-                      <span className="text-xs font-semibold text-slate-600">Loading sales data...</span>
+                      <span className="text-xs font-semibold text-slate-600">Loading stock data...</span>
                     </div>
                   </td>
                 </tr>
               ) : paretoRows.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-4 py-12 text-center text-slate-400">
-                    No sales data found for the selected filters.
+                    No closing stock data found for the selected filters.
                   </td>
                 </tr>
               ) : (
@@ -359,36 +384,34 @@ export default function BrandReport() {
                   <tr key={r.key} className="hover:bg-slate-50/80 transition-colors">
                     <td className="px-3 py-2.5 font-semibold text-slate-700">{r.rank}</td>
                     <td className="px-3 py-2.5 font-medium text-slate-900">{r.name}</td>
-                    <td className="px-3 py-2.5 text-right font-semibold text-slate-900">
-                      {fmtMoney(r.saleAmount)}
+                    <td className="px-3 py-2.5 text-right font-semibold text-slate-900 tabular-nums">
+                      {fmtBox(r.closingBox)}
                     </td>
-                    <td className="px-3 py-2.5 text-right text-slate-600">
-                      {fmtMoney(r.cumulativeAmount)}
+                    <td className="px-3 py-2.5 text-right text-slate-600 tabular-nums">
+                      {fmtBox(r.cumulativeBox)}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-semibold text-indigo-700">
+                    <td className="px-3 py-2.5 text-right font-semibold text-indigo-700 tabular-nums">
                       {fmtPct(r.cumulativePct)}
                     </td>
-                    <td className="px-3 py-2.5 text-right text-slate-600">
+                    <td className="px-3 py-2.5 text-right text-slate-600 tabular-nums">
                       {fmtPct(r.individualPct)}
                     </td>
                     <td className="px-3 py-2.5">
                       <span
-                        className={`inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-                          r.isVital
+                        className={`inline-flex px-2 py-0.5 rounded-md text-[11px] font-semibold ${r.isVital
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : 'bg-amber-50 text-amber-700 border border-amber-200'
-                        }`}
+                          }`}
                       >
                         {r.categoryLabel}
                       </span>
                     </td>
                     <td className="px-3 py-2.5">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold ${
-                          r.isVital
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold ${r.isVital
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-amber-100 text-amber-800'
-                        }`}
+                          }`}
                       >
                         {r.isVital ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
                         {r.impactLabel}
@@ -402,7 +425,7 @@ export default function BrandReport() {
               <tfoot className="bg-slate-100 border-t-2 border-slate-300 text-xs font-bold text-slate-900">
                 <tr>
                   <td className="px-3 py-2.5" colSpan={2}>GRAND TOTAL</td>
-                  <td className="px-3 py-2.5 text-right">₹{fmtMoney(grandTotal)}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums">{fmtBox(grandTotal)}</td>
                   <td colSpan={5} />
                 </tr>
               </tfoot>
