@@ -316,7 +316,7 @@ export default function ValuationReport() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-end gap-2.5 min-w-0">
+      <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center gap-2.5 min-w-0">
         <div className="relative flex-1 sm:flex-none sm:w-64 min-w-50">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
@@ -351,8 +351,7 @@ export default function ValuationReport() {
             className="bg-transparent text-xs text-slate-700 outline-none font-medium"
           />
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
+        <button
           type="button"
           onClick={() => {
             const def = getDefaultDateRange();
@@ -636,7 +635,6 @@ export default function ValuationReport() {
           </div>
         </div>
       )}
-      </div>
     </div>
   );
 }
