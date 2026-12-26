@@ -26,6 +26,8 @@ const daysBetween = (fromISO, toISO) =>
 export default function NotSoldStock() {
   const [startDate, setStartDate] = useState(() => getDefaultDateRange().start);
   const [endDate, setEndDate] = useState(() => getDefaultDateRange().end);
+  const [purchaseStartDate, setPurchaseStartDate] = useState('');
+  const [purchaseEndDate, setPurchaseEndDate] = useState('');
   const [minDaysNotSold, setMinDaysNotSold] = useState(DEFAULT_MIN_DAYS_NOT_SOLD);
   const [maxPercent, setMaxPercent] = useState(DEFAULT_MAX_PERCENT);
   const [shopFilter, setShopFilter] = useState('');
@@ -45,12 +47,16 @@ export default function NotSoldStock() {
     if (!value) return;
     setStartDate(value);
     if (endDate < value) setEndDate(value);
+    if (purchaseStartDate && purchaseStartDate < value) setPurchaseStartDate(value);
+    if (purchaseEndDate && purchaseEndDate < value) setPurchaseEndDate('');
     setPage(1);
   };
   const handleEndChange = (value) => {
     if (!value) return;
     setEndDate(value);
     if (startDate > value) setStartDate(value);
+    if (purchaseEndDate && purchaseEndDate > value) setPurchaseEndDate(value);
+    if (purchaseStartDate && purchaseStartDate > value) setPurchaseStartDate('');
     setPage(1);
   };
 
@@ -79,7 +85,10 @@ export default function NotSoldStock() {
         perShopItem.set(key, s);
       }
       const qtyOut = Number(r.qty_out) || 0;
-      s.purchase += Number(r.qty_in) || 0;
+      const inPurchaseRange =
+        (!purchaseStartDate || r.snapshot_date >= purchaseStartDate) &&
+        (!purchaseEndDate || r.snapshot_date <= purchaseEndDate);
+      if (inPurchaseRange) s.purchase += Number(r.qty_in) || 0;
       s.sale += qtyOut;
       if (qtyOut > 0 && (!s.lastSale || r.snapshot_date > s.lastSale)) s.lastSale = r.snapshot_date;
       if (r.snapshot_date < s.firstDate) {
@@ -118,7 +127,7 @@ export default function NotSoldStock() {
       // no sale inside the range counts as the whole range
       daysNotSold: it.lastSale ? Math.max(0, daysBetween(it.lastSale, endDate)) : rangeDays
     }));
-  }, [rows, shopFilter, startDate, endDate]);
+  }, [rows, shopFilter, startDate, endDate, purchaseStartDate, purchaseEndDate]);
 
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -291,6 +300,40 @@ export default function NotSoldStock() {
         >
           Reset (7D)
         </button>
+
+        <div className="flex items-center gap-1.5 h-9 bg-indigo-50/60 border border-indigo-200 px-2.5 rounded-xl">
+          <Calendar size={13} className="text-indigo-500 shrink-0" />
+          <span className="text-[11px] font-semibold text-indigo-700">Purchase From:</span>
+          <input
+            type="date"
+            value={purchaseStartDate}
+            min={startDate || undefined}
+            max={purchaseEndDate || endDate || undefined}
+            onChange={(e) => { setPurchaseStartDate(e.target.value); setPage(1); }}
+            className="bg-transparent text-xs text-slate-700 outline-none font-medium"
+          />
+        </div>
+        <div className="flex items-center gap-1.5 h-9 bg-indigo-50/60 border border-indigo-200 px-2.5 rounded-xl">
+          <Calendar size={13} className="text-indigo-500 shrink-0" />
+          <span className="text-[11px] font-semibold text-indigo-700">Purchase To:</span>
+          <input
+            type="date"
+            value={purchaseEndDate}
+            min={purchaseStartDate || startDate || undefined}
+            max={endDate || undefined}
+            onChange={(e) => { setPurchaseEndDate(e.target.value); setPage(1); }}
+            className="bg-transparent text-xs text-slate-700 outline-none font-medium"
+          />
+        </div>
+        {(purchaseStartDate || purchaseEndDate) && (
+          <button
+            type="button"
+            onClick={() => { setPurchaseStartDate(''); setPurchaseEndDate(''); setPage(1); }}
+            className="h-9 text-[11px] text-slate-600 hover:text-slate-900 font-semibold px-2.5 rounded-xl hover:bg-slate-100 transition cursor-pointer"
+          >
+            Clear Purchase
+          </button>
+        )}
 
         <div className="flex items-center gap-1.5 h-9 bg-slate-50 border border-slate-200 px-2.5 rounded-xl">
           <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">Threshold (days):</span>

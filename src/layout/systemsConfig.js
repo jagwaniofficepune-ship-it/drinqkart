@@ -211,17 +211,18 @@ export const systems = [
     id: 'stock-report',
     label: 'IMS Liquor',
     displayLabel: 'IMS',
-    base: '/systems/stock-report',
+    base: '/systems/ims',
     icon: FileSpreadsheet,
     subtabs: [
-      { label: 'Stock Balance Sheet', to: '/systems/stock-report' },
-      { label: 'Valuation Report', to: '/systems/stock-report/valuation' },
-      { label: 'Current Stock', to: '/systems/stock-report/current' },
-      { label: 'Stock Report', to: '/systems/stock-report/report' },
-      { label: 'Stock Report 2', to: '/systems/stock-report/report-2' },
-      { label: 'Not Sold Stock', to: '/systems/stock-report/not-sold' },
-      { label: 'Req Stock Report', to: '/systems/stock-report/req-stock' },
-      { label: 'BIO order dashboard', to: '/systems/stock-report/bio-order' }
+      { label: 'Stock Balance Sheet', to: '/systems/ims' },
+      { label: 'Valuation Report', to: '/systems/ims/valuation' },
+      { label: 'Current Stock', to: '/systems/ims/current' },
+      { label: 'Brand Report', to: '/systems/ims/brand-report' },
+      { label: 'Stock Report', to: '/systems/ims/report' },
+      { label: 'Stock Report 2', to: '/systems/ims/report-2' },
+      { label: 'Not Sold Stock', to: '/systems/ims/not-sold' },
+      { label: 'Req Stock Report', to: '/systems/ims/req-stock' },
+      { label: 'BIO order dashboard', to: '/systems/ims/bio-order' }
     ]
   }
 ];
