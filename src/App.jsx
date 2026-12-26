@@ -34,6 +34,7 @@ import StockBalance from './systems/business-overview/pages/StockBalance';
 import ValuationReport from './systems/business-overview/pages/ValuationReport';
 import MasterIms from './systems/business-overview/pages/MasterIms';
 import CurrentStock from './systems/business-overview/pages/CurrentStock';
+import BrandReport from './systems/business-overview/pages/BrandReport';
 import NotSoldStock from './systems/business-overview/pages/NotSoldStock';
 import ReqStockReport from './systems/business-overview/pages/ReqStockReport';
 import BioOrderDashboard from './systems/business-overview/pages/BioOrderDashboard';
@@ -270,7 +271,7 @@ const AppLayout = () => {
             }
           />
           <Route
-            path="/systems/stock-report/valuation"
+            path="/systems/ims/valuation"
             element={
               <ConsoleRoute systemId="stock-report">
                 <ValuationReport />
@@ -278,7 +279,7 @@ const AppLayout = () => {
             }
           />
           <Route
-            path="/systems/stock-report/current"
+            path="/systems/ims/current"
             element={
               <ConsoleRoute systemId="stock-report">
                 <CurrentStock />
@@ -286,7 +287,15 @@ const AppLayout = () => {
             }
           />
           <Route
-            path="/systems/stock-report/report"
+            path="/systems/ims/brand-report"
+            element={
+              <ConsoleRoute systemId="stock-report">
+                <BrandReport />
+              </ConsoleRoute>
+            }
+          />
+          <Route
+            path="/systems/ims/report"
             element={
               <ConsoleRoute systemId="stock-report">
                 <StockReport />
@@ -294,7 +303,7 @@ const AppLayout = () => {
             }
           />
           <Route
-            path="/systems/stock-report/report-2"
+            path="/systems/ims/report-2"
             element={
               <ConsoleRoute systemId="stock-report">
                 <StockReport2 />
@@ -302,7 +311,7 @@ const AppLayout = () => {
             }
           />
           <Route
-            path="/systems/stock-report/not-sold"
+            path="/systems/ims/not-sold"
             element={
               <ConsoleRoute systemId="stock-report">
                 <NotSoldStock />
@@ -310,7 +319,7 @@ const AppLayout = () => {
             }
           />
           <Route
-            path="/systems/stock-report/req-stock"
+            path="/systems/ims/req-stock"
             element={
               <ConsoleRoute systemId="stock-report">
                 <ReqStockReport />
@@ -318,7 +327,7 @@ const AppLayout = () => {
             }
           />
           <Route
-            path="/systems/stock-report/bio-order"
+            path="/systems/ims/bio-order"
             element={
               <ConsoleRoute systemId="stock-report">
                 <BioOrderDashboard />
@@ -326,7 +335,7 @@ const AppLayout = () => {
             }
           />
           <Route
-            path="/systems/stock-report/*"
+            path="/systems/ims/*"
             element={
               <ConsoleRoute systemId="stock-report">
                 <StockBalance />

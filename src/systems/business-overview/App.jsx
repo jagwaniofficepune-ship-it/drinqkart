@@ -37,10 +37,10 @@ function BusinessOverviewApp({ onCollapseSidebar }) {
             <Route path="document-manager/masters" element={<DocumentManager defaultTab="masters" />} />
             <Route path="document-manager/:tab" element={<DocumentManager />} />
             <Route path="sales-analytics" element={<Navigate to="/systems/sales-analytics" replace />} />
-            <Route path="stock-report" element={<Navigate to="/systems/stock-report" replace />} />
+            <Route path="stock-report" element={<Navigate to="/systems/ims" replace />} />
             <Route path="stock-balance" element={<Navigate to="/systems/sales-analytics" replace />} />
             <Route path="stock-balance/dashboard" element={<Navigate to="/systems/sales-analytics" replace />} />
-            <Route path="stock-balance/sheet" element={<Navigate to="/systems/stock-report" replace />} />
+            <Route path="stock-balance/sheet" element={<Navigate to="/systems/ims" replace />} />
             <Route path="help-center" element={<Navigate to="help-center/all" replace />} />
             <Route path="help-center/all" element={<HelpCenterRecords activeTab="all" />} />
             <Route path="help-center/follow-up" element={<HelpCenterRecords activeTab="follow-up" />} />
