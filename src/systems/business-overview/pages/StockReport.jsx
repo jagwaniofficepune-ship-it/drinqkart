@@ -1,11 +1,22 @@
 import { Fragment, useState, useMemo, useEffect } from 'react';
 import {
-  FileSpreadsheet, RefreshCw, Search, Calendar, Store, Layers, Download, AlertTriangle,
+  FileSpreadsheet, RefreshCw, Search, Calendar, Store, Download, AlertTriangle,
   ChevronRight, ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRight
 } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
+import MultiSelectDropdown from '../components/MultiSelectDropdown';
 import useStockRange from '../stock/useStockRange';
 import { getDefaultDateRange, todayISO } from '../stock/stockData';
+
+const FILTERS = [
+  ['party_name', 'Party Name'],
+  ['company_name', 'Company'],
+  ['liquor_type', 'Liquor Type'],
+  ['subhead', 'Category (Subhead)'],
+  ['type5', 'Type5 (BII/BIO)'],
+];
+const emptyFilters = () => Object.fromEntries(FILTERS.map(([field]) => [field, new Set()]));
+const filterValue = (row, field) => String(row[field] ?? '').trim() || '—';
 
 const PAGE_SIZE = 100;
 const EPS = 0.01;
@@ -72,9 +83,10 @@ const DETAIL_COLUMNS = [
 
 // Item-level stock balance columns shown after the totals in the Item/Shop/Category views.
 // Group rows have none of these (undefined), so they render as a dash.
-const EXTRA_KEYS = ['shop', 'date', 'itemId', 'purchaseRate', 'mrpRate', 'subhead', 'brandId', 'brandName', 'liquorType', 'bottlesPerCase', 'mls', 'types', 'company', 'party'];
-const EXTRA_COLUMNS = DETAIL_COLUMNS.filter(([key]) => EXTRA_KEYS.includes(key));
-const GROUP_COLUMN_COUNT = 10 + EXTRA_COLUMNS.length; // expander + label + 8 totals + check + extras
+const DISPLAY_COLUMNS = DETAIL_COLUMNS.filter(([key]) => key !== 'shop');
+const EXTRA_KEYS = ['date', 'itemId', 'purchaseRate', 'mrpRate', 'subhead', 'brandId', 'brandName', 'liquorType', 'bottlesPerCase', 'mls', 'types', 'company', 'party'];
+const EXTRA_COLUMNS = DISPLAY_COLUMNS.filter(([key]) => EXTRA_KEYS.includes(key));
+const GROUP_COLUMN_COUNT = 10 + EXTRA_COLUMNS.length; // label + 8 totals + check + extras
 
 const emptyTotals = () => ({ opening: 0, qtyIn: 0, qtyOut: 0, qtyOutBox: 0, closing: 0, closingBox: 0, purchaseValue: 0, mrpValue: 0 });
 const addTotals = (t, l) => {
@@ -90,8 +102,10 @@ const addTotals = (t, l) => {
 // Opening + In - Out should equal Closing; a gap means an adjustment or a bad snapshot
 const hasGap = (t) => Math.abs(t.opening + t.qtyIn - t.qtyOut - t.closing) > EPS;
 
+const isIdle = ({ qtyIn, qtyOut, closing }) => qtyIn === 0 && qtyOut === 0 && closing === 0;
+
 // Roll shop+item lines up by itemId (used for item-wise rows and for the items inside a group)
-function rollUpItems(lines) {
+function rollUpItems(lines, hideIdle) {
   const map = new Map();
   lines.forEach((l) => {
     let it = map.get(l.itemId);
@@ -115,14 +129,14 @@ function rollUpItems(lines) {
       it.mrpRate = l.mrpRate;
     }
   });
-  return [...map.values()].map(({ shops, ...it }) => ({
+  return [...map.values()].filter(item => !hideIdle || !isIdle(item)).map(({ shops, ...it }) => ({
     ...it,
     shop: shops.size === 1 ? [...shops][0] : `${shops.size} shops`,
     date: it.firstDate === it.lastDate ? it.firstDate : `${it.firstDate} → ${it.lastDate}`
   }));
 }
 
-function buildGroups(lines, keyFn, labelFn) {
+function buildGroups(lines, keyFn, labelFn, hideIdle) {
   const map = new Map();
   lines.forEach((l) => {
     const key = keyFn(l);
@@ -132,14 +146,19 @@ function buildGroups(lines, keyFn, labelFn) {
       map.set(key, g);
     }
     g.lines.push(l);
-    addTotals(g, l);
-    if (hasGap(l)) g.gaps++;
   });
-  return [...map.values()].map(({ lines: ls, ...g }) => ({
-    ...g,
-    sub: `${rollUpItems(ls).length} items`,
-    children: rollUpItems(ls).sort((a, b) => a.label.localeCompare(b.label))
-  }));
+  const groups = [];
+  for (const { lines: ls, ...g } of map.values()) {
+    const children = rollUpItems(ls, hideIdle);
+    if (!children.length) continue;
+    for (const item of children) {
+      addTotals(g, item);
+      g.gaps += item.gaps;
+    }
+    children.sort((a, b) => a.label.localeCompare(b.label));
+    groups.push({ ...g, sub: `${children.length} items`, children });
+  }
+  return groups;
 }
 
 const csvCell = (v) => {
@@ -152,8 +171,7 @@ export default function StockReport() {
   const [endDate, setEndDate] = useState(() => getDefaultDateRange().end);
   const [view, setView] = useState('item');
   const [shopFilter, setShopFilter] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
+  const [filters, setFilters] = useState(emptyFilters);
   const [search, setSearch] = useState('');
   const [hideIdle, setHideIdle] = useState(true);
   const [sort, setSort] = useState({ key: 'label', dir: 'asc' });
@@ -188,24 +206,40 @@ export default function StockReport() {
   };
 
   const shops = useMemo(() => [...new Set(rows.map((r) => r.store_name).filter(Boolean))].sort(), [rows]);
-  const types = useMemo(() => [...new Set(rows.map((r) => r.liquor_type).filter(Boolean))].sort(), [rows]);
-  const categories = useMemo(() => {
-    let sourceRows = rows;
-    if (typeFilter) {
-      sourceRows = rows.filter((r) => r.liquor_type === typeFilter);
+  const options = useMemo(() => Object.fromEntries(FILTERS.map(([field]) => {
+    const values = new Set();
+    for (const row of rows) {
+      if (field === 'subhead' && filters.liquor_type.size && !filters.liquor_type.has(filterValue(row, 'liquor_type'))) continue;
+      values.add(filterValue(row, field));
     }
-    return [...new Set(sourceRows.map((r) => r.subhead).filter(Boolean))].sort();
-  }, [rows, typeFilter]);
+    return [field, [...values].sort()];
+  })), [rows, filters.liquor_type]);
+
+  const changeFilter = (field, selection) => {
+    const next = { ...filters, [field]: selection };
+    if (field === 'liquor_type' && selection.size && filters.subhead.size) {
+      const valid = new Set(rows.filter(r => selection.has(filterValue(r, field))).map(r => filterValue(r, 'subhead')));
+      next.subhead = new Set([...filters.subhead].filter(category => valid.has(category)));
+    }
+    setFilters(next);
+    setPage(1);
+  };
+
+  const filteredRows = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const active = FILTERS.filter(([field]) => filters[field].size);
+    return rows.filter(r => {
+      if (shopFilter && r.store_name !== shopFilter) return false;
+      if (active.some(([field]) => !filters[field].has(filterValue(r, field)))) return false;
+      return !term || [r.item_description, r.item_id, r.subhead, r.brand_name, r.party_name, r.company_name]
+        .join(' ').toLowerCase().includes(term);
+    });
+  }, [rows, shopFilter, filters, search]);
 
   // One line per shop + item: opening of its first day, movement over the range, closing of its last day
   const lines = useMemo(() => {
-    const term = search.trim().toLowerCase();
     const byKey = new Map();
-    rows.forEach((r) => {
-      if (shopFilter && r.store_name !== shopFilter) return;
-      if (typeFilter && r.liquor_type !== typeFilter) return;
-      if (categoryFilter && r.subhead !== categoryFilter) return;
-      if (term && !`${r.item_description || ''} ${r.item_id || ''} ${r.subhead || ''} ${r.brand_name || ''} ${r.party_name || ''} ${r.company_name || ''}`.toLowerCase().includes(term)) return;
+    filteredRows.forEach((r) => {
 
       const key = `${r.store_name}||${r.item_id}`;
       let l = byKey.get(key);
@@ -261,25 +295,19 @@ export default function StockReport() {
           purchaseValue: l.closing * l.purchaseRate,
           mrpValue: l.closing * l.mrpRate
         };
-      })
-      .filter((l) => !hideIdle || l.qtyIn !== 0 || l.qtyOut !== 0);
-  }, [rows, shopFilter, typeFilter, categoryFilter, search, hideIdle]);
+      });
+  }, [filteredRows]);
 
   // Detail view rows: every snapshot row that passes the filters, not rolled up
   const detailRows = useMemo(() => {
     if (view !== 'detail') return [];
-    const term = search.trim().toLowerCase();
     const out = [];
-    rows.forEach((r) => {
-      if (shopFilter && r.store_name !== shopFilter) return;
-      if (typeFilter && r.liquor_type !== typeFilter) return;
-      if (categoryFilter && r.subhead !== categoryFilter) return;
-      if (term && !`${r.item_description || ''} ${r.item_id || ''} ${r.subhead || ''} ${r.brand_name || ''} ${r.party_name || ''} ${r.company_name || ''}`.toLowerCase().includes(term)) return;
+    filteredRows.forEach((r) => {
       const qtyIn = Number(r.qty_in) || 0;
       const qtyOut = Number(r.qty_out) || 0;
-      if (hideIdle && qtyIn === 0 && qtyOut === 0) return;
       const bpc = inferBottlesPerCase(r.bottles_per_case, r.mls, r.item_description);
       const closing = Number(r.closing_qty) || 0;
+      if (hideIdle && isIdle({ qtyIn, qtyOut, closing })) return;
       const qtyOutBox = bpc > 0 ? qtyOut / bpc : 0;
       const closingBox = bpc > 0 ? closing / bpc : 0;
       out.push({
@@ -308,7 +336,7 @@ export default function StockReport() {
       });
     });
     return out;
-  }, [rows, view, shopFilter, typeFilter, categoryFilter, search, hideIdle]);
+  }, [filteredRows, view, hideIdle]);
 
   const tableRows = useMemo(() => {
     if (view === 'detail') {
@@ -323,9 +351,9 @@ export default function StockReport() {
       });
     }
     let list;
-    if (view === 'shop') list = buildGroups(lines, (l) => l.shop, (l) => l.shop);
-    else if (view === 'category') list = buildGroups(lines, (l) => `${l.liquorType}||${l.subhead}`, (l) => `${l.liquorType} / ${l.subhead}`);
-    else list = rollUpItems(lines).map((r) => ({ ...r, children: null }));
+    if (view === 'shop') list = buildGroups(lines, (l) => l.shop, (l) => l.shop, hideIdle);
+    else if (view === 'category') list = buildGroups(lines, (l) => `${l.liquorType}||${l.subhead}`, (l) => `${l.liquorType} / ${l.subhead}`, hideIdle);
+    else list = rollUpItems(lines, hideIdle);
 
     const mul = sort.dir === 'asc' ? 1 : -1;
     return list.sort((a, b) => {
@@ -336,13 +364,18 @@ export default function StockReport() {
         : (av ?? 0) - (bv ?? 0);
       return cmp * mul || a.label.localeCompare(b.label);
     });
-  }, [lines, view, sort, detailRows]);
+  }, [lines, view, sort, detailRows, hideIdle]);
 
   const grand = useMemo(() => {
     const t = emptyTotals();
-    lines.forEach((l) => addTotals(t, l));
-    return { ...t, gaps: lines.filter(hasGap).length };
-  }, [lines]);
+    let gaps = 0;
+    for (const row of view === 'detail' ? lines : tableRows) {
+      if (view === 'detail' && hideIdle && isIdle(row)) continue;
+      addTotals(t, row);
+      gaps += row.gaps ?? Number(hasGap(row));
+    }
+    return { ...t, gaps };
+  }, [lines, tableRows, view, hideIdle]);
 
   const totalPages = Math.max(1, Math.ceil(tableRows.length / PAGE_SIZE));
   useEffect(() => {
@@ -486,7 +519,7 @@ export default function StockReport() {
 
       {/* Filters */}
       <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col gap-3 min-w-0">
-        {/* Row 1: view, search, shop, category */}
+        {/* View, search and shop */}
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center h-9 bg-slate-100 rounded-xl p-0.5">
             {VIEWS.map((v) => (
@@ -527,43 +560,21 @@ export default function StockReport() {
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 h-9 bg-slate-50 border border-slate-200 px-2.5 rounded-xl">
-            <select
-              value={typeFilter}
-              onChange={(e) => {
-                const val = e.target.value;
-                setTypeFilter(val);
-                setPage(1);
-                if (val && categoryFilter) {
-                  const match = rows.some((r) => r.liquor_type === val && r.subhead === categoryFilter);
-                  if (!match) setCategoryFilter('');
-                }
-              }}
-              className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer"
-            >
-              <option value="">All Liquor Types</option>
-              {types.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5 h-9 bg-slate-50 border border-slate-200 px-2.5 rounded-xl">
-            <Layers size={14} className="text-slate-400 shrink-0" />
-            <select
-              value={categoryFilter}
-              onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }}
-              className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer max-w-44 truncate"
-            >
-              <option value="">All Categories</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </div>
         </div>
 
-        {/* Row 2: date range, options */}
+        <div className="flex flex-wrap gap-2.5">
+          {FILTERS.map(([field, label]) => (
+            <MultiSelectDropdown
+              key={field}
+              label={label}
+              options={options[field]}
+              selected={filters[field]}
+              onChange={(selection) => changeFilter(field, selection)}
+            />
+          ))}
+        </div>
+
+        {/* Date range and options */}
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="flex items-center gap-1 h-8 bg-slate-50 border border-slate-200 px-2 rounded-lg">
             <Calendar size={13} className="text-slate-400 shrink-0" />
@@ -602,13 +613,12 @@ export default function StockReport() {
             Reset (7D)
           </button>
 
-          {(shopFilter || typeFilter || categoryFilter || search) && (
+          {(shopFilter || FILTERS.some(([field]) => filters[field].size) || search) && (
             <button
               type="button"
               onClick={() => {
                 setShopFilter('');
-                setTypeFilter('');
-                setCategoryFilter('');
+                setFilters(emptyFilters());
                 setSearch('');
                 setPage(1);
               }}
@@ -664,7 +674,7 @@ export default function StockReport() {
             <thead className="bg-slate-800 text-slate-200 uppercase font-bold text-[10px] tracking-wider select-none sticky top-0 z-20 shadow-xs">
               <tr>
                 {view === 'detail' ? (
-                  DETAIL_COLUMNS.map(([key, label, align]) => (
+                  DISPLAY_COLUMNS.map(([key, label, align]) => (
                     <th
                       key={key}
                       onClick={() => handleSort(key)}
@@ -708,7 +718,7 @@ export default function StockReport() {
             <tbody className="font-medium">
               {loading ? (
                 <tr>
-                  <td colSpan={view === 'detail' ? DETAIL_COLUMNS.length : GROUP_COLUMN_COUNT} className="text-center py-12 text-slate-400">
+                  <td colSpan={view === 'detail' ? DISPLAY_COLUMNS.length : GROUP_COLUMN_COUNT + (view === 'item' ? 0 : 1)} className="text-center py-12 text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <RefreshCw size={20} className="animate-spin text-indigo-600" />
                       <span className="text-xs font-semibold text-slate-600">{loadingLabel}</span>
@@ -717,7 +727,7 @@ export default function StockReport() {
                 </tr>
               ) : pageRows.length === 0 ? (
                 <tr>
-                  <td colSpan={view === 'detail' ? DETAIL_COLUMNS.length : GROUP_COLUMN_COUNT} className="text-center py-14 text-slate-400">
+                  <td colSpan={view === 'detail' ? DISPLAY_COLUMNS.length : GROUP_COLUMN_COUNT + (view === 'item' ? 0 : 1)} className="text-center py-14 text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <FileSpreadsheet size={32} className="text-slate-300" />
                       <span className="text-sm font-semibold text-slate-600">No stock data for these filters</span>
@@ -728,7 +738,7 @@ export default function StockReport() {
               ) : view === 'detail' ? (
                 pageRows.map((r) => (
                   <tr key={r.key} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
-                    {DETAIL_COLUMNS.map(([key, , , render, cls]) => (
+                    {DISPLAY_COLUMNS.map(([key, , , render, cls]) => (
                       <td key={key} className={`px-3 py-2.5 ${cls}`}>{render(r)}</td>
                     ))}
                   </tr>
@@ -777,7 +787,9 @@ export default function StockReport() {
                     <td className="px-3 py-2.5 text-right font-mono">{fmtQty(grand.opening)}</td>
                     <td className="px-3 py-2.5 text-right font-mono">+{fmtQty(grand.qtyIn)}</td>
                     <td className="px-3 py-2.5 text-right font-mono">-{fmtQty(grand.qtyOut)}</td>
+                    <td className="px-3 py-2.5 text-right font-mono">{fmtBox(grand.qtyOutBox)}</td>
                     <td className="px-3 py-2.5 text-right font-mono">{fmtQty(grand.closing)}</td>
+                    <td className="px-3 py-2.5 text-right font-mono">{fmtBox(grand.closingBox)}</td>
                     <td className="px-3 py-2.5 text-right font-mono">{fmtMoney(grand.purchaseValue)}</td>
                     <td className="px-3 py-2.5 text-right font-mono">{fmtMoney(grand.mrpValue)}</td>
                     <td colSpan={1 + EXTRA_COLUMNS.length} />

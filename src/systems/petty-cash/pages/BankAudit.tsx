@@ -617,7 +617,7 @@ export default function BankAudit() {
         readAll(
           "petty_cash_bank_audit",
           "tally_id",
-          "*,checker:hr_management_employees!petty_cash_bank_audit_checked_by_fkey(name_as_per_aadhar)",
+          "*,checker:users!petty_cash_bank_audit_checked_by_fkey(user_name)",
         ),
         supabase
           .from("petty_cash_bank_master")
@@ -632,7 +632,7 @@ export default function BankAudit() {
         auditData.forEach((item: any) => {
           const tIdStr = (item.tally_id || "").toString();
           auditMap[tIdStr] = {
-            checkedByName: item.checker?.name_as_per_aadhar?.trim() || item.checked_by,
+            checkedByName: item.checker?.user_name?.trim() || item.checked_by,
             updated_at: item.updated_at,
             ...readDetails(tIdStr, item.updated_at),
             deposits: buildDepositsFromAudit(item, bankList),
