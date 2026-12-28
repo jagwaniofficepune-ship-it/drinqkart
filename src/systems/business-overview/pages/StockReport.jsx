@@ -11,6 +11,7 @@ import { getDefaultDateRange, todayISO } from '../stock/stockData';
 const FILTERS = [
   ['party_name', 'Party Name'],
   ['company_name', 'Company'],
+  ['brand_name', 'Brand'],
   ['liquor_type', 'Liquor Type'],
   ['subhead', 'Category (Subhead)'],
   ['type5', 'Type5 (BII/BIO)'],
