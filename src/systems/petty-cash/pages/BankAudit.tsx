@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { bankAuditTabs as tabs, bankAuditPage } from "../../../utils/bankAuditAccess";
 import { supabase } from "../supabase";
-import { initialSettlement, settlementLimit, verifiedAmount } from "../services/settlementLimit";
+import { initialSettlement, settlementRange, verifiedAmount } from "../services/settlementLimit";
 
 interface BankAuditRecord {
   checkedByName?: string;
@@ -236,9 +236,10 @@ function payload(g: GroupedTally, draft: Draft, banks: Bank[], employeeId: strin
   if (!checkedBy) throw new Error("Cannot save this audit. Your account needs a linked employee ID.");
   const lines = reconcile(g, draft.entries);
   for (const line of lines) {
-    const limit = settlementLimit(line.mode, line.reported);
-    if (!Number.isFinite(line.settled) || line.settled > limit)
-      throw new Error(limitWarning(line.mode, limit));
+    const { min, max } = settlementRange(line.mode, line.reported);
+    if (!Number.isFinite(line.settled) || line.settled > max ||
+        (line.mode !== "Cash" && line.payments.length > 0 && line.settled < min))
+      throw new Error(limitWarning(line.mode, min, max));
   }
   const fields: Record<string, number | string | null> = {};
   for (const l of lines) {
@@ -276,10 +277,10 @@ const blank = (mode: Mode): Deposit => ({
   date: "",
   amount: "",
 });
-function limitWarning(mode: Mode, maximum: number) {
+function limitWarning(mode: Mode, minimum: number, maximum: number) {
   return mode === "Cash"
     ? `Enter ${fmt(maximum)} or less. Cash deposits cannot exceed the reported total.`
-    : `Enter ${fmt(maximum)} or less. At least 2.5% of the ${mode} total must remain.`;
+    : `Enter between ${fmt(minimum)} and ${fmt(maximum)}. The remaining ${mode} amount cannot exceed 2.5%.`;
 }
 function startDraft(g: GroupedTally, editable: boolean) {
   const entries = deposits(g);
@@ -296,10 +297,13 @@ function startDraft(g: GroupedTally, editable: boolean) {
     narration: g.audit.narration || "",
   };
 }
-function Balance({ value, matched }: { value: number; matched: boolean }) {
+function Balance({ line }: { line: ReturnType<typeof reconcile>[number] }) {
+  const { balance: value, reported, mode, status } = line;
+  const matched = status === "Matched";
+  const showMargin = mode !== "Cash" && reported > 0;
   if (matched)
     return <span className="block font-semibold text-emerald-700">
-      {value > 0 && fmt(value) + " · "}Matched
+      {showMargin && `${fmt(value)} (${((value / reported) * 100).toFixed(2)}%) - `}Matched
     </span>;
   if (value > 0)
     return (
@@ -351,8 +355,9 @@ function Check({
             const i = entries.indexOf(e);
             const required = !!(e.bank || e.date || e.amount);
             // Allow the current entry to be edited up to the balance left by its siblings.
-            const maxAmount = settlementLimit(l.mode, l.reported, l.settled - Number(e.amount));
-            const overLimit = Number(e.amount) > maxAmount;
+            const { min, max: maxAmount } = settlementRange(l.mode, l.reported, l.settled - Number(e.amount));
+            const minAmount = l.mode === "Cash" ? 0.01 : min;
+            const outsideRange = !!e.amount && (Number(e.amount) < minAmount || Number(e.amount) > maxAmount);
             return (
               <section key={l.mode + position} className={panel + " min-w-0 text-left"}>
                 <div className="flex justify-between font-bold gap-1">
@@ -361,7 +366,7 @@ function Check({
                 </div>
                 <div className="flex justify-between text-[11px] mb-1 gap-1">
                   <span className="text-gray-600">Verified {fmt(l.verified)}</span>
-                  <Balance value={l.balance} matched={l.status === "Matched"} />
+                  <Balance line={l} />
                 </div>
                 <fieldset
                   disabled={!editable}
@@ -396,13 +401,13 @@ function Check({
                     />
                   </label>
                   <label>
-                    Amount (max {fmt(maxAmount)})
+                    Amount ({l.mode === "Cash" ? "max " : fmt(minAmount) + " to "}{fmt(maxAmount)})
                     <input
                       className={input + " w-full"}
                       type="number"
-                      min="0.01"
+                      min={minAmount}
                       max={maxAmount}
-                      aria-invalid={overLimit}
+                      aria-invalid={outsideRange}
                       step="0.01"
                       required={required}
                       value={e.amount}
@@ -416,14 +421,24 @@ function Check({
                       }}
                     />
                   </label>
-                  {editable && (warningIndex === i || overLimit) && (
+                  {editable && (warningIndex === i || outsideRange) && (
                     <p role="alert" className="text-xs font-semibold text-rose-700">
-                      {limitWarning(l.mode, maxAmount)}
+                      {limitWarning(l.mode, minAmount, maxAmount)}
                     </p>
                   )}
                   {editable && (
                     <div className="flex flex-wrap gap-1 items-end [&_button]:text-[11px] [&_button]:px-1.5">
-                      {maxAmount > 0 && Number(e.amount) !== maxAmount && (
+                      {l.mode !== "Cash" && minAmount > 0 && (
+                        <button
+                          type="button"
+                          className={secondary}
+                          disabled={Number(e.amount) === minAmount}
+                          onClick={() => update(i, { amount: String(minAmount) })}
+                        >
+                          Use minimum
+                        </button>
+                      )}
+                      {l.mode === "Cash" && maxAmount > 0 && Number(e.amount) !== maxAmount && (
                         <button
                           type="button"
                           className={secondary}
@@ -431,7 +446,7 @@ function Check({
                             update(i, { amount: String(maxAmount) })
                           }
                         >
-                          {l.mode === "Cash" ? "Use balance" : "Use maximum"}
+                          Use balance
                         </button>
                       )}
                       <button
@@ -1359,7 +1374,7 @@ export default function BankAudit() {
                                     {fmt(l.reported)}
                                     {tab !== store &&
                                       !!(l.reported || l.verified) && (
-                                        <Balance value={l.balance} matched={l.status === "Matched"} />
+                                        <Balance line={l} />
                                       )}
                                   </td>
                                 ))}
