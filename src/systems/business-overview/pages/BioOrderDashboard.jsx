@@ -12,20 +12,33 @@ import * as XLSX from 'xlsx';
 import toast, { Toaster } from 'react-hot-toast';
 import useStockRange from '../stock/useStockRange';
 import { getDefaultDateRange } from '../stock/stockData';
+import MultiSelectDropdown from '../components/MultiSelectDropdown';
 
 const PAGE_SIZE = 100;
 const DEFAULT_REQUIRE_DAYS = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const SUB_COLS = [
-  { key: 'sale', label: 'Sale', shortLabel: 'Sale', toggle: 'Sale' },
-  { key: 'perDay', label: '/Day', shortLabel: '/Day', toggle: 'Per Day' },
-  { key: 'closing', label: 'Close', shortLabel: 'Close', toggle: 'Closing' },
-  { key: 'ordBtl', label: 'Btl', shortLabel: 'Btl', toggle: 'Ord Btl' },
-  { key: 'ordBox', label: 'Box', shortLabel: 'Box', toggle: 'Ord Box' }
+  { key: 'sale', label: 'Sale Btl', shortLabel: 'Sale Btl', toggle: 'Sale Btl' },
+  { key: 'closing', label: 'Close Btl', shortLabel: 'Close Btl', toggle: 'Closing Btl' },
+  { key: 'ordBox', label: 'Box', shortLabel: 'Box', toggle: 'Box' },
+  { key: 'saleBox', label: 'Sale Box', shortLabel: 'Sale Box', toggle: 'Sale Box' },
+  { key: 'closingBox', label: 'Close Box', shortLabel: 'Close Box', toggle: 'Closing Box' },
+  { key: 'ordBtl', label: 'Bottle', shortLabel: 'Bottle', toggle: 'Bottle' },
+  { key: 'perDay', label: '/Day', shortLabel: '/Day', toggle: 'Per Day' }
 ];
-const BOX_KEYS = ['ordBox', 'inc', 'final'];
-const LABELS = { sale: 'Sale', perDay: '/Day', closing: 'Close', ordBtl: 'Btl', ordBox: 'Box', inc: 'Inc', final: 'Final' };
+const BOX_KEYS = ['saleBox', 'closingBox', 'ordBox', 'inc', 'final'];
+const LABELS = {
+  sale: 'Sale Btl',
+  saleBox: 'Sale Box',
+  perDay: '/Day',
+  closing: 'Close Btl',
+  closingBox: 'Close Box',
+  ordBtl: 'Bottle',
+  ordBox: 'Box',
+  inc: 'Inc',
+  final: 'Final'
+};
 
 const daysBetween = (fromISO, toISO) =>
   Math.round((new Date(`${toISO}T00:00:00`) - new Date(`${fromISO}T00:00:00`)) / DAY_MS);
@@ -52,15 +65,15 @@ export default function BioOrderDashboard() {
   const [targetBoxes, setTargetBoxes] = useState('');
   const [selectedShops, setSelectedShops] = useState(null); // null = all
   const [hideNegative, setHideNegative] = useState(false);
-  const [colToggles, setColToggles] = useState({ sale: true, perDay: false, closing: true, ordBtl: false, ordBox: true });
-  const [viewMode, setViewMode] = useState('full'); // 'full' or 'compact'
+  const [colToggles, setColToggles] = useState({ sale: true, saleBox: true, perDay: false, closing: true, closingBox: true, ordBtl: true, ordBox: true });
   const [roundUpBoxes, setRoundUpBoxes] = useState(false); // Round cases up to full box
   const [sortField, setSortField] = useState('ordBox'); // 'ordBox', 'sale', 'name', 'bpc'
   const [sortAsc, setSortAsc] = useState(false);
   const [liquorType, setLiquorType] = useState('');
+  const [biiBio, setBiiBio] = useState('');
   const [supplier, setSupplier] = useState('');
   const [company, setCompany] = useState('');
-  const [brand, setBrand] = useState('');
+  const [selectedBrands, setSelectedBrands] = useState(() => new Set());
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -134,6 +147,7 @@ export default function BioOrderDashboard() {
           name: r.item_description || r.item_id,
           mls: r.mls,
           liquorType: r.liquor_type || '',
+          biiBio: r.type5 || '',
           brand: r.brand_name || '',
           supplier: r.party_name || r.company_name || '',
           company: r.company_name || '',
@@ -160,6 +174,7 @@ export default function BioOrderDashboard() {
 
   const uniq = (key) => [...new Set(baseItems.map((i) => i[key]).filter(Boolean))].sort();
   const liquorTypes = useMemo(() => uniq('liquorType'), [baseItems]); // eslint-disable-line react-hooks/exhaustive-deps
+  const biiBioTypes = useMemo(() => uniq('biiBio'), [baseItems]); // eslint-disable-line react-hooks/exhaustive-deps
   const suppliers = useMemo(() => uniq('supplier'), [baseItems]); // eslint-disable-line react-hooks/exhaustive-deps
   const companies = useMemo(() => uniq('company'), [baseItems]); // eslint-disable-line react-hooks/exhaustive-deps
   const brands = useMemo(() => uniq('brand'), [baseItems]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -169,9 +184,10 @@ export default function BioOrderDashboard() {
     const term = search;
     const items = baseItems
       .filter((it) => !liquorType || it.liquorType === liquorType)
+      .filter((it) => !biiBio || it.biiBio === biiBio)
       .filter((it) => !supplier || it.supplier === supplier)
       .filter((it) => !company || it.company === company)
-      .filter((it) => !brand || it.brand === brand)
+      .filter((it) => !selectedBrands.size || selectedBrands.has(it.brand))
       .filter((it) => !term || `${it.name} ${it.itemId}`.toLowerCase().includes(term))
       .map((it) => {
         const cells = {};
@@ -179,9 +195,11 @@ export default function BioOrderDashboard() {
           const s = it.shops.get(shop);
           if (!s) return;
           const perDay = s.sale / divisor;
+          const saleBox = it.bpc > 0 ? s.sale / it.bpc : 0;
+          const closingBox = it.bpc > 0 ? s.closing / it.bpc : 0;
           const ordBtl = perDay * reqDays - s.closing;
           const ordBox = it.bpc > 0 ? ordBtl / it.bpc : 0;
-          cells[shop] = { sale: s.sale, perDay, closing: s.closing, ordBtl, ordBox, inc: 0, final: ordBox };
+          cells[shop] = { sale: s.sale, saleBox, perDay, closing: s.closing, closingBox, ordBtl, ordBox, inc: 0, final: ordBox };
         });
         return { ...it, cells };
       })
@@ -234,14 +252,16 @@ export default function BioOrderDashboard() {
     // Footer sums
     const footer = { shops: {}, total: { sale: 0, perDay: 0, closing: 0, ordBtl: 0, ordBox: 0, inc: 0, final: 0 } };
     activeShops.forEach((s) => {
-      footer.shops[s] = { sale: 0, perDay: 0, closing: 0, ordBtl: 0, ordBox: 0, inc: 0, final: 0 };
+      footer.shops[s] = { sale: 0, saleBox: 0, perDay: 0, closing: 0, closingBox: 0, ordBtl: 0, ordBox: 0, inc: 0, final: 0 };
     });
     sorted.forEach((it) => {
       Object.entries(it.cells).forEach(([shop, c]) => {
         const f = footer.shops[shop];
         f.sale += c.sale;
+        f.saleBox += c.saleBox;
         f.perDay += c.perDay;
         f.closing += c.closing;
+        f.closingBox += c.closingBox;
         f.ordBtl += Math.max(0, c.ordBtl);
         f.ordBox += Math.max(0, c.ordBox);
         f.inc += c.inc;
@@ -251,28 +271,21 @@ export default function BioOrderDashboard() {
     });
 
     return { visible: sorted, footer, grand, shortfall, storeTotals };
-  }, [baseItems, activeShops, divisor, reqDays, target, targetActive, hideNegative, liquorType, supplier, company, brand, search, sortField, sortAsc]);
+  }, [baseItems, activeShops, divisor, reqDays, target, targetActive, hideNegative, liquorType, biiBio, supplier, company, selectedBrands, search, sortField, sortAsc]);
 
   const { visible, footer, grand, shortfall, storeTotals } = calc;
 
   const shopCols = useMemo(() => {
-    const keys = viewMode === 'compact'
-      ? ['ordBox']
-      : SUB_COLS.filter((c) => colToggles[c.key]).map((c) => c.key);
+    const keys = SUB_COLS.filter((c) => colToggles[c.key]).map((c) => c.key);
     if (targetActive) keys.push('inc', 'final');
     return keys;
-  }, [viewMode, colToggles, targetActive]);
+  }, [colToggles, targetActive]);
 
   const totalCols = useMemo(() => {
-    if (viewMode === 'compact') {
-      const keys = ['ordBox'];
-      if (targetActive) keys.push('inc', 'final');
-      return keys;
-    }
     const keys = ['perDay', 'closing', 'ordBtl', 'ordBox'];
     if (targetActive) keys.push('inc', 'final');
     return keys;
-  }, [viewMode, targetActive]);
+  }, [targetActive]);
 
   const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -294,15 +307,15 @@ export default function BioOrderDashboard() {
     setTargetBoxes('');
     setSelectedShops(null);
     setHideNegative(false);
-    setColToggles({ sale: true, perDay: false, closing: true, ordBtl: false, ordBox: true });
-    setViewMode('full');
+    setColToggles({ sale: true, saleBox: true, perDay: false, closing: true, closingBox: true, ordBtl: true, ordBox: true });
     setRoundUpBoxes(false);
     setSortField('ordBox');
     setSortAsc(false);
     setLiquorType('');
+    setBiiBio('');
     setSupplier('');
     setCompany('');
-    setBrand('');
+    setSelectedBrands(new Set());
     setSearchInput('');
     setSearch('');
     setPage(1);
@@ -559,24 +572,6 @@ export default function BioOrderDashboard() {
         {/* Row 2: Secondary Filters & Layout Toggles */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#badbf4]/60">
           <div className="flex flex-wrap items-center gap-2">
-            {/* View Mode Compact/Full */}
-            <div className="flex rounded-lg overflow-hidden border border-[#badbf4] text-xs font-bold bg-white shadow-2xs">
-              <button
-                onClick={() => setViewMode('compact')}
-                className={`px-2 py-1 cursor-pointer transition-colors ${viewMode === 'compact' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
-                title="Only shows Order Box per shop for high compactness"
-              >
-                Compact (Box Only)
-              </button>
-              <button
-                onClick={() => setViewMode('full')}
-                className={`px-2 py-1 cursor-pointer transition-colors ${viewMode === 'full' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
-                title="Shows selected sub-columns per shop"
-              >
-                Detailed View
-              </button>
-            </div>
-
             {/* Negative Filter */}
             <label className="flex items-center gap-1 bg-white border border-[#badbf4] px-2 py-1 rounded-lg text-xs font-bold text-slate-700 cursor-pointer shadow-2xs">
               <input
@@ -631,39 +626,37 @@ export default function BioOrderDashboard() {
               )}
             </div>
 
-            {/* Column Visibility Selector (when Detailed View) */}
-            {viewMode === 'full' && (
-              <div className="relative" ref={colsDropdownRef}>
-                <button
-                  onClick={() => setShowColsDropdown((p) => !p)}
-                  className="flex items-center gap-1.5 bg-white border border-[#badbf4] px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 shadow-2xs cursor-pointer hover:bg-slate-50"
-                >
-                  <SlidersHorizontal size={12} className="text-indigo-600" />
-                  <span>Columns</span>
-                  <ChevronDown size={11} className="text-slate-400" />
-                </button>
-                {showColsDropdown && (
-                  <div className="absolute left-0 top-full mt-1 w-44 bg-white rounded-xl shadow-lg border border-slate-200 p-2 z-40 space-y-1">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide px-1">Sub-Columns</span>
-                    {SUB_COLS.map((c) => (
-                      <label key={c.key} className="flex items-center gap-2 px-1.5 py-1 text-xs text-slate-700 hover:bg-indigo-50/50 rounded cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={colToggles[c.key]}
-                          onChange={(e) => setColToggles((p) => ({ ...p, [c.key]: e.target.checked }))}
-                          className="rounded text-indigo-600"
-                        />
-                        <span className="font-semibold">{c.toggle}</span>
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+            {/* Column Visibility Selector */}
+            <div className="relative" ref={colsDropdownRef}>
+              <button
+                onClick={() => setShowColsDropdown((p) => !p)}
+                className="flex items-center gap-1.5 bg-white border border-[#badbf4] px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 shadow-2xs cursor-pointer hover:bg-slate-50"
+              >
+                <SlidersHorizontal size={12} className="text-indigo-600" />
+                <span>Columns</span>
+                <ChevronDown size={11} className="text-slate-400" />
+              </button>
+              {showColsDropdown && (
+                <div className="absolute left-0 top-full mt-1 w-44 bg-white rounded-xl shadow-lg border border-slate-200 p-2 z-40 space-y-1">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide px-1">Sub-Columns</span>
+                  {SUB_COLS.map((c) => (
+                    <label key={c.key} className="flex items-center gap-2 px-1.5 py-1 text-xs text-slate-700 hover:bg-indigo-50/50 rounded cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={colToggles[c.key]}
+                        onChange={(e) => setColToggles((p) => ({ ...p, [c.key]: e.target.checked }))}
+                        className="rounded text-indigo-600"
+                      />
+                      <span className="font-semibold">{c.toggle}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Dimension Dropdowns */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <select
               value={liquorType}
               onChange={(e) => { setLiquorType(e.target.value); setPage(1); }}
@@ -671,6 +664,14 @@ export default function BioOrderDashboard() {
             >
               <option value="">All Liquor</option>
               {liquorTypes.map((o) => <option key={o} value={o}>{o}</option>)}
+            </select>
+            <select
+              value={biiBio}
+              onChange={(e) => { setBiiBio(e.target.value); setPage(1); }}
+              className="h-7 px-2 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer"
+            >
+              <option value="">All BII/BIO</option>
+              {biiBioTypes.map((o) => <option key={o} value={o}>{o}</option>)}
             </select>
             <select
               value={supplier}
@@ -688,14 +689,16 @@ export default function BioOrderDashboard() {
               <option value="">All Companies</option>
               {companies.map((o) => <option key={o} value={o}>{o}</option>)}
             </select>
-            <select
-              value={brand}
-              onChange={(e) => { setBrand(e.target.value); setPage(1); }}
-              className="h-7 px-2 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer max-w-[130px] truncate"
-            >
-              <option value="">All Brands</option>
-              {brands.map((o) => <option key={o} value={o}>{o}</option>)}
-            </select>
+            <div className="w-40">
+              <MultiSelectDropdown
+                compact
+                alignEnd
+                label="brands"
+                options={brands}
+                selected={selectedBrands}
+                onChange={(next) => { setSelectedBrands(next); setPage(1); }}
+              />
+            </div>
           </div>
         </div>
       </div>
