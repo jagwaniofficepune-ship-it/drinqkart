@@ -219,7 +219,7 @@ export const systems = [
       { label: 'Current Stock', to: '/systems/ims/current' },
       { label: 'Brand Report', to: '/systems/ims/brand-report' },
       { label: 'Brand Wise Sales', to: '/systems/ims/brand-wise-sales' },
-      { label: 'Stock Report', to: '/systems/ims/report' },
+      { label: 'Stock Balance Report', to: '/systems/ims/report' },
       { label: 'Stock Report 2', to: '/systems/ims/report-2' },
       { label: 'Not Sold Stock', to: '/systems/ims/not-sold' },
       { label: 'Req Stock Report', to: '/systems/ims/req-stock' },
@@ -486,7 +486,8 @@ export const getVisibleSystems = (user) => {
       return legacyPageAccess.some((p) => {
         if (typeof p !== 'string') return false;
         const pLower = p.toLowerCase().trim();
-        return sub.label.toLowerCase() === pLower;
+        return sub.label.toLowerCase() === pLower ||
+          (sub.to === '/systems/ims/report' && pLower === 'stock report');
       });
     }
 
