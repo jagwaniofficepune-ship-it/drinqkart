@@ -3,7 +3,8 @@ import { X, CheckSquare, Square, Plus, Search, AlertTriangle, XCircle, ArrowUpDo
 import { supabase } from "../../lib/supabase";
 
 import { roundPoBox, parsePartyAndCompany } from "../../utils/poTransformer";
-import { shopMatches } from "../../utils/poHelpers";
+import { resolveExcludedItems } from "../../utils/resolveExcludedItems";
+import { vendorKey } from "../../utils/recoverableVendors";
 
 const AddExcludedModal = ({
   isOpen,
@@ -12,6 +13,8 @@ const AddExcludedModal = ({
   vendorName,
   shopName,
   onAddItems,
+  recoveryOnly = false,
+  allowedShops = null,
   alreadyAddedIds = []
 }) => {
   const [items, setItems] = useState([]);
@@ -35,16 +38,20 @@ const AddExcludedModal = ({
 
   useEffect(() => {
     if (isOpen && vendorName) {
-      fetchItems();
+      let active = true;
+      setItems([]);
+      setSelectedIds(new Set());
+      fetchItems(() => active);
+      return () => { active = false; };
     } else {
       setItems([]);
       setSelectedIds(new Set());
       setSearchQuery("");
       setError(null);
     }
-  }, [isOpen, vendorName, shopName, mode]);
+  }, [isOpen, vendorName, shopName, mode, recoveryOnly, allowedShops]);
 
-  const fetchItems = async () => {
+  const fetchItems = async (isActive) => {
     try {
       setIsLoading(true);
       setError(null);
@@ -100,16 +107,21 @@ const AddExcludedModal = ({
           approvedQuery,
         ]);
 
-        if (indentRes.error && approvedRes.error) {
+        if (indentRes.error || approvedRes.error) {
           console.error("[AddExcludedModal] Error fetching excluded items:", indentRes.error, approvedRes.error);
-          throw indentRes.error;
+          throw indentRes.error || approvedRes.error;
         }
 
         indentRows = indentRes.data || [];
         approvedRows = approvedRes.data || [];
       }
 
-      const combinedRows = [...indentRows, ...approvedRows];
+      const resolved = await resolveExcludedItems(supabase, indentRows, approvedRows, shopName);
+      const combinedRows = resolved.filter(row => {
+        if (allowedShops && !allowedShops.some(name => name.trim().toLowerCase() === row.shop_name.toLowerCase())) return false;
+        if (recoveryOnly) return vendorKey(row).toLowerCase() === vendorName.toLowerCase();
+        return parsePartyAndCompany(row.party_name).party.toLowerCase() === rawVendor.toLowerCase();
+      });
 
       let fetchedItems = combinedRows.map(row => {
         const parentShop = Array.isArray(row.purchase_indents)
@@ -164,15 +176,8 @@ const AddExcludedModal = ({
         };
       });
 
-      // Filter by shopName if specified and not 'All'
-      if (shopName && shopName !== "All") {
-        fetchedItems = fetchedItems.filter(
-          item => !item.shopName || item.shopName === "Unknown" || shopMatches(item.shopName, shopName)
-        );
-      }
-
       // Filter by targetCompany if activeParty specified a company
-      if (targetCompany) {
+      if (targetCompany && !recoveryOnly) {
         const cleanTargetCompany = targetCompany.toLowerCase();
         fetchedItems = fetchedItems.filter(item => {
           const cScope = (item.company_scope || "").trim().toLowerCase();
@@ -196,12 +201,12 @@ const AddExcludedModal = ({
 
       // Filter out items already in the active table
       const filtered = deduped.filter(item => !alreadyAddedIds.includes(item.id));
-      setItems(filtered);
+      if (isActive()) setItems(filtered);
     } catch (err) {
       console.error(`[AddExcludedModal] Error fetching ${mode} items:`, err);
-      setError(`Failed to load ${mode} items.`);
+      if (isActive()) setError(`Failed to load ${mode} items.`);
     } finally {
-      setIsLoading(false);
+      if (isActive()) setIsLoading(false);
     }
   };
 

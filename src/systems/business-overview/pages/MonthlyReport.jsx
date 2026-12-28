@@ -333,7 +333,7 @@ export default function MonthlyReport() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 id="monthly-report-title" className="text-base font-extrabold tracking-tight">
-              Monthly Report
+              Monthly Sales Report
             </h1>
             <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700">
               {fromDate} → {toDate}
@@ -354,7 +354,7 @@ export default function MonthlyReport() {
           </button>
           <button
             type="button"
-            aria-label="Refresh monthly report"
+            aria-label="Refresh monthly sales report"
             disabled={loading}
             onClick={handleRefresh}
             className="flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer"

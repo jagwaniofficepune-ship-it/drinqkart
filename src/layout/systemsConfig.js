@@ -218,8 +218,8 @@ export const systems = [
       { label: 'Valuation Report', to: '/systems/ims/valuation' },
       { label: 'Current Stock', to: '/systems/ims/current' },
       { label: 'Brand Report 80/20', to: '/systems/ims/brand-report' },
-      { label: 'Monthly Report', to: '/systems/ims/monthly-report' },
-      { label: 'Stock Balance Report', to: '/systems/ims/stock-balance-report' },
+      { label: 'Monthly Sales Report', to: '/systems/ims/monthly-report' },
+      { label: 'Stock Balance Report', to: '/systems/ims/report' },
       { label: 'Stock Report 2', to: '/systems/ims/report-2' },
       { label: 'Not Sold Stock', to: '/systems/ims/not-sold' },
       { label: 'Req Stock Report', to: '/systems/ims/req-stock' },
@@ -336,6 +336,7 @@ export const getVisibleSystems = (user) => {
 
     if (masterAccessList.length > 0) {
       const labelsToCheck = [sub.label];
+      if (sub.to === '/systems/ims/monthly-report') labelsToCheck.push('Monthly Report', 'Brand Wise Sales');
       if (sub.label === 'All Tasks') labelsToCheck.push('Task');
       if (sub.label === 'Work Records') labelsToCheck.push('Work Details');
       if (sub.label === 'Work Details') labelsToCheck.push('Work Records');
@@ -486,7 +487,9 @@ export const getVisibleSystems = (user) => {
       return legacyPageAccess.some((p) => {
         if (typeof p !== 'string') return false;
         const pLower = p.toLowerCase().trim();
-        return sub.label.toLowerCase() === pLower;
+        return sub.label.toLowerCase() === pLower ||
+          (sub.to === '/systems/ims/report' && pLower === 'stock report') ||
+          (sub.to === '/systems/ims/monthly-report' && ['monthly report', 'brand wise sales'].includes(pLower));
       });
     }
 

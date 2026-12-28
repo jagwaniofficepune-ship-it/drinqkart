@@ -1,5 +1,8 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { useChatStore } from '../../store/useChatStore'
+import { checkChatSync, summarizeChatSync } from '../../store/checkChatSync'
+import { chatDay } from '../../store/incomingHistory'
+import IncomingHistory from './IncomingHistory'
 import { supabase } from '../../lib/supabase'
 import {
   ArrowLeft,
@@ -28,6 +31,8 @@ export default function WhatsAppControlPanel() {
     whatsappConversations,
     selectedConversationId,
     whatsappMessages,
+    chatListError,
+    chatMessagesError,
     whatsappSearchQuery,
     setWhatsAppSearchQuery,
     setIsNewContactModalOpen,
@@ -51,6 +56,38 @@ export default function WhatsAppControlPanel() {
 
   const messagesEndRef = useRef(null)
   const messagesContainerRef = useRef(null)
+  const [report, setReport] = useState(null)
+  const [checking, setChecking] = useState(false)
+  const sync = report && !report.error
+    ? summarizeChatSync(report, whatsappConversations, selectedConversationId, whatsappMessages)
+    : null
+  const [jump, setJump] = useState(null)
+  const [showHistory, setShowHistory] = useState(false)
+  const followLatest = useRef(true)
+
+  async function checkSync() {
+    setChecking(true)
+    try {
+      const [snapshot] = await Promise.all([
+        checkChatSync(supabase, selectedConversationId),
+        fetchWhatsAppConversations(),
+        selectedConversationId && fetchWhatsAppMessages(selectedConversationId),
+      ])
+      setReport(snapshot)
+    } catch (error) {
+      setReport({ error: error.code || 'Network error' })
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  function openIncoming(message) {
+    setWhatsAppSearchQuery('')
+    setShowList(false)
+    setJump(message)
+    if (message.conversation_id !== selectedConversationId) selectWhatsAppConversation(message.conversation_id)
+    else fetchWhatsAppMessages(message.conversation_id)
+  }
   const imageInputRef = useRef(null)
   const docInputRef = useRef(null)
   const audioInputRef = useRef(null)
@@ -124,12 +161,46 @@ export default function WhatsAppControlPanel() {
     }
   }, [fetchWhatsAppConversations, fetchWhatsAppMessages, selectedConversationId])
 
-  // 2. Auto-scroll to bottom of chat feed when messages or selected chat changes (without scrolling parent containers)
+  // The shared Supabase client disables Realtime. Refresh only while Live Chats is visible.
   useEffect(() => {
-    if (messagesContainerRef.current) {
+    let busy = false
+    const refresh = async () => {
+      if (busy || document.hidden) return
+      busy = true
+      try {
+        // Historical imports may leave the conversation preview and unread count unchanged.
+        const id = useChatStore.getState().selectedConversationId
+        await Promise.all([fetchWhatsAppConversations(), id && fetchWhatsAppMessages(id)])
+      } finally {
+        busy = false
+      }
+    }
+    const timer = window.setInterval(refresh, 10000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [fetchWhatsAppConversations, fetchWhatsAppMessages])
+
+  // Keep the reader's position when new messages arrive while browsing history.
+  useEffect(() => { followLatest.current = true }, [selectedConversationId])
+  useEffect(() => {
+    if (messagesContainerRef.current && followLatest.current) {
       messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight
     }
-  }, [whatsappMessages, selectedConversationId])
+  }, [whatsappMessages.at(-1)?.id, selectedConversationId])
+
+  useEffect(() => {
+    if (!jump || jump.conversation_id !== selectedConversationId) return
+    const index = whatsappMessages.findIndex(m => m.id === jump.id)
+    if (index < 0) return
+    const row = messagesContainerRef.current?.querySelector(`[data-message-index="${index}"]`)
+    followLatest.current = false
+    row?.scrollIntoView({ block: 'center' })
+    row?.animate?.([{ backgroundColor: '#fde68a' }, { backgroundColor: 'transparent' }], 1800)
+    setJump(null)
+  }, [jump, selectedConversationId, whatsappMessages])
 
   // Filter conversations by search query
   const filteredConversations = whatsappConversations.filter((c) => {
@@ -329,9 +400,38 @@ export default function WhatsAppControlPanel() {
           </div>
         </div>
 
+        <div className="shrink-0 border-b bg-slate-50 px-3 py-1.5 text-xs text-slate-700">
+          <div className="flex justify-between items-center">
+            <button type="button" disabled={checking} onClick={checkSync} className="font-semibold text-emerald-800">
+              {checking ? 'Checking…' : 'Check sync'}
+            </button>
+            <button type="button" onClick={() => { setShowHistory(!showHistory); setReport(null) }}
+              className="font-semibold text-emerald-800">{showHistory ? 'Chats' : '15-day history'}</button>
+            {report && <button type="button" onClick={() => setReport(null)}>Dismiss</button>}
+          </div>
+          {report && <div role="status" className="mt-1 space-y-1">
+            {report.error ? <p>Message query failed ({report.error}).</p> : <>
+              <p>Incoming visible to your account: {report.count}</p>
+              {report.latest ? <>
+                <p>Latest incoming: {new Date(report.latest.timestamp).toLocaleString('en-IN')}</p>
+                <p>Latest chat in sidebar: {sync.linked ? 'Yes' : 'No'}</p>
+                {sync.linked && <button type="button" className="underline text-emerald-800" onClick={() => openIncoming(report.latest)}>View latest incoming</button>}
+              </> : <p>No incoming rows visible. Check the account’s database access.</p>}
+              {sync.loaded !== null && <>
+                <p>Open chat: {sync.loaded} of {report.selectedCount} incoming loaded</p>
+                {sync.latestLoaded && <button type="button" className="underline text-emerald-800" onClick={() => openIncoming(report.selectedLatest)}>Jump to last reply in this chat</button>}
+              </>}
+            </>}
+          </div>}
+        </div>
+
         {/* Conversations Scroll List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-gray-50 min-h-0">
-          {filteredConversations.length === 0 ? (
+        {showHistory ? (
+          <IncomingHistory selectedId={selectedConversationId} conversations={whatsappConversations}
+            onOpen={openIncoming} onClose={() => setShowHistory(false)} />
+        ) : <div className="flex-1 overflow-y-auto divide-y divide-gray-50 min-h-0">
+          {chatListError && <p role="alert" className="p-3 text-xs text-red-700">Could not load chats. Check your connection and sign-in.</p>}
+          {filteredConversations.length === 0 && !chatListError ? (
             <div className="p-6 text-center text-gray-400">
               <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-30 text-emerald-500" />
               <p className="text-xs font-medium">No conversations found</p>
@@ -394,7 +494,7 @@ export default function WhatsAppControlPanel() {
               )
             })
           )}
-        </div>
+        </div>}
       </div>
 
       {/* ======================================================== */}
@@ -447,8 +547,10 @@ export default function WhatsAppControlPanel() {
           </div>
 
           {/* Messages Scroll Feed */}
-          <div ref={messagesContainerRef} className="flex-1 p-3 sm:p-4 overflow-y-auto space-y-3 min-h-0">
-            {whatsappMessages.length === 0 ? (
+          <div ref={messagesContainerRef} className="flex-1 p-3 sm:p-4 overflow-y-auto space-y-3 min-h-0"
+            onScroll={({ currentTarget: el }) => { followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60 }}>
+            {chatMessagesError && <p role="alert" className="p-3 bg-white text-xs text-red-700">Could not refresh messages. Check your connection and sign-in.</p>}
+            {whatsappMessages.length === 0 && !chatMessagesError ? (
               <div className="h-full flex items-center justify-center text-center text-gray-400">
                 <div>
                   <MessageSquare className="w-12 h-12 mx-auto mb-2 opacity-30 text-emerald-500" />
@@ -456,13 +558,20 @@ export default function WhatsAppControlPanel() {
                 </div>
               </div>
             ) : (
-              whatsappMessages.map((msg) => {
+              whatsappMessages.map((msg, index) => {
                 const isMe = msg.from_me
-                const showCaption = isHumanCaption(msg.content, msg.media_url)
+                const day = chatDay(msg.timestamp)
+                const showCaption = msg.message_type === 'text' || isHumanCaption(msg.content, msg.media_url)
 
                 return (
+                  <React.Fragment key={msg.id}>
+                  {day && day !== chatDay(whatsappMessages[index - 1]?.timestamp) && (
+                    <div className="mx-auto w-fit rounded-lg bg-white px-3 py-1 text-xs text-slate-600 shadow-sm">
+                      {day.split('-').reverse().join('/')}
+                    </div>
+                  )}
                   <div
-                    key={msg.id}
+                    data-message-index={index}
                     className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
@@ -485,7 +594,7 @@ export default function WhatsAppControlPanel() {
                       <div
                         className="flex items-center justify-end gap-1 mt-1 text-[10px] text-slate-500"
                       >
-                        <span>{formatMessageTime(msg.timestamp)}</span>
+                        <span>{msg.timestamp && new Date(msg.timestamp).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })}</span>
 
                         {isMe && (
                           <span className="ml-1">
@@ -505,6 +614,7 @@ export default function WhatsAppControlPanel() {
                       </div>
                     </div>
                   </div>
+                  </React.Fragment>
                 )
               })
             )}

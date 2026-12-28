@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import * as XLSX from 'xlsx';
+import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import toast from 'react-hot-toast';
 import {
   Upload,
@@ -20,6 +21,8 @@ import {
 import { supabase } from '../../../lib/supabase';
 import { useAuth } from '../../../context/AuthContext';
 import { getPagePermission, isUserSuperadmin, getUserAssignedShops } from '../../../utils/permissionUtils';
+
+import { checkUploadShop, clearUploadedRows, loadMarginRows, shopKey } from './marginSheets';
 
 const MARGIN_RANGES = [
   { id: 'r1', label: '7.77% – 8.69%', min: 7.77, max: 8.69 },
@@ -86,6 +89,7 @@ export default function MarginReport() {
   const [savedRows, setSavedRows] = useState([]);
   const [sheets, setSheets] = useState([]);
   const [allowedShops, setAllowedShops] = useState([]);
+  const [confirmation, setConfirmation] = useState(null);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -144,12 +148,7 @@ export default function MarginReport() {
   const fetchStaging = useCallback(async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('margin_report_staging')
-        .select('*')
-        .order('id', { ascending: true });
-      if (error) throw error;
-      setStagingRows(data || []);
+      setStagingRows(await loadMarginRows(supabase, 'margin_report_staging'));
     } catch (err) {
       console.error('Error fetching staging:', err);
       toast.error('Failed to load uploaded sheet data');
@@ -161,12 +160,7 @@ export default function MarginReport() {
   const fetchSaved = useCallback(async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('margin_report_saved')
-        .select('*')
-        .order('saved_at', { ascending: false });
-      if (error) throw error;
-      setSavedRows(data || []);
+      setSavedRows(await loadMarginRows(supabase, 'margin_report_saved'));
     } catch (err) {
       console.error('Error fetching saved:', err);
       toast.error('Failed to load saved margin report');
@@ -214,16 +208,7 @@ export default function MarginReport() {
       return;
     }
 
-    // Check if a sheet is already uploaded for this shop in staging
-    const existingForShop = stagingRows.some(
-      (r) => (r.shop_name || '').toLowerCase() === selectedUploadShop.toLowerCase()
-    );
-    if (existingForShop) {
-      toast.error(`A sheet is already uploaded for "${selectedUploadShop}". Clear it first.`);
-      e.target.value = '';
-      return;
-    }
-
+    if (!canModify || uploading) return;
     setUploading(true);
     try {
       const buffer = await file.arrayBuffer();
@@ -235,6 +220,8 @@ export default function MarginReport() {
         toast.error('Uploaded Excel file is empty.');
         return;
       }
+
+      await checkUploadShop(supabase, selectedUploadShop);
 
       // 1. Create record in margin_sheet
       const { data: sheetData, error: sheetErr } = await supabase
@@ -304,19 +291,18 @@ export default function MarginReport() {
       }
 
       const rowsToInsert = Array.from(groupedMap.values());
-      const chunkSize = 500;
-      for (let i = 0; i < rowsToInsert.length; i += chunkSize) {
-        const chunk = rowsToInsert.slice(i, i + chunkSize);
-        const { error } = await supabase.from('margin_report_staging').insert(chunk);
-        if (error) throw error;
-      }
+      // One insert keeps the entire selection in one database transaction.
+      const { error } = await supabase.from('margin_report_staging').insert(rowsToInsert);
+      if (error) throw error;
 
       toast.success(`Uploaded Sheet #${sheetId} (${rowsToInsert.length} rows) for ${selectedUploadShop}.`);
+      setShopFilter(selectedUploadShop);
       setShowUploadModal(false);
       setSelectedUploadShop('');
       await Promise.all([fetchSheets(), fetchStaging()]);
     } catch (err) {
       console.error('Upload error:', err);
+      await fetchStaging();
       toast.error(err.message || 'Failed to parse and upload Excel file.');
     } finally {
       setUploading(false);
@@ -324,29 +310,21 @@ export default function MarginReport() {
     }
   };
 
+  const clearTargets = stagingRows.filter(row =>
+    shopFilter === 'all' || shopKey(row.shop_name) === shopKey(shopFilter)
+  );
+
   const handleClearSheet = async () => {
-    if (!canModify) return;
-    if (!window.confirm('Clear all temporary uploaded sheet data? This will delete the staging sheets.')) {
-      return;
-    }
+    if (!canModify || !clearTargets.length || saving || uploading) return;
     setLoading(true);
     try {
-      const sheetIds = [...new Set(stagingRows.map((r) => r.sheet_id).filter(Boolean))];
-      if (sheetIds.length > 0) {
-        const { error } = await supabase.from('margin_sheet').delete().in('id', sheetIds);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from('margin_report_staging').delete().neq('id', 0);
-        if (error) throw error;
-      }
-      setStagingRows([]);
-      toast.success('Staging sheet cleared. You can now upload a new file.');
-      await fetchSheets();
+      await clearUploadedRows(supabase, clearTargets);
+      toast.success('Uploaded data cleared. Saved reports were kept.');
     } catch (err) {
       console.error('Clear error:', err);
       toast.error('Failed to clear staging sheet.');
     } finally {
-      setLoading(false);
+      await fetchStaging();
     }
   };
 
@@ -434,14 +412,13 @@ export default function MarginReport() {
         saved_by: user?.name || user?.email || 'system',
       }));
 
-      const chunkSize = 500;
-      for (let i = 0; i < payload.length; i += chunkSize) {
-        const chunk = payload.slice(i, i + chunkSize);
-        const { error } = await supabase.from('margin_report_saved').insert(chunk);
-        if (error) throw error;
-      }
+      // One insert keeps the entire selection in one database transaction.
+      const { error } = await supabase.from('margin_report_saved').insert(payload);
+      if (error) throw error;
 
       toast.success(`Saved ${payload.length} filtered rows to Margin Report.`);
+      setStatusFilter('all');
+      setSheetFilter('all');
       await fetchSaved();
       setActiveTab('saved');
     } catch (err) {
@@ -506,6 +483,20 @@ export default function MarginReport() {
 
   return (
     <div className="p-6 max-w-full space-y-5">
+      {confirmation && (
+        <ConfirmDialog
+          isOpen
+          type="danger"
+          title={confirmation.title}
+          message={confirmation.message}
+          confirmText={confirmation.label}
+          onCancel={() => setConfirmation(null)}
+          onConfirm={() => {
+            setConfirmation(null);
+            confirmation.action();
+          }}
+        />
+      )}
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -697,6 +688,7 @@ export default function MarginReport() {
           {activeTab === 'staging' && canModify && (
             <>
               <button
+                disabled={loading || uploading || saving}
                 onClick={() => setShowUploadModal(true)}
                 className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium flex items-center gap-2"
               >
@@ -707,16 +699,21 @@ export default function MarginReport() {
               {stagingRows.length > 0 && (
                 <>
                   <button
-                    onClick={handleClearSheet}
-                    disabled={loading}
+                    onClick={() => setConfirmation({
+                      title: 'Clear uploaded sheet data?',
+                      message: `This will clear ${clearTargets.length} uploaded rows for ${shopFilter === 'all' ? 'all shops' : shopFilter}, including filtered-out rows. Saved reports and master sheets will be kept.`,
+                      label: 'Clear Sheet',
+                      action: handleClearSheet,
+                    })}
+                    disabled={loading || uploading || saving || !clearTargets.length}
                     className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-sm font-medium flex items-center gap-2"
                   >
                     <Trash2 className="w-4 h-4" />
-                    Clear Sheet
+                    {shopFilter === 'all' ? 'Clear Sheet (All Shops)' : 'Clear Sheet'}
                   </button>
                   <button
                     onClick={handleSaveFiltered}
-                    disabled={saving || filteredStagingRows.length === 0}
+                    disabled={loading || uploading || saving || filteredStagingRows.length === 0}
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium flex items-center gap-2 disabled:opacity-50"
                   >
                     <Save className="w-4 h-4" />
@@ -882,7 +879,9 @@ export default function MarginReport() {
               </select>
             </div>
 
-            {selectedUploadShop && (
+            {selectedUploadShop && stagingRows.some(row => shopKey(row.shop_name) === shopKey(selectedUploadShop)) ? (
+              <p className="text-sm text-amber-800">Clear the uploaded sheet for {selectedUploadShop} before uploading another.</p>
+            ) : selectedUploadShop && (
               <div className="pt-2">
                 <label className="w-full px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium cursor-pointer flex items-center justify-center gap-2">
                   <Upload className="w-4 h-4" />

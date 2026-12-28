@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { bankAuditTabs as tabs, bankAuditPage } from "../../../utils/bankAuditAccess";
 import { supabase } from "../supabase";
+import { initialSettlement, settlementLimit, verifiedAmount } from "../services/settlementLimit";
 
 interface BankAuditRecord {
   checkedByName?: string;
@@ -163,12 +164,13 @@ function deposits(g: GroupedTally): Deposit[] {
 function reconcile(g: GroupedTally, entries = deposits(g)) {
   return modes.map(([mode, total, amount, date, diff]) => {
     const payments = entries.filter((e) => e.mode === mode);
-    const verified = round(
+    const settled = round(
       payments.reduce((sum, e) => sum + Number(e.amount), 0),
     );
     const reported = round(g[total]),
-      balance = round(reported - verified);
-    const status = !balance
+      balance = round(reported - settled);
+    const verified = verifiedAmount(mode, reported, settled);
+    const status = verified === reported
       ? "Matched"
       : !verified
         ? "Unverified"
@@ -181,6 +183,7 @@ function reconcile(g: GroupedTally, entries = deposits(g)) {
       date,
       diff,
       reported,
+      settled,
       verified,
       balance,
       status,
@@ -232,13 +235,16 @@ function payload(g: GroupedTally, draft: Draft, banks: Bank[], employeeId: strin
   const checkedBy = String(employeeId ?? "").trim();
   if (!checkedBy) throw new Error("Cannot save this audit. Your account needs a linked employee ID.");
   const lines = reconcile(g, draft.entries);
-  const excess = lines.find(line => line.balance < 0);
-  if (excess) throw new Error(`${excess.mode} entries exceed the reported amount.`);
+  for (const line of lines) {
+    const limit = settlementLimit(line.mode, line.reported);
+    if (!Number.isFinite(line.settled) || line.settled > limit)
+      throw new Error(limitWarning(line.mode, limit));
+  }
   const fields: Record<string, number | string | null> = {};
   for (const l of lines) {
     const ids = new Set(l.payments.map(e => e.bankId));
     fields[`${l.mode.toLowerCase()}_bank`] = ids.size === 1 ? l.payments[0].bankId ?? null : null;
-    fields[l.amount] = l.verified;
+    fields[l.amount] = l.settled;
     fields[l.date] =
       l.payments
         .map((e) => e.date)
@@ -270,19 +276,31 @@ const blank = (mode: Mode): Deposit => ({
   date: "",
   amount: "",
 });
-function startDraft(g: GroupedTally) {
+function limitWarning(mode: Mode, maximum: number) {
+  return mode === "Cash"
+    ? `Enter ${fmt(maximum)} or less. Cash deposits cannot exceed the reported total.`
+    : `Enter ${fmt(maximum)} or less. At least 2.5% of the ${mode} total must remain.`;
+}
+function startDraft(g: GroupedTally, editable: boolean) {
   const entries = deposits(g);
   return {
     entries: [
       ...entries,
       ...modes
         .filter(([m]) => !entries.some((e) => e.mode === m))
-        .map(([m]) => blank(m)),
+        .map(([m, total]) => ({
+          ...blank(m),
+          amount: editable ? initialSettlement(m, g[total]) : "",
+        })),
     ],
     narration: g.audit.narration || "",
   };
 }
-function Balance({ value }: { value: number }) {
+function Balance({ value, matched }: { value: number; matched: boolean }) {
+  if (matched)
+    return <span className="block font-semibold text-emerald-700">
+      {value > 0 && fmt(value) + " · "}Matched
+    </span>;
   if (value > 0)
     return (
       <span
@@ -292,9 +310,7 @@ function Balance({ value }: { value: number }) {
         {fmt(value)}
       </span>
     );
-  if (value < 0)
-    return <span className="block text-amber-700">Excess {fmt(-value)}</span>;
-  return <span className="block text-emerald-700">Matched</span>;
+  return <span className="block text-amber-700">Excess {fmt(-value)}</span>;
 }
 function Check({
   g,
@@ -307,9 +323,11 @@ function Check({
   onSave: (d: Draft) => void;
   editable: boolean;
 }) {
-  const [draft, setDraft] = useState(() => startDraft(g));
+  const [draft, setDraft] = useState(() => startDraft(g, editable));
+  const [warningIndex, setWarningIndex] = useState<number | null>(null);
   const { entries, narration } = draft;
   function update(i: number, patch: Partial<Deposit>) {
+    if (patch.amount !== undefined) setWarningIndex(null);
     setDraft({
       ...draft,
       entries: entries.map((e, j) => (i === j ? { ...e, ...patch } : e)),
@@ -333,7 +351,8 @@ function Check({
             const i = entries.indexOf(e);
             const required = !!(e.bank || e.date || e.amount);
             // Allow the current entry to be edited up to the balance left by its siblings.
-            const maxAmount = Math.max(0, round(Number(e.amount) + l.balance));
+            const maxAmount = settlementLimit(l.mode, l.reported, l.settled - Number(e.amount));
+            const overLimit = Number(e.amount) > maxAmount;
             return (
               <section key={l.mode + position} className={panel + " min-w-0 text-left"}>
                 <div className="flex justify-between font-bold gap-1">
@@ -342,7 +361,7 @@ function Check({
                 </div>
                 <div className="flex justify-between text-[11px] mb-1 gap-1">
                   <span className="text-gray-600">Verified {fmt(l.verified)}</span>
-                  <Balance value={l.balance} />
+                  <Balance value={l.balance} matched={l.status === "Matched"} />
                 </div>
                 <fieldset
                   disabled={!editable}
@@ -383,6 +402,7 @@ function Check({
                       type="number"
                       min="0.01"
                       max={maxAmount}
+                      aria-invalid={overLimit}
                       step="0.01"
                       required={required}
                       value={e.amount}
@@ -390,13 +410,20 @@ function Check({
                         const amount = ev.target.value;
                         if (amount === "" || (Number(amount) >= 0 && Number(amount) <= maxAmount)) {
                           update(i, { amount });
+                        } else {
+                          setWarningIndex(i);
                         }
                       }}
                     />
                   </label>
+                  {editable && (warningIndex === i || overLimit) && (
+                    <p role="alert" className="text-xs font-semibold text-rose-700">
+                      {limitWarning(l.mode, maxAmount)}
+                    </p>
+                  )}
                   {editable && (
                     <div className="flex flex-wrap gap-1 items-end [&_button]:text-[11px] [&_button]:px-1.5">
-                      {l.balance > 0 && (
+                      {maxAmount > 0 && Number(e.amount) !== maxAmount && (
                         <button
                           type="button"
                           className={secondary}
@@ -404,20 +431,17 @@ function Check({
                             update(i, { amount: String(maxAmount) })
                           }
                         >
-                          Use balance
+                          {l.mode === "Cash" ? "Use balance" : "Use maximum"}
                         </button>
                       )}
                       <button
                         type="button"
                         className={secondary}
-                        onClick={() =>
-                          l.payments.length === 1
-                            ? update(i, blank(e.mode))
-                            : setDraft({
-                                ...draft,
-                                entries: entries.filter((_, j) => j !== i),
-                              })
-                        }
+                        onClick={() => {
+                          setWarningIndex(null);
+                          if (l.payments.length === 1) update(i, blank(e.mode));
+                          else setDraft({ ...draft, entries: entries.filter((_, j) => j !== i) });
+                        }}
                       >
                         Clear
                       </button>
@@ -468,9 +492,9 @@ function AuditResults({ rows, onReopen }: {
 }) {
   // Reserve space for the largest split in the filtered results only.
   const slots = rows.reduce((max, row) => Math.max(max, row.lines[0].payments.length), 1);
-  const cashColumns = 2 + slots * 2;
+  const cashColumns = 2 + slots * 3;
   const otherModes = modes.slice(1);
-  const columns = 3 + cashColumns + otherModes.length * 3 + 2;
+  const columns = 3 + cashColumns + otherModes.length * 4 + 2;
   return (
     <div className="max-w-full overflow-x-auto rounded-t-2xl" role="region" aria-label="Audit results" tabIndex={0}>
       <table className="w-full text-center tabular-nums text-xs border-collapse [&_td]:border [&_td]:border-slate-200 [&_td]:p-2 [&_td]:whitespace-nowrap">
@@ -480,7 +504,7 @@ function AuditResults({ rows, onReopen }: {
             <th rowSpan={2} scope="col" className="min-w-32">Shop / Counter</th>
             <th rowSpan={2} scope="col" className="min-w-24">Audit Date</th>
             <th colSpan={cashColumns} scope="colgroup" className="border-l">Cash</th>
-            {otherModes.map(([mode]) => <th key={mode} colSpan={3} scope="colgroup" className="border-l">{mode}</th>)}
+            {otherModes.map(([mode]) => <th key={mode} colSpan={4} scope="colgroup" className="border-l">{mode}</th>)}
             <th rowSpan={2} scope="col" className="border-l">Reported</th>
             <th rowSpan={2} scope="col" className="min-w-32">Auditor Name</th>
           </tr>
@@ -489,6 +513,7 @@ function AuditResults({ rows, onReopen }: {
             {Array.from({ length: slots }, (_, i) => (
               <Fragment key={i}>
                 <th scope="col">Settled Bank {i + 1}</th>
+                <th scope="col">Deposit Date {i + 1}</th>
                 <th scope="col">Settled Amount {i + 1}</th>
               </Fragment>
             ))}
@@ -497,6 +522,7 @@ function AuditResults({ rows, onReopen }: {
               <Fragment key={mode}>
                 <th scope="col" className="border-l">{mode} Amount</th>
                 <th scope="col">Settled Bank</th>
+                <th scope="col">Settlement Date</th>
                 <th scope="col">Settled Amount</th>
               </Fragment>
             ))}
@@ -517,19 +543,23 @@ function AuditResults({ rows, onReopen }: {
                   <td>{fmt(cash.reported)}</td>
                   {cash.payments.map((entry, i) => (
                     <Fragment key={i}>
-                      <td title={entry.date}>{entry.bank || "Unassigned"}</td>
+                      <td>{entry.bank || "Unassigned"}</td>
+                      <td>{entry.date || "—"}</td>
                       <td>{entry.amount ? fmt(Number(entry.amount)) : "—"}</td>
                     </Fragment>
                   ))}
-                  {unused > 0 && <td colSpan={unused * 2} className="bg-slate-50" />}
-                  <td className="font-semibold bg-blue-50">{fmt(cash.verified)}</td>
+                  {unused > 0 && <td colSpan={unused * 3} className="bg-slate-50" />}
+                  <td className={cash.status === "Matched" && cash.settled > 0 ? "font-semibold text-emerald-700 bg-emerald-50" : "font-semibold bg-blue-50"}>{fmt(cash.settled)}</td>
                   {others.map(line => {
                     const entry = line.payments[0];
                     return (
                       <Fragment key={line.mode}>
                         <td>{fmt(line.reported)}</td>
-                        <td title={entry?.date}>{entry?.bank || "—"}</td>
-                        <td>{entry?.amount ? fmt(line.verified) : "—"}</td>
+                        <td>{entry?.bank || "—"}</td>
+                        <td>{entry?.date || "—"}</td>
+                        <td className={line.status === "Matched" && line.settled > 0 ? "font-semibold text-emerald-700 bg-emerald-50" : ""}>
+                          {entry?.amount ? fmt(line.settled) : "—"}
+                        </td>
                       </Fragment>
                     );
                   })}
@@ -896,10 +926,11 @@ export default function BankAudit() {
   const lines = rows
     .flatMap((r) => r.lines)
     .filter((l) => l.reported || l.verified);
-  const sum = (field: "reported" | "verified" | "balance") =>
+  const sum = (field: "reported" | "verified") =>
     lines.reduce((s, l) => s + l[field], 0);
-  const pending = lines.reduce((s, l) => s + Math.max(l.balance, 0), 0);
-  const matched = lines.filter((l) => !l.balance).length;
+  const pending = lines.reduce((s, l) => l.status === "Matched" ? s : s + Math.max(l.balance, 0), 0);
+  const excess = lines.reduce((s, l) => s + Math.max(-l.balance, 0), 0);
+  const matched = lines.filter((l) => l.status === "Matched").length;
   const visible = rows.filter(
     ({ g, lines }) =>
       tab !== audit ||
@@ -908,7 +939,7 @@ export default function BankAudit() {
       lines.some(
         (l) =>
           (l.reported || l.verified) &&
-          (status === "Open" ? l.balance : l.status === status),
+          (status === "Open" ? l.status !== "Matched" : l.status === status),
       ),
   );
   async function commit(
@@ -1243,7 +1274,7 @@ export default function BankAudit() {
                     ["Store reported", fmt(sum("reported")), ""],
                     ["Verified", fmt(sum("verified")), "text-emerald-700"],
                     ["Pending", fmt(pending), "text-red-600"],
-                    ["Excess", fmt(pending - sum("balance")), "text-rose-700"],
+                    ["Excess", fmt(excess), "text-rose-700"],
                   ].map(([title, value, color]) => (
                     <div className={panel} key={title}>
                       {title}
@@ -1328,7 +1359,7 @@ export default function BankAudit() {
                                     {fmt(l.reported)}
                                     {tab !== store &&
                                       !!(l.reported || l.verified) && (
-                                        <Balance value={l.balance} />
+                                        <Balance value={l.balance} matched={l.status === "Matched"} />
                                       )}
                                   </td>
                                 ))}
@@ -1343,7 +1374,9 @@ export default function BankAudit() {
                                     <td
                                       data-label="Balance"
                                       className={
-                                        round(total - verified) > 0
+                                        lines.every(l => l.status === "Matched")
+                                          ? "text-emerald-700 font-semibold"
+                                          : round(total - verified) > 0
                                           ? "text-red-600"
                                           : ""
                                       }
