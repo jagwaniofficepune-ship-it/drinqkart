@@ -219,7 +219,7 @@ export const systems = [
       { label: 'Current Stock', to: '/systems/ims/current' },
       { label: 'Brand Report 80/20', to: '/systems/ims/brand-report' },
       { label: 'Monthly Report', to: '/systems/ims/monthly-report' },
-      { label: 'Stock Report', to: '/systems/ims/report' },
+      { label: 'Stock Balance Report', to: '/systems/ims/stock-balance-report' },
       { label: 'Stock Report 2', to: '/systems/ims/report-2' },
       { label: 'Not Sold Stock', to: '/systems/ims/not-sold' },
       { label: 'Req Stock Report', to: '/systems/ims/req-stock' },
