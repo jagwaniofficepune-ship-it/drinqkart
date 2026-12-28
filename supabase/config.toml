@@ -1,0 +1,4 @@
+[functions.maytapi-incoming-test]
+# Maytapi sends no Supabase JWT. The public test route filters by product and phone IDs only.
+verify_jwt = false
+
