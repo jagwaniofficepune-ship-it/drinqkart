@@ -1,3 +1,4 @@
+import { systems } from "../layout/systemsConfig";
 import { bankAuditPages, expandBankAuditAccess } from "../utils/bankAuditAccess";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useLocation, Navigate } from "react-router-dom";
@@ -37,10 +38,18 @@ import ShopVisitSettings from "./ShopVisitSettings";
 import SchemeMasterSettings from "./SchemeMasterSettings";
 
 // Systems and standard page modules in Drinqkart Master App
+// Display navigation names while retaining the stored permission keys.
+const systemNames = Object.fromEntries(systems.map(s => [s.id, s.displayLabel || s.label]));
+const trainingLabels = Object.fromEntries(systems.map(s => [s.label, systemNames[s.id]]));
+const imsPages = systems.find(s => s.id === "stock-report").subtabs;
+const imsKeys = { "/systems/ims/monthly-report": "Brand Wise Sales", "/systems/ims/report": "Stock Report" };
+const imsLabels = Object.fromEntries(imsPages.map(p => [imsKeys[p.to] || p.label, p.label]));
+
 const AVAILABLE_SYSTEMS = [
   {
     id: "checklist",
-    name: "Checklist",
+    name: systemNames["checklist"],
+    pageLabels: { Task: "All Tasks" },
     sections: [
       {
         title: "CHECKLIST MODULES",
@@ -65,10 +74,10 @@ const AVAILABLE_SYSTEMS = [
   },
   {
     id: "hr",
-    name: "HR System",
+    name: systemNames["hr"],
     sections: [
       {
-        title: "HR SYSTEM MODULES",
+        title: "HR MODULES",
         pages: [
           "Dashboard",
           "Employee Learning",
@@ -86,7 +95,7 @@ const AVAILABLE_SYSTEMS = [
   },
   {
     id: "inventory",
-    name: "SNACKS INVENTRY",
+    name: systemNames["inventory"],
     sections: [
       {
         title: "DAILY ENTRY DASHBOARD & FORMS",
@@ -121,7 +130,8 @@ const AVAILABLE_SYSTEMS = [
   },
   {
     id: "petty-cash",
-    name: "Petty Cash",
+    name: systemNames["petty-cash"],
+    pageLabels: { "Form Entry": "Petty Cash Form Entry" },
     sections: [
       {
         title: "PETTY CASH MODULES",
@@ -136,7 +146,7 @@ const AVAILABLE_SYSTEMS = [
   },
   {
     id: "purchase",
-    name: "Purchase System",
+    name: systemNames["purchase"],
     sections: [
       {
         title: "OVERVIEW",
@@ -158,11 +168,11 @@ const AVAILABLE_SYSTEMS = [
   },
   {
     id: "whatsapp",
-    name: "WhatsApp Broadcast",
+    name: systemNames["whatsapp"],
   },
   {
     id: "business-overview",
-    name: "Business overview",
+    name: systemNames["business-overview"],
     sections: [
       {
         title: "BUSINESS OVERVIEW MODULES",
@@ -207,10 +217,10 @@ const AVAILABLE_SYSTEMS = [
   },
   {
     id: "master-setting",
-    name: "Master settings",
+    name: systemNames["master-setting"],
     sections: [
       {
-        title: "MASTER SETTINGS ACCESS",
+        title: "MASTER SETTING ACCESS",
         pages: [
           "User & System Access",
           "Shop",
@@ -224,27 +234,28 @@ const AVAILABLE_SYSTEMS = [
   },
   {
     id: "sale-analytics",
-    name: "Sale Analytics",
+    name: systemNames["sale-analytics"],
     sections: [
       {
-        title: "SALES & STOCK ANALYTICS",
+        title: "SALE ANALYTICS",
         pages: ["Dashboard"],
       },
     ],
   },
   {
     id: "stock-report",
-    pageLabels: { "Brand Wise Sales": "Monthly Sales Report", "Stock Report": "Stock Balance Report" },
-    name: "IMS Liquor",
+    name: systemNames["stock-report"],
+    pageLabels: imsLabels,
     sections: [
       {
-        title: "STOCK BALANCE MANAGEMENT",
-        pages: ["Stock Balance Sheet", "Valuation Report", "Current Stock", "Brand Wise Sales", "Stock Report", "Stock Report 2", "Not Sold Stock", "Req Stock Report", "BIO order dashboard"],
+        title: "IMS REPORTS",
+        pages: Object.keys(imsLabels),
       },
     ],
   },
   {
     id: "system-training",
+    pageLabels: trainingLabels,
     name: "System Training Videos",
     sections: [
       {
@@ -2252,7 +2263,7 @@ export default function MasterSetting() {
 
         <div className="flex items-center gap-3 flex-wrap">
           <h1 className="text-lg text-slate-900 font-extrabold tracking-tight">
-            Master Settings & System Access
+            User &amp; System Access
           </h1>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-slate-900 text-white text-[10px] font-bold rounded-full">
             Total Users: {users.length}
@@ -3223,7 +3234,7 @@ export default function MasterSetting() {
                                 </span>
                                 <span className="text-[11px] text-slate-500 font-medium">
                                   Enable or disable this user's permission to
-                                  view the WhatsApp Broadcast system.
+                                  view the {sys.name} system.
                                 </span>
                               </div>
                               <button
@@ -3846,16 +3857,14 @@ export default function MasterSetting() {
                       }
                       className="w-full bg-white border border-slate-200 rounded-2xl text-[#1E293B] px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#4353FF]"
                     >
-                      <option value="purchase">Purchase System Only</option>
-                      <option value="checklist">Checklist System Only</option>
-                      <option value="hr">HR System Only</option>
-                      <option value="inventory">Inventory System Only</option>
-                      <option value="petty-cash">Petty Cash Only</option>
-                      <option value="business-overview">
-                        Business Overview Only
-                      </option>
-                      <option value="sale-analytics">Sale Analytics Only</option>
-                      <option value="stock-report">IMS Liquor Only</option>
+                      <option value="purchase">{systemNames["purchase"]} Only</option>
+                      <option value="checklist">{systemNames["checklist"]} Only</option>
+                      <option value="hr">{systemNames["hr"]} Only</option>
+                      <option value="inventory">{systemNames["inventory"]} Only</option>
+                      <option value="petty-cash">{systemNames["petty-cash"]} Only</option>
+                      <option value="business-overview">{systemNames["business-overview"]} Only</option>
+                      <option value="sale-analytics">{systemNames["sale-analytics"]} Only</option>
+                      <option value="stock-report">{systemNames["stock-report"]} Only</option>
                       <option value="all">Full Access (All Systems)</option>
                       <option value="">Custom Access (Configure Later)</option>
                     </select>

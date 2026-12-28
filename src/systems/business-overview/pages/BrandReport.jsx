@@ -1,3 +1,4 @@
+import MultiSelectDropdown from '../components/MultiSelectDropdown';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import {
   TrendingUp, RefreshCw, Search, Calendar, Store, Download,
@@ -27,8 +28,8 @@ export default function BrandReport() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [shopFilter, setShopFilter] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
-  const [brandFilter, setBrandFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState(() => new Set());
+  const [brandFilter, setBrandFilter] = useState(() => new Set());
   const [thresholdInput, setThresholdInput] = useState('80');
   const threshold = Math.min(100, Math.max(0, Number(thresholdInput) || 0));
   const [search, setSearch] = useState('');
@@ -87,14 +88,14 @@ export default function BrandReport() {
     rows.forEach((r) => {
       if (latestSnap && r.snapshot_date !== latestSnap) return;
       if (shopFilter && r.store_name !== shopFilter) return;
-      if (typeFilter && r.liquor_type !== typeFilter) return;
+      if (typeFilter.size && !typeFilter.has(r.liquor_type)) return;
 
       const closingQty = Number(r.closing_qty) || 0;
       const box = toBox(closingQty, Number(r.bottles_per_case) || 0);
       if (box <= 0) return;
 
       const brand = (r.brand_name || r.brand_id || '—').trim();
-      if (brandFilter && brand !== brandFilter) return;
+      if (brandFilter.size && !brandFilter.has(brand)) return;
       const prev = map.get(brand) || {
         key: brand,
         name: brand,
@@ -285,30 +286,13 @@ export default function BrandReport() {
           </select>
         </div>
 
-        <div className="flex items-center gap-1.5 h-9 bg-slate-50 border border-slate-200 px-2.5 rounded-xl">
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer"
-          >
-            <option value="">All Liquor Types</option>
-            {types.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </select>
+        <div className="w-44 max-w-full">
+          <MultiSelectDropdown compact label="Liquor Types" options={types}
+            selected={typeFilter} onChange={setTypeFilter} />
         </div>
-
-        <div className="flex items-center gap-1.5 h-9 bg-slate-50 border border-slate-200 px-2.5 rounded-xl">
-          <select
-            value={brandFilter}
-            onChange={(e) => setBrandFilter(e.target.value)}
-            className="bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer max-w-48"
-          >
-            <option value="">All Brands</option>
-            {brands.map((b) => (
-              <option key={b} value={b}>{b}</option>
-            ))}
-          </select>
+        <div className="w-48 max-w-full">
+          <MultiSelectDropdown compact label="Brands" options={brands}
+            selected={brandFilter} onChange={setBrandFilter} />
         </div>
 
         <div className="flex items-center gap-1.5 h-9 bg-indigo-50/70 border border-indigo-200 px-2.5 rounded-xl">
