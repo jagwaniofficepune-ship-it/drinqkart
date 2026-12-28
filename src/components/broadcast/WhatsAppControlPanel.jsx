@@ -400,36 +400,8 @@ export default function WhatsAppControlPanel() {
           </div>
         </div>
 
-        <div className="shrink-0 border-b bg-slate-50 px-3 py-1.5 text-xs text-slate-700">
-          <div className="flex justify-between items-center">
-            <button type="button" disabled={checking} onClick={checkSync} className="font-semibold text-emerald-800">
-              {checking ? 'Checking…' : 'Check sync'}
-            </button>
-            <button type="button" onClick={() => { setShowHistory(!showHistory); setReport(null) }}
-              className="font-semibold text-emerald-800">{showHistory ? 'Chats' : '15-day history'}</button>
-            {report && <button type="button" onClick={() => setReport(null)}>Dismiss</button>}
-          </div>
-          {report && <div role="status" className="mt-1 space-y-1">
-            {report.error ? <p>Message query failed ({report.error}).</p> : <>
-              <p>Incoming visible to your account: {report.count}</p>
-              {report.latest ? <>
-                <p>Latest incoming: {new Date(report.latest.timestamp).toLocaleString('en-IN')}</p>
-                <p>Latest chat in sidebar: {sync.linked ? 'Yes' : 'No'}</p>
-                {sync.linked && <button type="button" className="underline text-emerald-800" onClick={() => openIncoming(report.latest)}>View latest incoming</button>}
-              </> : <p>No incoming rows visible. Check the account’s database access.</p>}
-              {sync.loaded !== null && <>
-                <p>Open chat: {sync.loaded} of {report.selectedCount} incoming loaded</p>
-                {sync.latestLoaded && <button type="button" className="underline text-emerald-800" onClick={() => openIncoming(report.selectedLatest)}>Jump to last reply in this chat</button>}
-              </>}
-            </>}
-          </div>}
-        </div>
-
         {/* Conversations Scroll List */}
-        {showHistory ? (
-          <IncomingHistory selectedId={selectedConversationId} conversations={whatsappConversations}
-            onOpen={openIncoming} onClose={() => setShowHistory(false)} />
-        ) : <div className="flex-1 overflow-y-auto divide-y divide-gray-50 min-h-0">
+        <div className="flex-1 overflow-y-auto divide-y divide-gray-50 min-h-0">
           {chatListError && <p role="alert" className="p-3 text-xs text-red-700">Could not load chats. Check your connection and sign-in.</p>}
           {filteredConversations.length === 0 && !chatListError ? (
             <div className="p-6 text-center text-gray-400">
@@ -494,7 +466,7 @@ export default function WhatsAppControlPanel() {
               )
             })
           )}
-        </div>}
+        </div>
       </div>
 
       {/* ======================================================== */}
