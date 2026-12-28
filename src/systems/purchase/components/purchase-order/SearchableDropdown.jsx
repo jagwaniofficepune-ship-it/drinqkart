@@ -86,10 +86,10 @@ const SearchableDropdown = ({ options = [], value, onChange, placeholder = "Sele
     );
   });
 
+  const selectedOption = safeOptions.find(o => getOptionValue(o) === value);
   const selectedParts = (() => {
     if (!value) return null;
-    const matched = safeOptions.find(o => getOptionValue(o) === value);
-    if (matched) return getOptionParts(matched);
+    if (selectedOption) return getOptionParts(selectedOption);
     return getOptionParts(value);
   })();
 
@@ -135,7 +135,7 @@ const SearchableDropdown = ({ options = [], value, onChange, placeholder = "Sele
           </div>
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: '8px', flexShrink: 0 }}>
-          {selectedParts && selectedParts.vendorName && onDeleteOption && (
+          {selectedParts && selectedParts.vendorName && !selectedOption?.recoveryOnly && onDeleteOption && (
             <button
               type="button"
               onClick={(e) => {
@@ -227,6 +227,12 @@ const SearchableDropdown = ({ options = [], value, onChange, placeholder = "Sele
                     }}>
                       {parts.vendorName || optLabel}
                     </span>
+                    {option?.recoveryOnly && (
+                      <span className="text-xs font-medium text-amber-800">
+                        {[option.excludedCount && option.excludedCount + " Excluded",
+                          option.rejectedCount && option.rejectedCount + " Rejected"].filter(Boolean).join(" ? ")}
+                      </span>
+                    )}
                     {parts.companyName ? (
                       <span style={{ 
                         overflow: 'hidden', 
@@ -243,7 +249,7 @@ const SearchableDropdown = ({ options = [], value, onChange, placeholder = "Sele
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                     {isSelected && <Check size={14} color="#0284c7" style={{ minWidth: '14px' }} />}
-                    {onDeleteOption && (
+                    {!option?.recoveryOnly && onDeleteOption && (
                       <button
                         onClick={(e) => {
                           e.stopPropagation();

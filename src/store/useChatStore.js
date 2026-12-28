@@ -1,3 +1,4 @@
+import { readChatPages } from './readChatPages.js'
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
 
@@ -73,6 +74,8 @@ export const useChatStore = create((set, get) => ({
   whatsappConversations: [],
   selectedConversationId: null,
   whatsappMessages: [],
+  chatListError: false,
+  chatMessagesError: false,
   isNewContactModalOpen: false,
   whatsappSearchQuery: '',
 
@@ -970,25 +973,12 @@ export const useChatStore = create((set, get) => ({
 
   fetchWhatsAppConversations: async () => {
     try {
-      const { data: convs, error } = await supabase
+      const convs = await readChatPages(first => supabase
         .from('whatsapp_conversations')
-        .select(`
-          *,
-          whatsapp_contacts (
-            id,
-            phone_number,
-            name,
-            avatar_url
-          )
-        `)
-        .order('last_message_at', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching whatsapp_conversations:', error);
-        return;
-      }
-
-      set({ whatsappConversations: convs || [] });
+        .select('*, whatsapp_contacts(id, phone_number, name, avatar_url)', first ? { count: 'exact' } : {})
+        .order('last_message_at', { ascending: false, nullsFirst: false })
+        .order('id', { ascending: false }));
+      set({ whatsappConversations: convs, chatListError: false });
 
       // Auto-select first conversation if none selected
       const currentSelected = get().selectedConversationId;
@@ -996,12 +986,15 @@ export const useChatStore = create((set, get) => ({
         get().selectWhatsAppConversation(convs[0].id);
       }
     } catch (err) {
+      set({ chatListError: true });
       console.error('Error in fetchWhatsAppConversations:', err);
     }
   },
 
   selectWhatsAppConversation: async (conversationId) => {
-    set({ selectedConversationId: conversationId });
+    if (get().selectedConversationId !== conversationId) {
+      set({ selectedConversationId: conversationId, whatsappMessages: [], chatMessagesError: false });
+    }
 
     // Reset unread count in DB when conversation is opened
     try {
@@ -1026,19 +1019,18 @@ export const useChatStore = create((set, get) => ({
   fetchWhatsAppMessages: async (conversationId) => {
     if (!conversationId) return;
     try {
-      const { data: msgs, error } = await supabase
+      const previous = get().whatsappMessages;
+      const messages = await readChatPages(first => supabase
         .from('whatsapp_messages')
-        .select('*')
+        .select('*', first ? { count: 'exact' } : {})
         .eq('conversation_id', conversationId)
-        .order('timestamp', { ascending: true });
-
-      if (error) {
-        console.error('Error fetching whatsapp_messages:', error);
-        return;
+        .order('timestamp', { ascending: false, nullsFirst: false })
+        .order('id', { ascending: false }), previous);
+      if (get().selectedConversationId === conversationId && get().whatsappMessages === previous) {
+        set({ whatsappMessages: messages, chatMessagesError: false });
       }
-
-      set({ whatsappMessages: msgs || [] });
     } catch (err) {
+      if (get().selectedConversationId === conversationId) set({ chatMessagesError: true });
       console.error('Error in fetchWhatsAppMessages:', err);
     }
   },
@@ -1166,9 +1158,9 @@ export const useChatStore = create((set, get) => ({
       }
 
       // Optimistically append to local state
-      set((state) => ({
-        whatsappMessages: [...state.whatsappMessages, newMessageRow],
-      }));
+      if (get().selectedConversationId === activeCid && !get().whatsappMessages.some(m => m.id === messageId)) {
+        set((state) => ({ whatsappMessages: [...state.whatsappMessages, newMessageRow] }));
+      }
 
       await get().fetchWhatsAppConversations();
       return status === 'sent';

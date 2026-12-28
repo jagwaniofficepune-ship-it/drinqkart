@@ -1449,7 +1449,7 @@ const kinds = {
   "stock balance sheet": "balance-sheet",
   "valuation report": "fin-report",
   "brand wise sales": "trend-line",
-  "stock report": "mis-chart",
+  "stock balance report": "mis-chart",
   "stock report 2": "bar-chart-teal",
   "not sold stock": "alert-doc",
   "req stock report": "trend-line",

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import toast from 'react-hot-toast';
 import {
   Trash2,
@@ -22,6 +23,7 @@ export default function MasterMargin() {
   const canModify = getPagePermission(user, 'business-overview', 'Master Margin').canModify;
 
   const [activeTab, setActiveTab] = useState('ranges'); // 'ranges' | 'sheets'
+  const [confirmation, setConfirmation] = useState(null);
   const [loading, setLoading] = useState(false);
 
   // Ranges & Lock state
@@ -220,7 +222,6 @@ export default function MasterMargin() {
   // Delete Range
   const handleDeleteRange = async (id) => {
     if (!canModify) return;
-    if (!window.confirm('Delete this margin range?')) return;
     try {
       const { error } = await supabase.from('margin_master_ranges').delete().eq('id', id);
       if (error) throw error;
@@ -270,14 +271,6 @@ export default function MasterMargin() {
   // Delete Sheet (cascades to staging & saved)
   const handleDeleteSheet = async (sheet) => {
     if (!canModify) return;
-    if (
-      !window.confirm(
-        `Delete Sheet #${sheet.id} (${sheet.sheet_name} - ${sheet.shop_name})? This will also delete all staging and saved rows linked to this sheet.`
-      )
-    ) {
-      return;
-    }
-
     setLoading(true);
     try {
       const { error } = await supabase.from('margin_sheet').delete().eq('id', sheet.id);
@@ -305,6 +298,20 @@ export default function MasterMargin() {
 
   return (
     <div className="p-6 max-w-full space-y-5">
+      {confirmation && (
+        <ConfirmDialog
+          isOpen
+          type="danger"
+          title={confirmation.title}
+          message={confirmation.message}
+          confirmText={confirmation.label}
+          onCancel={() => setConfirmation(null)}
+          onConfirm={() => {
+            setConfirmation(null);
+            confirmation.action();
+          }}
+        />
+      )}
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -466,7 +473,12 @@ export default function MasterMargin() {
                                 <Edit2 className="w-4 h-4" />
                               </button>
                               <button
-                                onClick={() => handleDeleteRange(r.id)}
+                                onClick={() => setConfirmation({
+                                  title: 'Delete margin range?',
+                                  message: 'This will remove the range from the available margin filters.',
+                                  label: 'Delete Range',
+                                  action: () => handleDeleteRange(r.id),
+                                })}
                                 className="p-1.5 bg-rose-50 text-rose-700 rounded hover:bg-rose-100"
                                 title="Delete"
                               >
@@ -609,7 +621,12 @@ export default function MasterMargin() {
                                     <Edit2 className="w-4 h-4" />
                                   </button>
                                   <button
-                                    onClick={() => handleDeleteSheet(sheet)}
+                                    onClick={() => setConfirmation({
+                                      title: 'Delete master sheet?',
+                                      message: `Deleting #${sheet.id} (${sheet.sheet_name}) for ${sheet.shop_name} will permanently delete its uploaded rows and saved reports. This cannot be undone.`,
+                                      label: 'Delete Sheet',
+                                      action: () => handleDeleteSheet(sheet),
+                                    })}
                                     className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-medium inline-flex items-center gap-1.5"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />

@@ -491,7 +491,7 @@ export default function StockReport() {
             <FileSpreadsheet size={24} />
           </div>
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight truncate">Stock Report</h1>
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight truncate">Stock Balance Report</h1>
             <p className="text-xs text-slate-500 font-medium mt-0.5">
               Opening, purchase (in), sale (out) and closing stock for the selected dates
             </p>

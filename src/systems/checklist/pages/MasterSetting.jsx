@@ -150,6 +150,7 @@ const AVAILABLE_SYSTEMS = [
   },
   {
     id: "stock-report",
+    pageLabels: { "Brand Wise Sales": "Monthly Sales Report", "Stock Report": "Stock Balance Report" },
     name: "IMS Liquor",
     pages: ["Stock Balance Sheet", "Valuation Report", "Current Stock", "Brand Wise Sales", "Stock Report", "Not Sold Stock", "Req Stock Report", "BIO order dashboard"],
   },
@@ -853,7 +854,7 @@ export default function MasterSetting() {
                                   <div className="flex items-center gap-2.5 min-w-0">
                                     <span className="w-1.5 h-1.5 rounded-full bg-[#4353FF] shrink-0" />
                                     <span className="text-xs font-sans font-bold text-[#1E293B] truncate">
-                                      {pg}
+                                      {sys.pageLabels?.[pg] ?? pg}
                                     </span>
                                   </div>
 
