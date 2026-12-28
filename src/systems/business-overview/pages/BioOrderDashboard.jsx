@@ -656,7 +656,7 @@ export default function BioOrderDashboard() {
           </div>
 
           {/* Dimension Dropdowns */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto">
             <select
               value={liquorType}
               onChange={(e) => { setLiquorType(e.target.value); setPage(1); }}
@@ -676,7 +676,7 @@ export default function BioOrderDashboard() {
             <select
               value={supplier}
               onChange={(e) => { setSupplier(e.target.value); setPage(1); }}
-              className="h-7 px-2 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer max-w-[130px] truncate"
+              className="h-7 px-2 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer max-w-[115px] truncate"
             >
               <option value="">All Suppliers</option>
               {suppliers.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -684,12 +684,12 @@ export default function BioOrderDashboard() {
             <select
               value={company}
               onChange={(e) => { setCompany(e.target.value); setPage(1); }}
-              className="h-7 px-2 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer max-w-[130px] truncate"
+              className="h-7 px-2 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer max-w-[115px] truncate"
             >
               <option value="">All Companies</option>
               {companies.map((o) => <option key={o} value={o}>{o}</option>)}
             </select>
-            <div className="w-40">
+            <div className="w-36">
               <MultiSelectDropdown
                 compact
                 alignEnd
