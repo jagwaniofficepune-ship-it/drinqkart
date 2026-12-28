@@ -150,7 +150,7 @@ const AVAILABLE_SYSTEMS = [
   },
   {
     id: "stock-report",
-    pageLabels: { "Stock Report": "Stock Balance Report" },
+    pageLabels: { "Brand Wise Sales": "Monthly Sales Report", "Stock Report": "Stock Balance Report" },
     name: "IMS Liquor",
     pages: ["Stock Balance Sheet", "Valuation Report", "Current Stock", "Brand Wise Sales", "Stock Report", "Not Sold Stock", "Req Stock Report", "BIO order dashboard"],
   },

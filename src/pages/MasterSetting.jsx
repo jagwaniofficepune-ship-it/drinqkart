@@ -234,6 +234,7 @@ const AVAILABLE_SYSTEMS = [
   },
   {
     id: "stock-report",
+    pageLabels: { "Brand Wise Sales": "Monthly Sales Report", "Stock Report": "Stock Balance Report" },
     name: "IMS Liquor",
     sections: [
       {
@@ -3405,7 +3406,7 @@ export default function MasterSetting() {
                                               }`}
                                             />
                                             <span className="text-xs font-bold text-slate-800 tracking-tight font-sans truncate">
-                                              {sec.title === "BANK AUDIT" ? pg.replace("Bank Audit - ", "") : pg}
+                                              {sec.title === "BANK AUDIT" ? pg.replace("Bank Audit - ", "") : sys.pageLabels?.[pg] ?? pg}
                                             </span>
                                             {currentLevel === "modify" && (
                                               <span className="px-1.5 py-0.5 bg-[#4353FF]/20 text-[#3544D9] font-mono font-bold text-[9px] uppercase tracking-wider rounded">

@@ -207,6 +207,7 @@ export const getUserAssignedShops = (user, { strict = false } = {}) => {
 
 // Known alias mappings for pages across subsystems
 export const PAGE_ALIASES = {
+  monthlysalesreport: ['monthlysalesreport', 'monthlyreport', 'brandwisesales'],
   stockbalancereport: ['stockbalancereport', 'stockreport'],
   // Purchase
   'indent': ['indent'],
