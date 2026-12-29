@@ -4,6 +4,7 @@ import {
   FaCalendarAlt, FaStore, FaUser,
   FaCoins, FaWallet, FaFileAlt, FaUndo, FaFileExcel
 } from "react-icons/fa";
+import { counterSources, paymentTotal, type Option } from "../services/tallyOptions";
 import CashTally from "./CashTally";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../supabase";
@@ -54,7 +55,7 @@ const getRowTotalCash = (rec: any) => {
     (Number(rec.retail_520) || 0) * 20 +
     (Number(rec.retail_610) || 0) * 10 +
     (Number(rec.retail_71) || 0) * 1;
-  return rCash + wsCash + hdCash;
+  return rCash + wsCash + hdCash + paymentTotal(rec.custom_payments);
 };
 
 const getRowTotalGpay = (rec: any) => {
@@ -113,7 +114,10 @@ const getRowTotalDiff = (rec: any) => {
   const hdCollected = hdCash + (Number(rec.hd_gpay) || Number(rec.expense_gpay_card) || 0) + (Number(rec.hd_card) || 0) + (Number(rec.hd_phonepe) || Number(rec.bd_phonepe) || 0) + (Number(rec.hd_paytm) || 0);
   const hdDiff = hdAmt - hdCollected;
 
-  return rDiff + wsDiff + hdDiff;
+  return rDiff + wsDiff + hdDiff
+    - paymentTotal(rec.custom_payments, "retail")
+    - paymentTotal(rec.custom_payments, "ws")
+    - paymentTotal(rec.custom_payments, "hd");
 };
 
 const getRowCreditReceipt = (rec: any) => Number(rec?.ws_credit_receipt) || 0;
@@ -131,7 +135,7 @@ const getRowHomeDeliveryAmount = (rec: any) => {
     (Number(rec.retail_610) || 0) * 10 +
     (Number(rec.retail_71) || 0) * 1;
   return (
-    hdCash +
+    hdCash + paymentTotal(rec.custom_payments, "hd") +
     (Number(rec.hd_gpay) || Number(rec.expense_gpay_card) || 0) +
     (Number(rec.hd_card) || 0) +
     (Number(rec.hd_phonepe) || Number(rec.bd_phonepe) || 0) +
@@ -164,6 +168,7 @@ export default function CounterPage({ onClose }: CounterPageProps) {
     };
   }, []);
 
+  const [catalog, setCatalog] = useState<Option[]>([]);
   const [rows, setRows] = useState<TallyRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
@@ -209,13 +214,23 @@ export default function CounterPage({ onClose }: CounterPageProps) {
     if (allowedCounters.length === 0) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("petty_cash_tallies")
-        .select("*")
-        .in("counter", allowedCounters)
-        .order("date", { ascending: false });
-
-      if (error) throw error;
+      const options = await supabase.from("petty_cash_tally_options").select("name,denom").order("name");
+      if (options.data) setCatalog(options.data);
+      if (options.error) console.error("[CounterPage] Could not load shared options", options.error);
+      const data = [];
+      for (;;) {
+        const { data: page, error } = await supabase
+          .from("petty_cash_tallies")
+          .select("*")
+          .in("counter", allowedCounters)
+          .order("date", { ascending: false })
+          .order("id")
+          .range(data.length, data.length + 499);
+        if (error) throw error;
+        if (!page?.length) break;
+        data.push(...page);
+        if (page.length < 500) break;
+      }
 
       const mapped: TallyRow[] = (data || []).map((rec: any) => ({
         id: rec.tally_id || rec.id,
@@ -283,6 +298,7 @@ export default function CounterPage({ onClose }: CounterPageProps) {
     const raw = row.raw || {};
     const formattedData = {
       tally_id: raw.tally_id,
+      custom_payments: raw.custom_payments,
       date: raw.date,
       name: raw.name,
       shopName: raw.shop_name,
@@ -384,11 +400,14 @@ export default function CounterPage({ onClose }: CounterPageProps) {
     setCounterFilter("");
   };
 
+  const sources = counterSources(catalog, filtered.map(row => row.raw.custom_payments));
   const handleExportCSV = () => {
     const headers = [
       "#", "Tally ID", "Date", "Counter", "Shop Name", "User",
       "Retail Scan Amount", "Total Cash", "Total GPay", "Total PhonePe", "Total Paytm",
-      "Total Card", "Total Diff", "Credit Receipt", "Wholesale Amount",
+      "Total Card",
+      ...sources.map(s => '"Total ' + s.name.replace(/"/g, '""') + (s.denom ? ' (included in Cash)' : '') + '"'),
+      "Total Diff", "Credit Receipt", "Wholesale Amount",
       "Home Delivery Amount", "Total Expense", "Status"
     ];
 
@@ -412,6 +431,7 @@ export default function CounterPage({ onClose }: CounterPageProps) {
         getRowTotalPhonePe(raw),
         getRowTotalPaytm(raw),
         getRowTotalCard(raw),
+        ...sources.map(s => s.amount(idx)),
         totDiff,
         getRowCreditReceipt(raw),
         getRowWholesaleAmount(raw),
@@ -742,6 +762,18 @@ export default function CounterPage({ onClose }: CounterPageProps) {
               </div>
             </div>
 
+            {sources.map(source => (
+              <div key={source.name} className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
+                <span className="text-[11px] font-semibold text-gray-500 break-words">Total {source.name}</span>
+                <div className="text-base font-bold text-indigo-700 mt-1 tabular-nums">{fmt(source.total)}</div>
+                <div className="text-[10px] font-medium text-gray-500 mt-1">
+                  {source.denom
+                    ? (source.total / source.denom) + " units included in Cash"
+                    : "Avg: " + fmt(Math.round(source.total / Math.max(1, summaryStats.daysCount)))}
+                </div>
+              </div>
+            ))}
+
             {/* 12. Total void */}
             <div className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
               <span className="text-[11px] font-semibold text-gray-500 truncate font-sans">Total void</span>
@@ -916,16 +948,16 @@ export default function CounterPage({ onClose }: CounterPageProps) {
                     '#', 'Tally ID', 'Date', 'Counter', 'Shop Name', 'User',
                     'Retail Scan Amount', 'Wholesale Amount', 'Credit Receipt', 'Home Delivery Amount',
                     'Total Expense', 'Total GPay', 'Total PhonePe', 'Total Paytm', 'Total Card',
-                    'Total Cash', 'Total void', 'Total Diff', 'Status', 'Actions'
-                  ].map(h => (
-                    <th key={h} className="px-4 py-3 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">{h}</th>
+                    'Total Cash', ...sources.map(s => s.name + (s.denom ? ' (in Cash)' : '')), 'Total void', 'Total Diff', 'Status', 'Actions'
+                  ].map((h, index) => (
+                    <th key={index} className="px-4 py-3 font-semibold text-xs tracking-wider whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={20} className="text-center py-16 text-gray-400">
+                    <td colSpan={20 + sources.length} className="text-center py-16 text-gray-400">
                       <div className="flex flex-col items-center gap-2">
                         <FaFileAlt className="text-4xl text-gray-300" />
                         <p className="font-medium">No records found</p>
@@ -971,6 +1003,12 @@ export default function CounterPage({ onClose }: CounterPageProps) {
                       <td className="px-4 py-3 text-indigo-700 whitespace-nowrap font-semibold">{fmt(getRowTotalCard(row.raw))}</td>
                       {/* 15. Total Cash */}
                       <td className="px-4 py-3 text-emerald-700 whitespace-nowrap font-semibold">{fmt(getRowTotalCash(row.raw))}</td>
+                      {sources.map(source => (
+                        <td key={source.name} className="px-4 py-3 whitespace-nowrap font-semibold text-indigo-700">
+                          {fmt(source.amount(idx))}
+                          {source.denom && <span className="block text-xs text-gray-500">{source.amount(idx) / source.denom} units</span>}
+                        </td>
+                      ))}
                       {/* 16. Total void */}
                       <td className="px-4 py-3 text-rose-600 whitespace-nowrap font-semibold">{fmt(getRowVoidSale(row.raw))}</td>
                       {/* 17. Total Diff */}

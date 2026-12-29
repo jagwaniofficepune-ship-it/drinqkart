@@ -78,6 +78,12 @@ input[type=number] {
   line-height: 1.2;
 }
 
+@container audit (min-width: 840px) {
+  .audit-grid table {
+    min-width: var(--audit-width, 100%);
+  }
+}
+
 @container audit (max-width: 1000px) {
   .audit-grid table {
     font-size: 11px;

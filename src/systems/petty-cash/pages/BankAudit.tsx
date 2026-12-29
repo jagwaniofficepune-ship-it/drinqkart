@@ -3,6 +3,8 @@ import { Fragment } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { bankAuditTabs as tabs, bankAuditPage } from "../../../utils/bankAuditAccess";
 import { supabase } from "../supabase";
+import TallyOptionMaster from "../components/TallyOptionMaster";
+import { addDigital, paymentTotal, type Option } from "../services/tallyOptions";
 import { initialSettlement, settlementRange, verifiedAmount } from "../services/settlementLimit";
 
 interface BankAuditRecord {
@@ -41,6 +43,7 @@ interface GroupedTally {
   totalPaytm: number;
   totalPhonePe: number;
   totalCard: number;
+  digital: Map<string, number>;
   recordCount: number;
   audit: BankAuditRecord;
 }
@@ -126,7 +129,21 @@ const modes = [
     "phonepay_diff",
   ],
 ] as const;
-type Mode = (typeof modes)[number][0];
+type Mode = string;
+const isCustom = (name: string) => !modes.some(([mode]) => mode === name);
+
+function paymentNames(catalog: Option[] | null) {
+  return (catalog || []).filter(o => o.denom == null).map(o => o.name).filter(isCustom);
+}
+
+function columnNames(groups: GroupedTally[], catalog: string[] = []) {
+  const names = new Set(catalog);
+  for (const g of groups) {
+    for (const name of g.digital.keys()) names.add(name);
+    for (const e of g.audit.deposits || []) if (isCustom(e.mode)) names.add(e.mode);
+  }
+  return [...modes.map(([mode]) => mode), ...[...names].sort()];
+}
 type Bank = { id: string | number; bank_name: string };
 type Deposit = { mode: Mode; bankId?: Bank["id"]; bank: string; date: string; amount: string };
 type Signature = {
@@ -161,13 +178,15 @@ function deposits(g: GroupedTally): Deposit[] {
     )
   );
 }
-function reconcile(g: GroupedTally, entries = deposits(g)) {
-  return modes.map(([mode, total, amount, date, diff]) => {
+function reconcile(g: GroupedTally, entries = deposits(g), columns = columnNames([g])) {
+  return columns.map(mode => {
+    const builtin = modes.find(([name]) => name === mode);
+    const [, , amount, date, diff] = builtin || [];
     const payments = entries.filter((e) => e.mode === mode);
     const settled = round(
       payments.reduce((sum, e) => sum + Number(e.amount), 0),
     );
-    const reported = round(g[total]),
+    const reported = round(builtin ? g[builtin[1]] : g.digital.get(mode) || 0),
       balance = round(reported - settled);
     const verified = verifiedAmount(mode, reported, settled);
     const status = verified === reported
@@ -216,6 +235,14 @@ function buildDepositsFromAudit(item: any, bankList: Bank[]): Deposit[] {
       entries.push({ mode, bankId, bank, date, amount });
     }
   }
+  for (const entry of item.custom_settlements || []) {
+    if (!isCustom(entry.mode)) continue;
+    entries.push({
+      mode: entry.mode, bankId: entry.bank_id,
+      bank: bankNameById.get(String(entry.bank_id)) || "",
+      date: entry.date || "", amount: String(entry.amount),
+    });
+  }
   return entries;
 }
 const detailKey = (id: string) => "petty-cash:bank-audit:" + id;
@@ -243,6 +270,7 @@ function payload(g: GroupedTally, draft: Draft, banks: Bank[], employeeId: strin
   }
   const fields: Record<string, number | string | null> = {};
   for (const l of lines) {
+    if (isCustom(l.mode)) continue;
     const ids = new Set(l.payments.map(e => e.bankId));
     fields[`${l.mode.toLowerCase()}_bank`] = ids.size === 1 ? l.payments[0].bankId ?? null : null;
     fields[l.amount] = l.settled;
@@ -255,6 +283,11 @@ function payload(g: GroupedTally, draft: Draft, banks: Bank[], employeeId: strin
   }
   return {
     ...fields,
+    ...(lines.some(l => isCustom(l.mode) && l.payments.length) || g.audit.deposits?.some(e => isCustom(e.mode)) ? {
+      custom_settlements: draft.entries.filter(e => isCustom(e.mode) && e.amount).map(e => ({
+        mode: e.mode, bank_id: e.bankId ?? null, date: e.date, amount: Number(e.amount),
+      })),
+    } : {}),
     cash_entries: draft.entries.filter(e => e.mode === "Cash").map(e => {
       const bank = banks.find(b => String(b.id) === String(e.bankId));
       if (!bank || !e.date || !Number.isFinite(Number(e.amount)) || Number(e.amount) <= 0)
@@ -287,11 +320,11 @@ function startDraft(g: GroupedTally, editable: boolean) {
   return {
     entries: [
       ...entries,
-      ...modes
-        .filter(([m]) => !entries.some((e) => e.mode === m))
-        .map(([m, total]) => ({
-          ...blank(m),
-          amount: editable ? initialSettlement(m, g[total]) : "",
+      ...reconcile(g, entries)
+        .filter(line => !line.payments.length)
+        .map(({ mode, reported }) => ({
+          ...blank(mode),
+          amount: editable ? initialSettlement(mode, reported) : "",
         })),
     ],
     narration: g.audit.narration || "",
@@ -501,14 +534,15 @@ const auditDate = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric",
 });
 
-function AuditResults({ rows, onReopen }: {
+function AuditResults({ rows, names, onReopen }: {
+  names: string[];
   onReopen?: (id: string) => void;
   rows: { g: GroupedTally; lines: ReturnType<typeof reconcile> }[];
 }) {
   // Reserve space for the largest split in the filtered results only.
   const slots = rows.reduce((max, row) => Math.max(max, row.lines[0].payments.length), 1);
   const cashColumns = 2 + slots * 3;
-  const otherModes = modes.slice(1);
+  const otherModes = names.slice(1);
   const columns = 3 + cashColumns + otherModes.length * 4 + 2;
   return (
     <div className="max-w-full overflow-x-auto rounded-t-2xl" role="region" aria-label="Audit results" tabIndex={0}>
@@ -519,7 +553,7 @@ function AuditResults({ rows, onReopen }: {
             <th rowSpan={2} scope="col" className="min-w-32">Shop / Counter</th>
             <th rowSpan={2} scope="col" className="min-w-24">Audit Date</th>
             <th colSpan={cashColumns} scope="colgroup" className="border-l">Cash</th>
-            {otherModes.map(([mode]) => <th key={mode} colSpan={4} scope="colgroup" className="border-l">{mode}</th>)}
+            {otherModes.map((mode) => <th key={mode} colSpan={4} scope="colgroup" className="border-l">{mode}</th>)}
             <th rowSpan={2} scope="col" className="border-l">Reported</th>
             <th rowSpan={2} scope="col" className="min-w-32">Auditor Name</th>
           </tr>
@@ -533,7 +567,7 @@ function AuditResults({ rows, onReopen }: {
               </Fragment>
             ))}
             <th scope="col">Total Settled Amount</th>
-            {otherModes.map(([mode]) => (
+            {otherModes.map((mode) => (
               <Fragment key={mode}>
                 <th scope="col" className="border-l">{mode} Amount</th>
                 <th scope="col">Settled Bank</th>
@@ -548,7 +582,7 @@ function AuditResults({ rows, onReopen }: {
             const [cash, ...others] = lines;
             const unused = slots - cash.payments.length;
             const { updated_at, checkedByName, signoff, narration } = g.audit;
-            const changed = signoff && lines.some((line, i) => line.reported !== signoff.reported[i]);
+            const changed = signoff && lines.some((line, i) => line.reported !== (signoff.reported[i] ?? 0));
             return (
               <Fragment key={g.tally_id}>
                 <tr className="hover:bg-blue-50">
@@ -632,6 +666,7 @@ export default function BankAudit() {
     hasPageModifyAccess,
   } = useAuth();
   const visibleTabs = tabs.filter(t => hasPageAccess(bankAuditPage(t)));
+  const [catalog, setCatalog] = useState<Option[] | null>(null);
   const [groupedTallies, setGroupedTallies] = useState<GroupedTally[]>([]);
   const [shops, setShops] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -654,7 +689,8 @@ export default function BankAudit() {
   const fetchRows = useCallback(async () => {
     setLoading(true);
     try {
-      const [talliesData, auditData, master] = await Promise.all([
+      const [options, talliesData, auditData, master] = await Promise.all([
+        supabase.from("petty_cash_tally_options").select("name,denom").order("name"),
         readAll("petty_cash_tallies", "date"),
         readAll(
           "petty_cash_bank_audit",
@@ -666,6 +702,9 @@ export default function BankAudit() {
           .select("id,bank_name")
           .order("bank_name"),
       ]);
+      const names = paymentNames(options.data);
+      if (options.error) showToast("Could not load payment names. Showing saved payments only.", "error");
+      setCatalog(options.error ? null : options.data);
       const bankList = (master.data || []).filter((b) => b.bank_name?.trim());
       setBanks(bankList);
       if (master.error) showToast(master.error.message, "error");
@@ -713,6 +752,7 @@ export default function BankAudit() {
           totalPaytm: number;
           totalPhonePe: number;
           totalCard: number;
+          digital: Map<string, number>;
           count: number;
         }
       > = {};
@@ -730,6 +770,7 @@ export default function BankAudit() {
             totalPaytm: 0,
             totalPhonePe: 0,
             totalCard: 0,
+            digital: new Map(names.map(name => [name, 0] as const)),
             count: 0,
           };
         }
@@ -739,7 +780,8 @@ export default function BankAudit() {
         if (t.shop_name) group.shops.add(t.shop_name);
         if (t.name) group.users.add(t.name);
 
-        group.totalCash += getRowTotalCash(t);
+        group.totalCash += getRowTotalCash(t) + paymentTotal(t.custom_payments);
+        addDigital(group.digital, t.custom_payments);
         group.totalGpay += getRowTotalGpay(t);
         group.totalPaytm += getRowTotalPaytm(t);
         group.totalPhonePe += getRowTotalPhonePe(t);
@@ -782,6 +824,7 @@ export default function BankAudit() {
             totalPaytm: grp.totalPaytm,
             totalPhonePe: grp.totalPhonePe,
             totalCard: grp.totalCard,
+            digital: grp.digital,
             recordCount: grp.count,
             audit: existingAudit,
           };
@@ -813,7 +856,6 @@ export default function BankAudit() {
         );
       }
     } catch (err) {
-      setGroupedTallies([]);
       console.error("[BankAudit] Error fetching shops:", err);
     }
   }, []);
@@ -928,7 +970,7 @@ export default function BankAudit() {
   const [selectedTab, setTab] = useState(visibleTabs[0]);
   const tab = visibleTabs.includes(selectedTab) ? selectedTab : visibleTabs[0];
   const isModifyAllowed = !!tab && hasPageModifyAccess(bankAuditPage(tab));
-  const [status, setStatus] = useState("Open");
+  const [status, setStatus] = useState("All");
   const [open, setOpen] = useState("");
   const [busy, setBusy] = useState(false);
   const [bank, setBank] = useState("");
@@ -937,15 +979,8 @@ export default function BankAudit() {
   const [period, setPeriod] = useState("Date range");
   const [store, audit, result, master] = tabs;
   const canEdit = isModifyAllowed && !loading && !busy;
-  const rows = filtered.map((g) => ({ g, lines: reconcile(g) }));
-  const lines = rows
-    .flatMap((r) => r.lines)
-    .filter((l) => l.reported || l.verified);
-  const sum = (field: "reported" | "verified") =>
-    lines.reduce((s, l) => s + l[field], 0);
-  const pending = lines.reduce((s, l) => l.status === "Matched" ? s : s + Math.max(l.balance, 0), 0);
-  const excess = lines.reduce((s, l) => s + Math.max(-l.balance, 0), 0);
-  const matched = lines.filter((l) => l.status === "Matched").length;
+  const columns = columnNames(filtered, paymentNames(catalog));
+  const rows = filtered.map((g) => ({ g, lines: reconcile(g, deposits(g), columns) }));
   const visible = rows.filter(
     ({ g, lines }) =>
       tab !== audit ||
@@ -957,6 +992,19 @@ export default function BankAudit() {
           (status === "Open" ? l.status !== "Matched" : l.status === status),
       ),
   );
+  const sourceTotals = columns.map((mode, i) => ({
+    mode,
+    reported: round(visible.reduce((sum, row) => sum + row.lines[i].reported, 0)),
+    settled: round(visible.reduce((sum, row) => sum + row.lines[i].settled, 0)),
+  }));
+  const lines = visible
+    .flatMap((r) => r.lines)
+    .filter((l) => l.reported || l.verified);
+  const sum = (field: "reported" | "verified") =>
+    lines.reduce((s, l) => s + l[field], 0);
+  const pending = lines.reduce((s, l) => l.status === "Matched" ? s : s + Math.max(l.balance, 0), 0);
+  const excess = lines.reduce((s, l) => s + Math.max(-l.balance, 0), 0);
+  const matched = lines.filter((l) => l.status === "Matched").length;
   async function commit(
     work: () => PromiseLike<{ error: any }>,
     message: string,
@@ -1065,7 +1113,8 @@ export default function BankAudit() {
         ) : (
           <>
             {tab === master ? (
-              <div className={panel + " max-w-2xl"}>
+              <div className="grid gap-3 items-start xl:grid-cols-2">
+              <div className={panel}>
                 <h3 className="text-base font-bold">Bank Master</h3>
                 {isModifyAllowed && (
                   <form
@@ -1196,6 +1245,8 @@ export default function BankAudit() {
                   </table>
                 )}
               </div>
+              <TallyOptionMaster options={catalog} editable={isAdmin() && isModifyAllowed} commit={commit} />
+              </div>
             ) : (
               <>
                 <div
@@ -1279,6 +1330,20 @@ export default function BankAudit() {
                     onChange={(ev) => setSearch(ev.target.value)}
                   />
                 </div>
+                <section aria-label="Received amounts by source"
+                  className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(145px,1fr))]">
+                  {sourceTotals.map(({ mode, reported, settled }) => (
+                    <div key={mode} className={panel + " min-w-0 tabular-nums"}>
+                      <h3 className="text-[11px] font-semibold text-gray-600 break-words">{mode}</h3>
+                      <strong className="block text-base text-[#2a5298] break-words">{fmt(reported)}</strong>
+                      {tab !== store && (
+                        <div className="text-[11px] text-gray-500">
+                          Settled <span className="font-semibold text-emerald-700">{fmt(settled)}</span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </section>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {[
                     [
@@ -1322,14 +1387,14 @@ export default function BankAudit() {
                       ))}
                     </select>
                   )}
-                  {tab === result ? <AuditResults rows={visible} onReopen={canEdit ? reopenTally : undefined} /> : (
-                  <div className="audit-grid" data-store={tab === store}>
-                    <table className="w-full table-fixed text-center tabular-nums [&_td]:p-1 [&_th]:p-1">
+                  {tab === result ? <AuditResults names={columns} rows={visible} onReopen={canEdit ? reopenTally : undefined} /> : (
+                  <div className="audit-grid overflow-x-auto" data-store={tab === store}>
+                    <table style={{ "--audit-width": (columns.length + (tab === store ? 3 : 6)) * 94 + "px" } as React.CSSProperties} className="w-full table-fixed text-center tabular-nums [&_td]:p-1 [&_th]:p-1">
                       <thead className="bg-gray-100 text-gray-600">
                         <tr>
                           <th className="text-left">Date / Tally</th>
                           <th className="text-left">Shop / Counter</th>
-                          {modes.map(([m]) => (
+                          {columns.map(m => (
                             <th key={m}>{m}</th>
                           ))}
                           <th>Reported</th>
@@ -1417,7 +1482,7 @@ export default function BankAudit() {
                               </tr>
                               {tab === audit && open === id && (
                                 <tr>
-                                  <td colSpan={11} className="text-left">
+                                  <td colSpan={6 + columns.length} className="text-left">
                                     {sg && (
                                       <p>
                                         Signed by {sg.name}. Reopen in Result

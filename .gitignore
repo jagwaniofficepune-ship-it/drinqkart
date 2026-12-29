@@ -33,6 +33,8 @@ k6_load_test.js
 # Database SQL scripts & queries
 *.sql
 **/*.sql
+!supabase/migrations/202612290001_tally_options.sql
+!supabase/migrations/202612290002_remove_tally_option.sql
 
 # Node MJS scripts (keep required dev server runner scripts/dev.mjs)
 *.mjs
