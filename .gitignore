@@ -30,13 +30,26 @@ dist-ssr
 *.env
 Sale Page NO 1.png
 k6_load_test.js
-# Database SQL scripts & queries
+# Local database scripts, exports and migration snapshots
 *.sql
-**/*.sql
+*.sql.gz
+*.dump
+*.backup
+/backups/
+/pre_migration_state/
+/post_migration_state/
+
+# Local diagnostics and generated query reports
+/scratch/
+/scratch_test.js
+/test_constraints.js
+/check_shop_table_names.js
+/check_supabase_buckets.js
+/check_user_table_all.js
+/All_Systems_Queries_Report.pdf
 
 # Node MJS scripts (keep required dev server runner scripts/dev.mjs)
 *.mjs
-**/*.mjs
 !scripts/dev.mjs
 
 Security_report.md

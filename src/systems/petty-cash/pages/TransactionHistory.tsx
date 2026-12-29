@@ -470,7 +470,6 @@ export default function TransactionHistory() {
       }));
 
       setTransactions(mapped);
-      localStorage.setItem("pettyCashTransactions", JSON.stringify(mapped));
     } catch (error) {
       console.error("Error fetching petty cash transactions:", error);
       setTransactions([]);
@@ -489,6 +488,20 @@ export default function TransactionHistory() {
       
       const mapped = (data || []).map(rec => ({
         id: rec.tally_id,
+        tally_id: rec.tally_id,
+        custom_payments: rec.custom_payments,
+        status: rec.status,
+        hd500: String(rec.retail_1500 ?? ""),
+        hd200: String(rec.retail_2200 ?? ""),
+        hd100: String(rec.retail_3100 ?? ""),
+        hd50: String(rec.retail_450 ?? ""),
+        hd20: String(rec.retail_520 ?? ""),
+        hd10: String(rec.retail_610 ?? ""),
+        hd1: String(rec.retail_71 ?? ""),
+        hdGpay: String(rec.hd_gpay ?? rec.expense_gpay_card ?? ""),
+        hdCard: String(rec.hd_card ?? ""),
+        hdPhonePe: String(rec.hd_phonepe ?? ""),
+        hdPaytm: String(rec.hd_paytm ?? ""),
         date: rec.date,
         name: rec.name,
         shopName: rec.shop_name,
@@ -533,7 +546,6 @@ export default function TransactionHistory() {
       }));
 
       setCashTallyEntries(mapped);
-      localStorage.setItem("cashTallyEntries", JSON.stringify(mapped));
     } catch (error) {
       console.error("Error fetching cash tally entries:", error);
       setCashTallyEntries([]);
@@ -777,7 +789,6 @@ export default function TransactionHistory() {
             txn.id === selectedTransaction.id ? { ...txn, ...data } : txn
           );
           setTransactions(updatedTransactions);
-          localStorage.setItem("pettyCashTransactions", JSON.stringify(updatedTransactions));
           setIsDetailModalOpen(false);
         }}
         initialData={selectedTransaction as unknown as CategoryAmounts}
