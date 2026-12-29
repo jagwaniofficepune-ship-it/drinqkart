@@ -1,4 +1,5 @@
 // Reports.tsx - RBAC: use AuthContext user, shop-based data filtering
+import { useTallyVisibility } from "../services/useTallyVisibility";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   Chart as ChartJS,
@@ -209,6 +210,7 @@ interface Category {
 }
 
 export default function Reports() {
+  const { show: showTallySource, exportRows } = useTallyVisibility();
 
 
   const [dateFrom, setDateFrom] = useState("");
@@ -943,7 +945,7 @@ export default function Reports() {
           allRows.push(...rows.slice(1));
         }
         const dateLabel = dateFrom && dateTo ? `${dateFrom}_to_${dateTo}` : new Date().toISOString().slice(0, 7);
-        downloadCSV(allRows, `tally_cash_full_${dateLabel}.csv`);
+        downloadCSV(exportRows(allRows), `tally_cash_full_${dateLabel}.csv`);
       }
     } catch (err) {
       console.error("CSV export failed:", err);
@@ -1627,7 +1629,7 @@ export default function Reports() {
                       <th className="px-4 py-2.5">Shop Name</th>
                       <th className="px-4 py-2.5">Staff Name</th>
                       <th className="px-4 py-2.5">Retail Scan (₹)</th>
-                      <th className="px-4 py-2.5">Expense (₹)</th>
+                      {showTallySource("Expense") && <th className="px-4 py-2.5">Expense (₹)</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 bg-white font-medium text-gray-800">
@@ -1648,7 +1650,7 @@ export default function Reports() {
                             <td className="px-4 py-2">{row.shop_name || '—'}</td>
                             <td className="px-4 py-2">{row.name || '—'}</td>
                             <td className="px-4 py-2 font-normal text-slate-800">₹{Number(row.retail_scan_amount || 0).toLocaleString('en-IN')}</td>
-                            <td className="px-4 py-2 text-rose-600 font-normal">₹{Number(row.expense || 0).toLocaleString('en-IN')}</td>
+                            {showTallySource("Expense") && <td className="px-4 py-2 text-rose-600 font-normal">₹{Number(row.expense || 0).toLocaleString('en-IN')}</td>}
                           </tr>
                         ))
                     )}

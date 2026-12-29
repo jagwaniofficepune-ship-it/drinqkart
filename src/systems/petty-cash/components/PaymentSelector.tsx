@@ -28,7 +28,7 @@ export default function PaymentSelector({ value, options, onChange, onCreate, lo
     try {
       const option = makeOption(input, cash);
       const { error } = await supabase.from("petty_cash_tally_options").insert(option);
-      if (error?.code === "23505") throw Error("Already added. Reopen the form to refresh the list.");
+      if (error?.code === "23505") throw Error("This option already exists. Check active and deleted options in Masters.");
       if (error) throw error;
       onCreate(option);
       reset();
@@ -44,6 +44,7 @@ export default function PaymentSelector({ value, options, onChange, onCreate, lo
         if (e.target.value === "+") setEditing(true);
         else { reset(); onChange(e.target.value); }
       }}>
+      {!value && <option value="" disabled>No active options</option>}
       {options.map(opt => <option key={opt.key} value={opt.key}>{opt.label}</option>)}
       <option value="+">+ Add denomination or payment</option>
     </select>

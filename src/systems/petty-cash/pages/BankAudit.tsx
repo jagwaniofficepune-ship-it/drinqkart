@@ -4,7 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { bankAuditTabs as tabs, bankAuditPage } from "../../../utils/bankAuditAccess";
 import { supabase } from "../supabase";
 import TallyOptionMaster from "../components/TallyOptionMaster";
-import { addDigital, paymentTotal, type Option } from "../services/tallyOptions";
+import { addDigital, paymentTotal, sourceVisible, sourceLabel, type Option } from "../services/tallyOptions";
 import { initialSettlement, settlementRange, verifiedAmount } from "../services/settlementLimit";
 
 interface BankAuditRecord {
@@ -133,7 +133,7 @@ type Mode = string;
 const isCustom = (name: string) => !modes.some(([mode]) => mode === name);
 
 function paymentNames(catalog: Option[] | null) {
-  return (catalog || []).filter(o => o.denom == null).map(o => o.name).filter(isCustom);
+  return (catalog || []).filter(o => !o.is_deleted && o.denom == null && !o.source_key).map(o => o.name).filter(isCustom);
 }
 
 function columnNames(groups: GroupedTally[], catalog: string[] = []) {
@@ -258,11 +258,12 @@ function readDetails(id: string, updatedAt: string) {
   } catch {}
   return {};
 }
-function payload(g: GroupedTally, draft: Draft, banks: Bank[], employeeId: string | number | undefined) {
+function payload(g: GroupedTally, draft: Draft, banks: Bank[], employeeId: string | number | undefined, enabled = columnNames([g])) {
   const checkedBy = String(employeeId ?? "").trim();
   if (!checkedBy) throw new Error("Cannot save this audit. Your account needs a linked employee ID.");
   const lines = reconcile(g, draft.entries);
   for (const line of lines) {
+    if (!enabled.includes(line.mode)) continue;
     const { min, max } = settlementRange(line.mode, line.reported);
     if (!Number.isFinite(line.settled) || line.settled > max ||
         (line.mode !== "Cash" && line.payments.length > 0 && line.settled < min))
@@ -315,12 +316,12 @@ function limitWarning(mode: Mode, minimum: number, maximum: number) {
     ? `Enter ${fmt(maximum)} or less. Cash deposits cannot exceed the reported total.`
     : `Enter between ${fmt(minimum)} and ${fmt(maximum)}. The remaining ${mode} amount cannot exceed 2.5%.`;
 }
-function startDraft(g: GroupedTally, editable: boolean) {
+function startDraft(g: GroupedTally, editable: boolean, enabled = columnNames([g])) {
   const entries = deposits(g);
   return {
     entries: [
       ...entries,
-      ...reconcile(g, entries)
+      ...reconcile(g, entries, enabled)
         .filter(line => !line.payments.length)
         .map(({ mode, reported }) => ({
           ...blank(mode),
@@ -350,6 +351,8 @@ function Balance({ line }: { line: ReturnType<typeof reconcile>[number] }) {
   return <span className="block text-amber-700">Excess {fmt(-value)}</span>;
 }
 function Check({
+  columns,
+  label,
   g,
   banks,
   onSave,
@@ -357,10 +360,12 @@ function Check({
 }: {
   g: GroupedTally;
   banks: Bank[];
+  columns: string[];
+  label: (mode: string) => string;
   onSave: (d: Draft) => void;
   editable: boolean;
 }) {
-  const [draft, setDraft] = useState(() => startDraft(g, editable));
+  const [draft, setDraft] = useState(() => startDraft(g, editable, columns));
   const [warningIndex, setWarningIndex] = useState<number | null>(null);
   const { entries, narration } = draft;
   function update(i: number, patch: Partial<Deposit>) {
@@ -383,7 +388,7 @@ function Check({
       }}
     >
       <div className="audit-cards grid gap-1.5">
-        {reconcile(g, entries).flatMap((l) =>
+        {reconcile(g, entries, columns).flatMap((l) =>
           l.payments.map((e, position) => {
             const i = entries.indexOf(e);
             const required = !!(e.bank || e.date || e.amount);
@@ -394,7 +399,7 @@ function Check({
             return (
               <section key={l.mode + position} className={panel + " min-w-0 text-left"}>
                 <div className="flex justify-between font-bold gap-1">
-                  <span>{l.mode}{l.payments.length > 1 ? ` ${position + 1}` : ""}</span>
+                  <span>{label(l.mode)}{l.payments.length > 1 ? ` ${position + 1}` : ""}</span>
                   <span>{fmt(l.reported)}</span>
                 </div>
                 <div className="flex justify-between text-[11px] mb-1 gap-1">
@@ -534,7 +539,8 @@ const auditDate = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric",
 });
 
-function AuditResults({ rows, names, onReopen }: {
+function AuditResults({ rows, names, label, onReopen }: {
+  label: (mode: string) => string;
   names: string[];
   onReopen?: (id: string) => void;
   rows: { g: GroupedTally; lines: ReturnType<typeof reconcile> }[];
@@ -553,7 +559,7 @@ function AuditResults({ rows, names, onReopen }: {
             <th rowSpan={2} scope="col" className="min-w-32">Shop / Counter</th>
             <th rowSpan={2} scope="col" className="min-w-24">Audit Date</th>
             <th colSpan={cashColumns} scope="colgroup" className="border-l">Cash</th>
-            {otherModes.map((mode) => <th key={mode} colSpan={4} scope="colgroup" className="border-l">{mode}</th>)}
+            {otherModes.map((mode) => <th key={mode} colSpan={4} scope="colgroup" className="border-l">{label(mode)}</th>)}
             <th rowSpan={2} scope="col" className="border-l">Reported</th>
             <th rowSpan={2} scope="col" className="min-w-32">Auditor Name</th>
           </tr>
@@ -569,7 +575,7 @@ function AuditResults({ rows, names, onReopen }: {
             <th scope="col">Total Settled Amount</th>
             {otherModes.map((mode) => (
               <Fragment key={mode}>
-                <th scope="col" className="border-l">{mode} Amount</th>
+                <th scope="col" className="border-l">{label(mode)} Amount</th>
                 <th scope="col">Settled Bank</th>
                 <th scope="col">Settlement Date</th>
                 <th scope="col">Settled Amount</th>
@@ -582,7 +588,7 @@ function AuditResults({ rows, names, onReopen }: {
             const [cash, ...others] = lines;
             const unused = slots - cash.payments.length;
             const { updated_at, checkedByName, signoff, narration } = g.audit;
-            const changed = signoff && lines.some((line, i) => line.reported !== (signoff.reported[i] ?? 0));
+            const changed = signoff && modes.some(([mode], i) => lines.some(line => line.mode === mode && line.reported !== (signoff.reported[i] ?? 0)));
             return (
               <Fragment key={g.tally_id}>
                 <tr className="hover:bg-blue-50">
@@ -690,7 +696,7 @@ export default function BankAudit() {
     setLoading(true);
     try {
       const [options, talliesData, auditData, master] = await Promise.all([
-        supabase.from("petty_cash_tally_options").select("name,denom").order("name"),
+        supabase.from("petty_cash_tally_options").select("*").order("name"),
         readAll("petty_cash_tallies", "date"),
         readAll(
           "petty_cash_bank_audit",
@@ -979,7 +985,8 @@ export default function BankAudit() {
   const [period, setPeriod] = useState("Date range");
   const [store, audit, result, master] = tabs;
   const canEdit = isModifyAllowed && !loading && !busy;
-  const columns = columnNames(filtered, paymentNames(catalog));
+  const label = (mode: string) => sourceLabel(catalog, mode);
+  const columns = columnNames(filtered, paymentNames(catalog)).filter(mode => sourceVisible(catalog, mode));
   const rows = filtered.map((g) => ({ g, lines: reconcile(g, deposits(g), columns) }));
   const visible = rows.filter(
     ({ g, lines }) =>
@@ -1008,6 +1015,7 @@ export default function BankAudit() {
   async function commit(
     work: () => PromiseLike<{ error: any }>,
     message: string,
+    onError?: (message: string) => void,
   ) {
     if (!canEdit) return;
     setBusy(true);
@@ -1019,14 +1027,15 @@ export default function BankAudit() {
       showToast(message);
       await fetchRows();
     } catch (err: any) {
-      showToast(err.message || "Unable to save", "error");
+      if (onError) onError(err.message || "Unable to save");
+      else showToast(err.message || "Unable to save", "error");
     } finally {
       setBusy(false);
     }
   }
   function save(g: GroupedTally, draft: Draft) {
     return commit(async () => {
-      const record = payload(g, draft, banks, user?.employee_id);
+      const record = payload(g, draft, banks, user?.employee_id, columns);
       const { error } = await supabase
         .from("petty_cash_bank_audit")
         .upsert(record, { onConflict: "tally_id" });
@@ -1334,7 +1343,7 @@ export default function BankAudit() {
                   className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(145px,1fr))]">
                   {sourceTotals.map(({ mode, reported, settled }) => (
                     <div key={mode} className={panel + " min-w-0 tabular-nums"}>
-                      <h3 className="text-[11px] font-semibold text-gray-600 break-words">{mode}</h3>
+                      <h3 className="text-[11px] font-semibold text-gray-600 break-words">{label(mode)}</h3>
                       <strong className="block text-base text-[#2a5298] break-words">{fmt(reported)}</strong>
                       {tab !== store && (
                         <div className="text-[11px] text-gray-500">
@@ -1387,7 +1396,7 @@ export default function BankAudit() {
                       ))}
                     </select>
                   )}
-                  {tab === result ? <AuditResults names={columns} rows={visible} onReopen={canEdit ? reopenTally : undefined} /> : (
+                  {tab === result ? <AuditResults label={label} names={columns} rows={visible} onReopen={canEdit ? reopenTally : undefined} /> : (
                   <div className="audit-grid overflow-x-auto" data-store={tab === store}>
                     <table style={{ "--audit-width": (columns.length + (tab === store ? 3 : 6)) * 94 + "px" } as React.CSSProperties} className="w-full table-fixed text-center tabular-nums [&_td]:p-1 [&_th]:p-1">
                       <thead className="bg-gray-100 text-gray-600">
@@ -1395,7 +1404,7 @@ export default function BankAudit() {
                           <th className="text-left">Date / Tally</th>
                           <th className="text-left">Shop / Counter</th>
                           {columns.map(m => (
-                            <th key={m}>{m}</th>
+                            <th key={m}>{label(m)}</th>
                           ))}
                           <th>Reported</th>
                           {tab !== store && (
@@ -1435,7 +1444,7 @@ export default function BankAudit() {
                                   </div>
                                 </td>
                                 {lines.map((l) => (
-                                  <td key={l.mode} data-label={l.mode}>
+                                  <td key={l.mode} data-label={label(l.mode)}>
                                     {fmt(l.reported)}
                                     {tab !== store &&
                                       !!(l.reported || l.verified) && (
@@ -1490,6 +1499,8 @@ export default function BankAudit() {
                                       </p>
                                     )}
                                     <Check
+                                      columns={columns}
+                                      label={label}
                                       g={g}
                                       editable={canEdit && !sg}
                                       banks={banks}

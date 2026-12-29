@@ -9,54 +9,11 @@
 // ============================================================
 import { useState, useEffect } from "react";
 import PaymentSelector from "../components/PaymentSelector";
-import { collectPayments, field, paymentTotal, validatePayments, type Option, type Payment } from "../services/tallyOptions";
+import { collectPayments, entryKey, entryOptions, field, paymentTotal, validatePayments, type Option, type Payment } from "../services/tallyOptions";
 import Toast from "../components/Toast";
 import { FaTimes, FaUser, FaShoppingCart, FaTruck, FaPlus, FaTrash, FaEdit, FaCoins } from "react-icons/fa";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../supabase";
-
-const RETAIL_OPTIONS = [
-  { key: "retail500", label: "₹500 (Cash)", isCash: true, denom: 500 },
-  { key: "retail200", label: "₹200 (Cash)", isCash: true, denom: 200 },
-  { key: "retail100", label: "₹100 (Cash)", isCash: true, denom: 100 },
-  { key: "retail50", label: "₹50 (Cash)", isCash: true, denom: 50 },
-  { key: "retail20", label: "₹20 (Cash)", isCash: true, denom: 20 },
-  { key: "retail10", label: "₹10 (Cash)", isCash: true, denom: 10 },
-  { key: "retail1", label: "₹1 (Cash)", isCash: true, denom: 1 },
-  { key: "retailGpay", label: "GPay/UPI (Digital)", isCash: false },
-  { key: "retailCard", label: "Card Payments (Digital)", isCash: false },
-  { key: "retailPhonePe", label: "PhonePe (Digital)", isCash: false },
-  { key: "retailPaytm", label: "Paytm (Digital)", isCash: false },
-  { key: "expense", label: "General Expense (Outflow)", isCash: false },
-];
-
-const WHOLESALE_OPTIONS = [
-  { key: "ws500", label: "₹500 (Cash)", isCash: true, denom: 500 },
-  { key: "ws200", label: "₹200 (Cash)", isCash: true, denom: 200 },
-  { key: "ws100", label: "₹100 (Cash)", isCash: true, denom: 100 },
-  { key: "ws50", label: "₹50 (Cash)", isCash: true, denom: 50 },
-  { key: "ws20", label: "₹20 (Cash)", isCash: true, denom: 20 },
-  { key: "ws10", label: "₹10 (Cash)", isCash: true, denom: 10 },
-  { key: "ws1", label: "₹1 (Cash)", isCash: true, denom: 1 },
-  { key: "wsGpayCard", label: "GPay/Card (Digital)", isCash: false },
-  { key: "wsPhonePe", label: "PhonePe (Digital)", isCash: false },
-  { key: "wsPaytm", label: "Paytm (Digital)", isCash: false },
-  { key: "wsCard", label: "Card Payments (Digital)", isCash: false },
-];
-
-const EXPENSE_OPTIONS = [
-  { key: "hd500", label: "₹500 (Cash)", isCash: true, denom: 500 },
-  { key: "hd200", label: "₹200 (Cash)", isCash: true, denom: 200 },
-  { key: "hd100", label: "₹100 (Cash)", isCash: true, denom: 100 },
-  { key: "hd50", label: "₹50 (Cash)", isCash: true, denom: 50 },
-  { key: "hd20", label: "₹20 (Cash)", isCash: true, denom: 20 },
-  { key: "hd10", label: "₹10 (Cash)", isCash: true, denom: 10 },
-  { key: "hd1", label: "₹1 (Cash)", isCash: true, denom: 1 },
-  { key: "hdGpay", label: "GPay/UPI (Digital)", isCash: false },
-  { key: "hdCard", label: "Card Payments (Digital)", isCash: false },
-  { key: "hdPhonePe", label: "PhonePe (Digital)", isCash: false },
-  { key: "hdPaytm", label: "Paytm (Digital)", isCash: false },
-];
 
 interface CashTallyProps {
   isOpen?: boolean;
@@ -87,15 +44,15 @@ export default function CashTally({
   const [selectedTxType, setSelectedTxType] = useState("Retail Transactions");
 
   // Retail dynamic selector states
-  const [selectedRetailKey, setSelectedRetailKey] = useState("retail500");
+  const [preferredRetailKey, setSelectedRetailKey] = useState("");
   const [retailValueInput, setRetailValueInput] = useState("");
 
   // Wholesale dynamic selector states
-  const [selectedWSKey, setSelectedWSKey] = useState("ws500");
+  const [preferredWSKey, setSelectedWSKey] = useState("");
   const [wsValueInput, setWsValueInput] = useState("");
 
   // Expenses dynamic selector states
-  const [selectedExpenseKey, setSelectedExpenseKey] = useState("hd500");
+  const [preferredExpenseKey, setSelectedExpenseKey] = useState("");
   const [expenseValueInput, setExpenseValueInput] = useState("");
 
   const [catalog, setCatalog] = useState<Option[]>([]);
@@ -103,7 +60,7 @@ export default function CashTally({
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
-    supabase.from("petty_cash_tally_options").select("name,denom").order("name")
+    supabase.from("petty_cash_tally_options").select("*").order("name")
       .then(({ data, error }) => {
         if (!active) return;
         setLoadError(Boolean(error));
@@ -113,18 +70,13 @@ export default function CashTally({
   }, [isOpen]);
   const saved: Payment[] = initialData?.custom_payments || [];
   const options = [...new Map([...catalog, ...saved].map(o => [o.name, o])).values()];
-  // Historical payments remain in Added Items even after their option is retired.
-  const activeNames = new Set(catalog.map(option => option.name));
-  function extra(section: Payment["section"]) {
-    return options.map(o => ({
-      key: field(section, o), label: o.name,
-      isCash: !!o.denom, denom: o.denom,
-    }));
-  }
-  const retailOptions = [...RETAIL_OPTIONS, ...extra("retail")];
-  const wholesaleOptions = [...WHOLESALE_OPTIONS, ...extra("ws")];
-  const deliveryOptions = [...EXPENSE_OPTIONS, ...extra("hd")];
+  const retailOptions = entryOptions("retail", catalog, saved);
+  const wholesaleOptions = entryOptions("ws", catalog, saved);
+  const deliveryOptions = entryOptions("hd", catalog, saved);
 
+  const selectedRetailKey = retailOptions.find(o => o.active && o.key === preferredRetailKey)?.key ?? retailOptions.find(o => o.active)?.key ?? "";
+  const selectedWSKey = wholesaleOptions.find(o => o.active && o.key === preferredWSKey)?.key ?? wholesaleOptions.find(o => o.active)?.key ?? "";
+  const selectedExpenseKey = deliveryOptions.find(o => o.active && o.key === preferredExpenseKey)?.key ?? deliveryOptions.find(o => o.active)?.key ?? "";
   // Shared inline-edit state for all three denomination lists
   const [inlineEdit, setInlineEdit] = useState<{ key: string; value: string } | null>(null);
 
@@ -190,9 +142,9 @@ export default function CashTally({
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
   function clearInputs() {
-    setSelectedRetailKey("retail500");
-    setSelectedWSKey("ws500");
-    setSelectedExpenseKey("hd500");
+    setSelectedRetailKey("");
+    setSelectedWSKey("");
+    setSelectedExpenseKey("");
     setRetailValueInput("");
     setWsValueInput("");
     setExpenseValueInput("");
@@ -763,9 +715,6 @@ export default function CashTally({
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  function activeOption(option: { key: string; label: string }) {
-    return !option.key.includes(":") || activeNames.has(option.label);
-  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1148,7 +1097,7 @@ export default function CashTally({
                   <div className="space-y-1.5 mb-4">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Added Items</p>
                     <div className="flex flex-col gap-2">
-                      {retailOptions.map((opt) => {
+                      {retailOptions.filter(o => o.active).map((opt) => {
                         const valStr = (formData as any)[opt.key];
                         const valNum = parseFloat(valStr) || 0;
                         if (!valStr || valNum === 0) return null;
@@ -1191,7 +1140,7 @@ export default function CashTally({
                       <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
                         Select Denomination / payment
                       </label>
-                      <PaymentSelector value={selectedRetailKey} options={retailOptions.filter(activeOption)} loadError={loadError}
+                      <PaymentSelector value={selectedRetailKey} options={retailOptions.filter(o => o.active)} loadError={loadError}
                         onChange={key => {
                           handleAddRetailDenom();
                           setSelectedRetailKey(key);
@@ -1199,7 +1148,7 @@ export default function CashTally({
                         onCreate={option => {
                           setCatalog(prev => [...prev, option]);
                           handleAddRetailDenom();
-                          setSelectedRetailKey(field("retail", option));
+                          setSelectedRetailKey(entryKey("retail", option));
                           setRetailValueInput("");
                         }} />
                     </div>
@@ -1209,7 +1158,7 @@ export default function CashTally({
                       </label>
                       <input
                         type="number"
-                        step="any" value={retailValueInput}
+                        disabled={!selectedRetailKey} step="any" value={retailValueInput}
                         onChange={(e) => setRetailValueInput(e.target.value)}
                         placeholder="0"
                         className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-md bg-white"
@@ -1217,7 +1166,7 @@ export default function CashTally({
                     </div>
                     <button
                       type="button"
-                      onClick={handleAddRetailDenom}
+                      disabled={!selectedRetailKey} onClick={handleAddRetailDenom}
                       className="flex items-center justify-center bg-[#2a5298] text-white rounded-lg hover:bg-[#1e3d70] transition-colors cursor-pointer h-[32px] w-[32px] shrink-0"
                     >
                       <FaPlus size={10} />
@@ -1309,7 +1258,7 @@ export default function CashTally({
                   <div className="space-y-1.5 mb-4">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Added Items</p>
                     <div className="flex flex-col gap-2">
-                      {wholesaleOptions.map((opt) => {
+                      {wholesaleOptions.filter(o => o.active).map((opt) => {
                         const valStr = (formData as any)[opt.key];
                         const valNum = parseFloat(valStr) || 0;
                         if (!valStr || valNum === 0) return null;
@@ -1352,7 +1301,7 @@ export default function CashTally({
                       <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
                         Select Denomination / payment
                       </label>
-                      <PaymentSelector value={selectedWSKey} options={wholesaleOptions.filter(activeOption)} loadError={loadError}
+                      <PaymentSelector value={selectedWSKey} options={wholesaleOptions.filter(o => o.active)} loadError={loadError}
                         onChange={key => {
                           handleAddWSDenom();
                           setSelectedWSKey(key);
@@ -1360,7 +1309,7 @@ export default function CashTally({
                         onCreate={option => {
                           setCatalog(prev => [...prev, option]);
                           handleAddWSDenom();
-                          setSelectedWSKey(field("ws", option));
+                          setSelectedWSKey(entryKey("ws", option));
                           setWsValueInput("");
                         }} />
                     </div>
@@ -1370,7 +1319,7 @@ export default function CashTally({
                       </label>
                       <input
                         type="number"
-                        step="any" value={wsValueInput}
+                        disabled={!selectedWSKey} step="any" value={wsValueInput}
                         onChange={(e) => setWsValueInput(e.target.value)}
                         placeholder="0"
                         className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-md bg-white"
@@ -1378,7 +1327,7 @@ export default function CashTally({
                     </div>
                     <button
                       type="button"
-                      onClick={handleAddWSDenom}
+                      disabled={!selectedWSKey} onClick={handleAddWSDenom}
                       className="flex items-center justify-center bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors cursor-pointer h-[32px] w-[32px] shrink-0"
                     >
                       <FaPlus size={10} />
@@ -1455,7 +1404,7 @@ export default function CashTally({
                   <div className="space-y-1.5 mb-4">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Added Items</p>
                     <div className="flex flex-col gap-2">
-                      {deliveryOptions.map((opt) => {
+                      {deliveryOptions.filter(o => o.active).map((opt) => {
                         const valStr = (formData as any)[opt.key];
                         const valNum = parseFloat(valStr) || 0;
                         if (!valStr || valNum === 0) return null;
@@ -1498,7 +1447,7 @@ export default function CashTally({
                       <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
                         Select Denomination / payment
                       </label>
-                      <PaymentSelector value={selectedExpenseKey} options={deliveryOptions.filter(activeOption)} loadError={loadError}
+                      <PaymentSelector value={selectedExpenseKey} options={deliveryOptions.filter(o => o.active)} loadError={loadError}
                         onChange={key => {
                           handleAddExpenseDenom();
                           setSelectedExpenseKey(key);
@@ -1506,7 +1455,7 @@ export default function CashTally({
                         onCreate={option => {
                           setCatalog(prev => [...prev, option]);
                           handleAddExpenseDenom();
-                          setSelectedExpenseKey(field("hd", option));
+                          setSelectedExpenseKey(entryKey("hd", option));
                           setExpenseValueInput("");
                         }} />
                     </div>
@@ -1516,7 +1465,7 @@ export default function CashTally({
                       </label>
                       <input
                         type="number"
-                        step="any" value={expenseValueInput}
+                        disabled={!selectedExpenseKey} step="any" value={expenseValueInput}
                         onChange={(e) => setExpenseValueInput(e.target.value)}
                         placeholder="0"
                         className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-md bg-white"
@@ -1524,7 +1473,7 @@ export default function CashTally({
                     </div>
                     <button
                       type="button"
-                      onClick={handleAddExpenseDenom}
+                      disabled={!selectedExpenseKey} onClick={handleAddExpenseDenom}
                       className="flex items-center justify-center bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors cursor-pointer h-[32px] w-[32px] shrink-0"
                     >
                       <FaPlus size={10} />
