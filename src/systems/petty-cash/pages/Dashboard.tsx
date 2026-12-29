@@ -1,3 +1,4 @@
+import { useTallyVisibility } from "../services/useTallyVisibility";
 import { useState, useEffect } from "react";
 import {
   FaWallet,
@@ -180,6 +181,15 @@ interface TallySummaryRow {
 }
 
 export default function Dashboard() {
+  const { show: showTallySource, exportRows } = useTallyVisibility();
+  const tallyColumns = [
+    { mode: "Expense", title: "Expenses", key: "expenses" },
+    { mode: "Card", title: "Card", key: "card" },
+    { mode: "Paytm", title: "UPI/Paytm", key: "paytm" },
+    { mode: "GPay", title: "G-Pay", key: "gpay" },
+    { mode: "PhonePe", title: "PhonePe", key: "phonePe" },
+  ] as const;
+  const visibleColumns = tallyColumns.filter(c => showTallySource(c.mode));
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSummaryLoading, setIsSummaryLoading] = useState(false);
@@ -601,7 +611,7 @@ export default function Dashboard() {
     const title = isPetty ? "PETTY CASH REPORT" : "TALLY CASH REPORT";
     const headers = isPetty
       ? ["DATE", "Purchase Voucher No.", "Opening & Closing Balance", "Daily Expenses", "Maintenance & Repairs", "Fuel & Transport", "Other Expenses", "Payments & Vendors"]
-      : ["Counter", "Date", "Retail Amt", "Wholesale Amt", "Home Delivery", "Expenses", "Card", "UPI/Paytm", "G-Pay", "PhonePe", "Cash", "Diff"];
+      : ["Counter", "Date", "Retail Amt", "Wholesale Amt", "Home Delivery", ...visibleColumns.map(c => c.title), "Cash", "Diff"];
 
     const printContent = `
       <style>
@@ -693,11 +703,7 @@ export default function Dashboard() {
                     <td class="pdf-cell" style="padding: 8px 4px; text-align: center; font-size: 10px; color: #2e7d32;">${formatCurrency(parseNumber(r.retailAmt))}</td>
                     <td class="pdf-cell" style="padding: 8px 4px; text-align: center; font-size: 10px; color: #2e7d32;">${formatCurrency(parseNumber(r.wsaleAmt))}</td>
                     <td class="pdf-cell" style="padding: 8px 4px; text-align: center; font-size: 10px; color: #1565c0;">${formatCurrency(parseNumber(r.homeDelivery))}</td>
-                    <td class="pdf-cell" style="padding: 8px 4px; text-align: center; font-size: 10px; color: #c62828;">${formatCurrency(parseNumber(r.expenses))}</td>
-                    <td class="pdf-cell" style="padding: 8px 4px; text-align: center; font-size: 10px;">${formatCurrency(parseNumber(r.card))}</td>
-                    <td class="pdf-cell" style="padding: 8px 4px; text-align: center; font-size: 10px;">${formatCurrency(parseNumber(r.paytm))}</td>
-                    <td class="pdf-cell" style="padding: 8px 4px; text-align: center; font-size: 10px;">${formatCurrency(parseNumber(r.gpay))}</td>
-                    <td class="pdf-cell" style="padding: 8px 4px; text-align: center; font-size: 10px;">${formatCurrency(parseNumber(r.phonePe))}</td>
+                    ${visibleColumns.map(c => `<td class="pdf-cell" style="padding:8px 4px;text-align:center;font-size:10px;">${formatCurrency(parseNumber(r[c.key]))}</td>`).join("")}
                     <td class="pdf-cell" style="padding: 8px 4px; text-align: center; font-size: 10px; font-weight: bold;">${formatCurrency(parseNumber(r.cash))}</td>
                     <td class="pdf-cell last-col" style="padding: 8px 4px; text-align: center; font-size: 10px; font-weight: bold; color: ${parseNumber(r.diff) !== 0 ? '#d32f2f' : '#2e7d32'}">${formatCurrency(parseNumber(r.diff))}</td>
                   </tr>
@@ -733,7 +739,7 @@ export default function Dashboard() {
           const cashSum = tallyRows.reduce((sum, r) => sum + parseNumber(r.cash), 0);
           return `
                   <tr style="background-color: #f8f9fa; font-weight: bold; page-break-inside: avoid; break-inside: avoid;" class="last-row">
-                    <td colspan="11" class="pdf-cell" style="padding: 10px; text-align: center; color: #b71c1c; font-size: 11px;">
+                    <td colspan="${headers.length - 1}" class="pdf-cell" style="padding: 10px; text-align: center; color: #b71c1c; font-size: 11px;">
                       GRAND TOTAL (CASH)
                     </td>
                     <td class="pdf-cell last-col" style="padding: 10px; text-align: center; color: #b71c1c; font-size: 12px;">
@@ -862,6 +868,8 @@ export default function Dashboard() {
       }
     }
 
+    if (!isPetty) worksheetData = exportRows(worksheetData);
+
     // Calculate column sums
     const dataRows = worksheetData.slice(1);
     const colSums: (number | string)[] = [];
@@ -872,13 +880,8 @@ export default function Dashboard() {
       startCol = 3;
       endCol = 36;
     } else {
-      if (selectedTallySheet === "All") {
-        startCol = 7;
-        endCol = 41;
-      } else {
-        startCol = 6;
-        endCol = 40;
-      }
+      startCol = selectedTallySheet === "All" ? 7 : 6;
+      endCol = worksheetData[0].length - 2;
     }
 
     for (let col = startCol; col <= endCol; col++) {
@@ -1624,11 +1627,7 @@ export default function Dashboard() {
                   <th className="px-6 py-4 whitespace-nowrap text-center min-w-[120px]">Retail<br />Amt</th>
                   <th className="px-6 py-4 whitespace-nowrap text-center min-w-[120px]">Wholesale<br />Amt</th>
                   <th className="px-6 py-4 whitespace-nowrap text-center min-w-[120px]">Home<br />Delivery</th>
-                  <th className="px-6 py-4 whitespace-nowrap text-center min-w-[120px]">Expenses</th>
-                  <th className="px-6 py-4 whitespace-nowrap text-center min-w-[100px]">Card</th>
-                  <th className="px-6 py-4 whitespace-nowrap text-center min-w-[100px]">UPI/Paytm</th>
-                  <th className="px-6 py-4 whitespace-nowrap text-center min-w-[100px]">G-Pay</th>
-                  <th className="px-6 py-4 whitespace-nowrap text-center min-w-[100px]">PhonePe</th>
+                  {visibleColumns.map(c => <th key={c.key} className="px-6 py-4 whitespace-nowrap text-center min-w-[100px]">{c.title}</th>)}
                   <th className="px-6 py-4 whitespace-nowrap text-center min-w-[100px]">Cash</th>
                   <th className="px-6 py-4 whitespace-nowrap text-center min-w-[100px]">Diff</th>
                 </tr>
@@ -1683,11 +1682,11 @@ export default function Dashboard() {
                         <td className="px-6 py-4 text-center text-green-600 font-medium">{formatCurrency(parseFloat((row.retailAmt || 0).toString()))}</td>
                         <td className="px-6 py-4 text-center text-green-600">{formatCurrency(parseFloat((row.wsaleAmt || 0).toString()))}</td>
                         <td className="px-6 py-4 text-center text-blue-600">{formatCurrency(parseFloat((row.homeDelivery || 0).toString()))}</td>
-                        <td className="px-6 py-4 text-center text-red-600">{formatCurrency(parseFloat((row.expenses || 0).toString()))}</td>
-                        <td className="px-6 py-4 text-center text-gray-700">{formatCurrency(parseFloat((row.card || 0).toString()))}</td>
-                        <td className="px-6 py-4 text-center text-gray-700">{formatCurrency(parseFloat((row.paytm || 0).toString()))}</td>
-                        <td className="px-6 py-4 text-center text-gray-700">{formatCurrency(parseFloat((row.gpay || 0).toString()))}</td>
-                        <td className="px-6 py-4 text-center text-gray-700">{formatCurrency(parseFloat((row.phonePe || 0).toString()))}</td>
+                        {visibleColumns.map(c => (
+                          <td key={c.key} className={"px-6 py-4 text-center " + (c.mode === "Expense" ? "text-red-600" : "text-gray-700")}>
+                            {formatCurrency(Number(row[c.key]) || 0)}
+                          </td>
+                        ))}
                         <td className="px-6 py-4 text-center text-gray-900 font-bold">{formatCurrency(parseFloat((row.cash || 0).toString()))}</td>
                         <td className={`px-6 py-4 text-center font-bold ${parseFloat((row.diff || 0).toString()) !== 0 ? 'text-red-500' : 'text-green-500'}`}>
                           {formatCurrency(parseFloat((row.diff || 0).toString()))}

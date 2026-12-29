@@ -4,7 +4,7 @@ import {
   FaCalendarAlt, FaStore, FaUser,
   FaCoins, FaWallet, FaFileAlt, FaUndo, FaFileExcel
 } from "react-icons/fa";
-import { counterSources, paymentTotal, type Option } from "../services/tallyOptions";
+import { counterSources, paymentTotal, sourceVisible, sourceLabel, type Option } from "../services/tallyOptions";
 import CashTally from "./CashTally";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../supabase";
@@ -214,7 +214,7 @@ export default function CounterPage({ onClose }: CounterPageProps) {
     if (allowedCounters.length === 0) return;
     setLoading(true);
     try {
-      const options = await supabase.from("petty_cash_tally_options").select("name,denom").order("name");
+      const options = await supabase.from("petty_cash_tally_options").select("*").order("name");
       if (options.data) setCatalog(options.data);
       if (options.error) console.error("[CounterPage] Could not load shared options", options.error);
       const data = [];
@@ -400,15 +400,23 @@ export default function CounterPage({ onClose }: CounterPageProps) {
     setCounterFilter("");
   };
 
+  const showSource = (mode: string) => sourceVisible(catalog, mode);
+  const methods = [
+    { mode: "GPay", amount: getRowTotalGpay, color: "text-blue-700" },
+    { mode: "PhonePe", amount: getRowTotalPhonePe, color: "text-purple-700" },
+    { mode: "Paytm", amount: getRowTotalPaytm, color: "text-cyan-700" },
+    { mode: "Card", amount: getRowTotalCard, color: "text-indigo-700" },
+  ].filter(m => showSource(m.mode));
+  const totalLabel = (mode: string) => "Total " + sourceLabel(catalog, mode);
+  const csvLabel = (mode: string) => '"' + totalLabel(mode).replace(/"/g, '""') + '"';
   const sources = counterSources(catalog, filtered.map(row => row.raw.custom_payments));
   const handleExportCSV = () => {
     const headers = [
       "#", "Tally ID", "Date", "Counter", "Shop Name", "User",
-      "Retail Scan Amount", "Total Cash", "Total GPay", "Total PhonePe", "Total Paytm",
-      "Total Card",
+      "Retail Scan Amount", "Total Cash", ...methods.map(m => csvLabel(m.mode)),
       ...sources.map(s => '"Total ' + s.name.replace(/"/g, '""') + (s.denom ? ' (included in Cash)' : '') + '"'),
       "Total Diff", "Credit Receipt", "Wholesale Amount",
-      "Home Delivery Amount", "Total Expense", "Status"
+      "Home Delivery Amount", ...(showSource("Expense") ? [csvLabel("Expense")] : []), "Status"
     ];
 
     const csvRows = [headers.join(",")];
@@ -427,16 +435,13 @@ export default function CounterPage({ onClose }: CounterPageProps) {
         `"${(row.name || "").replace(/"/g, '""')}"`,
         row.retailScanAmount || 0,
         getRowTotalCash(raw),
-        getRowTotalGpay(raw),
-        getRowTotalPhonePe(raw),
-        getRowTotalPaytm(raw),
-        getRowTotalCard(raw),
+        ...methods.map(m => m.amount(raw)),
         ...sources.map(s => s.amount(idx)),
         totDiff,
         getRowCreditReceipt(raw),
         getRowWholesaleAmount(raw),
         getRowHomeDeliveryAmount(raw),
-        row.totalExpense || 0,
+        ...(showSource("Expense") ? [row.totalExpense || 0] : []),
         `"${(row.status || "pending").replace(/"/g, '""')}"`
       ];
       csvRows.push(values.join(","));
@@ -697,59 +702,59 @@ export default function CounterPage({ onClose }: CounterPageProps) {
           {/* ── Secondary Summary Cards ── */}
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 font-sans">
             {/* 6. Total Expense */}
-            <div className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] font-semibold text-gray-500 truncate font-sans">Total Expense</span>
+            {showSource("Expense") && <div className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
+              <span className="text-[11px] font-semibold text-gray-500 truncate font-sans">{totalLabel("Expense")}</span>
               <div className="text-base font-bold text-rose-600 mt-1 truncate tracking-normal font-sans">
                 {fmt(summaryStats.expense.total)}
               </div>
               <div className="text-[10px] font-medium text-gray-400 mt-1 truncate font-sans">
                 Avg: <span className="font-bold text-rose-700">{fmt(summaryStats.expense.avg)}</span>
               </div>
-            </div>
+            </div>}
 
             {/* 7. Total GPay */}
-            <div className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] font-semibold text-gray-500 truncate font-sans">Total GPay</span>
+            {showSource("GPay") && <div className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
+              <span className="text-[11px] font-semibold text-gray-500 truncate font-sans">{totalLabel("GPay")}</span>
               <div className="text-base font-bold text-blue-700 mt-1 truncate tracking-normal font-sans">
                 {fmt(summaryStats.gpay.total)}
               </div>
               <div className="text-[10px] font-medium text-gray-400 mt-1 truncate font-sans">
                 Avg: <span className="font-bold text-blue-800">{fmt(summaryStats.gpay.avg)}</span>
               </div>
-            </div>
+            </div>}
 
             {/* 8. Total PhonePe */}
-            <div className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] font-semibold text-gray-500 truncate font-sans">Total PhonePe</span>
+            {showSource("PhonePe") && <div className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
+              <span className="text-[11px] font-semibold text-gray-500 truncate font-sans">{totalLabel("PhonePe")}</span>
               <div className="text-base font-bold text-purple-700 mt-1 truncate tracking-normal font-sans">
                 {fmt(summaryStats.phonepe.total)}
               </div>
               <div className="text-[10px] font-medium text-gray-400 mt-1 truncate font-sans">
                 Avg: <span className="font-bold text-purple-800">{fmt(summaryStats.phonepe.avg)}</span>
               </div>
-            </div>
+            </div>}
 
             {/* 9. Total Paytm */}
-            <div className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] font-semibold text-gray-500 truncate font-sans">Total Paytm</span>
+            {showSource("Paytm") && <div className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
+              <span className="text-[11px] font-semibold text-gray-500 truncate font-sans">{totalLabel("Paytm")}</span>
               <div className="text-base font-bold text-cyan-700 mt-1 truncate tracking-normal font-sans">
                 {fmt(summaryStats.paytm.total)}
               </div>
               <div className="text-[10px] font-medium text-gray-400 mt-1 truncate font-sans">
                 Avg: <span className="font-bold text-cyan-800">{fmt(summaryStats.paytm.avg)}</span>
               </div>
-            </div>
+            </div>}
 
             {/* 10. Total Card */}
-            <div className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] font-semibold text-gray-500 truncate font-sans">Total Card</span>
+            {showSource("Card") && <div className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
+              <span className="text-[11px] font-semibold text-gray-500 truncate font-sans">{totalLabel("Card")}</span>
               <div className="text-base font-bold text-indigo-700 mt-1 truncate tracking-normal font-sans">
                 {fmt(summaryStats.card.total)}
               </div>
               <div className="text-[10px] font-medium text-gray-400 mt-1 truncate font-sans">
                 Avg: <span className="font-bold text-indigo-800">{fmt(summaryStats.card.avg)}</span>
               </div>
-            </div>
+            </div>}
 
             {/* 11. Total Cash */}
             <div className="bg-white rounded-xl p-3 border border-gray-200 shadow-xs flex flex-col justify-between">
@@ -947,7 +952,7 @@ export default function CounterPage({ onClose }: CounterPageProps) {
                   {[
                     '#', 'Tally ID', 'Date', 'Counter', 'Shop Name', 'User',
                     'Retail Scan Amount', 'Wholesale Amount', 'Credit Receipt', 'Home Delivery Amount',
-                    'Total Expense', 'Total GPay', 'Total PhonePe', 'Total Paytm', 'Total Card',
+                    ...(showSource("Expense") ? [totalLabel("Expense")] : []), ...methods.map(m => totalLabel(m.mode)),
                     'Total Cash', ...sources.map(s => s.name + (s.denom ? ' (in Cash)' : '')), 'Total void', 'Total Diff', 'Status', 'Actions'
                   ].map((h, index) => (
                     <th key={index} className="px-4 py-3 font-semibold text-xs tracking-wider whitespace-nowrap">{h}</th>
@@ -957,7 +962,7 @@ export default function CounterPage({ onClose }: CounterPageProps) {
               <tbody className="divide-y divide-gray-100">
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={20 + sources.length} className="text-center py-16 text-gray-400">
+                    <td colSpan={15 + Number(showSource("Expense")) + methods.length + sources.length} className="text-center py-16 text-gray-400">
                       <div className="flex flex-col items-center gap-2">
                         <FaFileAlt className="text-4xl text-gray-300" />
                         <p className="font-medium">No records found</p>
@@ -991,16 +996,10 @@ export default function CounterPage({ onClose }: CounterPageProps) {
                       <td className="px-4 py-3 text-teal-700 whitespace-nowrap font-semibold">{fmt(getRowCreditReceipt(row.raw))}</td>
                       {/* 9. Home Delivery Amount */}
                       <td className="px-4 py-3 text-amber-700 whitespace-nowrap font-semibold">{fmt(getRowHomeDeliveryAmount(row.raw))}</td>
-                      {/* 10. Total Expense */}
-                      <td className="px-4 py-3 text-rose-600 font-semibold whitespace-nowrap">{fmt(row.totalExpense)}</td>
-                      {/* 11. Total GPay */}
-                      <td className="px-4 py-3 text-blue-700 whitespace-nowrap font-semibold">{fmt(getRowTotalGpay(row.raw))}</td>
-                      {/* 12. Total PhonePe */}
-                      <td className="px-4 py-3 text-purple-700 whitespace-nowrap font-semibold">{fmt(getRowTotalPhonePe(row.raw))}</td>
-                      {/* 13. Total Paytm */}
-                      <td className="px-4 py-3 text-cyan-700 whitespace-nowrap font-semibold">{fmt(getRowTotalPaytm(row.raw))}</td>
-                      {/* 14. Total Card */}
-                      <td className="px-4 py-3 text-indigo-700 whitespace-nowrap font-semibold">{fmt(getRowTotalCard(row.raw))}</td>
+                      {showSource("Expense") && <td className="px-4 py-3 text-rose-600 font-semibold whitespace-nowrap">{fmt(row.totalExpense)}</td>}
+                      {methods.map(m => (
+                        <td key={m.mode} className={"px-4 py-3 whitespace-nowrap font-semibold " + m.color}>{fmt(m.amount(row.raw))}</td>
+                      ))}
                       {/* 15. Total Cash */}
                       <td className="px-4 py-3 text-emerald-700 whitespace-nowrap font-semibold">{fmt(getRowTotalCash(row.raw))}</td>
                       {sources.map(source => (
