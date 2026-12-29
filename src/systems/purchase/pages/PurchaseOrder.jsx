@@ -17,7 +17,6 @@ import {
 import useCompanyStore from "../store/useCompanyStore";
 import useShopStore from "../store/useShopStore";
 import useAuthStore from "../store/useAuthStore";
-import { fetchRecoverableVendors, withRecoverableVendors } from "../utils/recoverableVendors";
 import { supabase } from "../lib/supabase";
 import "../styles/PurchaseOrder.css";
 
@@ -234,13 +233,6 @@ const PurchaseOrder = () => {
   const { data: pageDataResponse, isLoading: isPageDataLoading } = useQuery({
     queryKey: ["purchaseOrderPageData"],
     queryFn: fetchPageData,
-  });
-
-  const { data: recoverableRows, isLoading: loadingVendors, isError: vendorLoadFailed } = useQuery({
-    queryKey: ["purchaseOrderPageData", "recoverableVendors"],
-    queryFn: () => fetchRecoverableVendors(supabase),
-    enabled: poMode === "standard",
-    staleTime: 0,
   });
 
   const { data: nextPoVal } = useQuery({
@@ -466,12 +458,8 @@ const PurchaseOrder = () => {
       }
     });
 
-    const pending = Array.from(partyCompanyMap.values());
-    if (poMode !== "standard") return pending;
-    return withRecoverableVendors(
-      pending, recoverableRows || [], selectedShop, isShopAdmin ? null : (assignedShops || []),
-    );
-  }, [filteredApprovedItems, vendorsList, poMode, recoverableRows, selectedShop, isShopAdmin, assignedShops]);
+    return Array.from(partyCompanyMap.values());
+  }, [filteredApprovedItems, vendorsList, poMode]);
 
   const recoveryVendor = dbParties.find(option => option.key === activeParty && option.recoveryOnly);
 
@@ -492,7 +480,7 @@ const PurchaseOrder = () => {
 
   // If activeParty is no longer valid for the selected shop/mode filter, clear it
   useEffect(() => {
-    if (isLoading || isPageDataLoading || loadingVendors) return;
+    if (isLoading || isPageDataLoading) return;
     if (dbParties.length === 0) {
       if (activeParty && poMode !== "manual") {
         setActiveParty("");
@@ -508,7 +496,6 @@ const PurchaseOrder = () => {
     activeParty,
     isLoading,
     isPageDataLoading,
-    loadingVendors,
     dbParties.length,
     poMode,
   ]);
@@ -2803,13 +2790,7 @@ const PurchaseOrder = () => {
           </div>
         )}
 
-        {poMode === "standard" && vendorLoadFailed && (
-          <p role="alert">Could not load vendors with excluded or rejected items. Refresh to retry.</p>
-        )}
-        {poMode === "standard" && loadingVendors && !dbParties.length && (
-          <p role="status">Loading vendors?</p>
-        )}
-        {!isLoading && !loadingVendors && !vendorLoadFailed && poMode === "standard" && dbParties.length === 0 && (
+        {!isLoading && poMode === "standard" && dbParties.length === 0 && (
           <div
             className="po-empty"
             style={{ border: "none", boxShadow: "none" }}
@@ -2818,7 +2799,7 @@ const PurchaseOrder = () => {
               size={40}
               style={{ marginBottom: 16, opacity: 0.5 }}
             />
-            <h2>No Pending, Excluded or Rejected Items</h2>
+            <h2>No Pending Approved Indents</h2>
             <p>Please approve indents first, or switch to Manual PO mode.</p>
           </div>
         )}
