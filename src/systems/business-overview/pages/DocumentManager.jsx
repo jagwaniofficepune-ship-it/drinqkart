@@ -3,8 +3,8 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { getPagePermission, ViewOnlyBanner } from '../../../utils/permissionUtils';
 import * as dbService from '../services/documentManagerDb';
-import { useChatStore } from '../../../store/useChatStore';
-import toast, { Toaster } from 'react-hot-toast';
+import { useChatStore, dashboardWhatsAppConfigured } from '../../../store/useChatStore';
+import toast from 'react-hot-toast';
 import {
   LayoutDashboard,
   Files,
@@ -138,6 +138,7 @@ const makeBlankEntry = () => ({
   categoryId: '',
   categoryName: '',
   personName: '',
+  documentDate: '',
   needsRenewal: false,
   renewalDate: addDaysToDateStr(365),
   newFiles: [],
@@ -213,6 +214,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
   const [documentTypes, setDocumentTypes] = useState([]);
   const [shares, setShares] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dateSetupMissing, setDateSetupMissing] = useState(false);
   const [isCloudSync, setIsCloudSync] = useState(false);
 
   // Filters State for All Documents
@@ -231,10 +233,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
   // Modals state
   const [previewDoc, setPreviewDoc] = useState(null);
   const [previewActiveFileId, setPreviewActiveFileId] = useState(null);
-  const [previewFileBlobUrl, setPreviewFileBlobUrl] = useState(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewError, setPreviewError] = useState(null);
-  const previewObjectUrlRef = useRef(null);
+
 
   const [shareModalState, setShareModalState] = useState(null); // { docs: [], channel: 'email'|'whatsapp' }
   const [renewalModalDoc, setRenewalModalDoc] = useState(null);
@@ -242,7 +241,11 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
   const [confirmDialog, setConfirmDialog] = useState(null);
 
   // Masters Management state
-  const [masterTab, setMasterTab] = useState('categories'); // 'categories' | 'types'
+  const dateSettings = typeId => {
+    const type = documentTypes.find(item => item.id === typeId);
+    return { label: type?.date_label || 'Document Date', required: type?.date_required ?? false };
+  };
+  const [masterTab, setMasterTab] = useState('categories');
   const [masterSearch, setMasterSearch] = useState('');
   const [masterModalState, setMasterModalState] = useState(null); // { type: 'category'|'type', item: null }
 
@@ -257,11 +260,12 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
   const loadAllData = useCallback(async () => {
     setLoading(true);
     try {
-      const [catsRes, typesRes, docsRes, sharesRes] = await Promise.all([
+      const [catsRes, typesRes, docsRes, sharesRes, dateReady] = await Promise.all([
         dbService.fetchCategories(),
         dbService.fetchDocumentTypes(),
         dbService.fetchDocuments(),
-        dbService.fetchShares()
+        dbService.fetchShares(),
+        dbService.checkDateColumns()
       ]);
 
       setCategories(catsRes.data || []);
@@ -269,14 +273,14 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       setDocuments(docsRes.data || []);
       setShares(sharesRes.data || []);
 
-      if (docsRes.fromCloud && catsRes.fromCloud) {
-        setIsCloudSync(true);
-      } else {
-        setIsCloudSync(false);
-      }
+      setDateSetupMissing(!dateReady);
+      setIsCloudSync(true);
     } catch (err) {
+      setIsCloudSync(false);
       console.error('Error loading Document Manager data:', err);
-      toast.error('Could not load documents');
+      toast.error('Document Manager could not connect to all Supabase tables. Check setup and refresh.', {
+        id: 'document-manager-load-error'
+      });
     } finally {
       setLoading(false);
     }
@@ -286,67 +290,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
     loadAllData();
   }, [loadAllData]);
 
-  // Resolve preview URL from Supabase Storage (with IndexedDB fallback for legacy local files)
-  useEffect(() => {
-    if (previewObjectUrlRef.current) {
-      URL.revokeObjectURL(previewObjectUrlRef.current);
-      previewObjectUrlRef.current = null;
-    }
-
-    if (!previewActiveFileId || !previewDoc) {
-      setPreviewFileBlobUrl(null);
-      setPreviewLoading(false);
-      setPreviewError(null);
-      return;
-    }
-
-    const activeFile = Array.isArray(previewDoc.files)
-      ? previewDoc.files.find((f) => f.id === previewActiveFileId)
-      : null;
-
-    if (!activeFile) {
-      setPreviewFileBlobUrl(null);
-      setPreviewLoading(false);
-      setPreviewError('Selected file metadata not found.');
-      return;
-    }
-
-    let isMounted = true;
-    setPreviewLoading(true);
-    setPreviewError(null);
-    setPreviewFileBlobUrl(null);
-
-    dbService.resolveFileUrl(activeFile).then(({ url, isObjectUrl }) => {
-      if (!isMounted) {
-        if (isObjectUrl && url) URL.revokeObjectURL(url);
-        return;
-      }
-      if (url) {
-        if (isObjectUrl) {
-          previewObjectUrlRef.current = url;
-        }
-        setPreviewFileBlobUrl(url);
-        setPreviewError(null);
-      } else {
-        setPreviewFileBlobUrl(null);
-        setPreviewError('File not available.');
-      }
-      setPreviewLoading(false);
-    }).catch(() => {
-      if (!isMounted) return;
-      setPreviewFileBlobUrl(null);
-      setPreviewError('Failed to load file from storage.');
-      setPreviewLoading(false);
-    });
-
-    return () => {
-      isMounted = false;
-      if (previewObjectUrlRef.current) {
-        URL.revokeObjectURL(previewObjectUrlRef.current);
-        previewObjectUrlRef.current = null;
-      }
-    };
-  }, [previewActiveFileId, previewDoc]);
+  const previewFile = previewDoc?.files?.find(file => file.id === previewActiveFileId);
 
   // --------------------------------------------------------------------------
   // Derived Statistics
@@ -545,6 +489,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
         categoryId: doc.category_id || '',
         categoryName: doc.category_name || '',
         personName: doc.person_name || '',
+        documentDate: doc.document_date || '',
         needsRenewal: !!doc.needs_renewal,
         renewalDate: doc.renewal_date ? doc.renewal_date.slice(0, 10) : addDaysToDateStr(365),
         newFiles: [],
@@ -633,7 +578,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
     const errors = {};
     let isValid = true;
 
-    formEntries.forEach((entry, idx) => {
+    formEntries.forEach((entry) => {
       const eErr = {};
       if (!entry.name.trim()) eErr.name = 'Document Name is required';
       if (!entry.typeId) eErr.typeId = 'Please select Document Type';
@@ -641,6 +586,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       if (!editingDoc && entry.newFiles.length === 0 && entry.existingFiles.length === 0) {
         eErr.files = 'Please attach at least one file';
       }
+      if (dateSettings(entry.typeId).required && !entry.documentDate) eErr.documentDate = 'Please select a date';
       if (entry.needsRenewal && !entry.renewalDate) {
         eErr.renewalDate = 'Please select renewal date';
       }
@@ -661,6 +607,14 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       toast.error('View-only access. Modification restricted.');
       return;
     }
+    if (dateSetupMissing) {
+      toast.error('Apply the Document Manager migration in Supabase before saving.');
+      return;
+    }
+    if (loading || !isCloudSync) {
+      toast.error('Connect to Supabase and refresh before saving documents.');
+      return;
+    }
     if (!validateForm()) {
       toast.error('Please complete all required fields highlighted in red');
       return;
@@ -678,13 +632,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
           categoryName: entry.categoryName || cat?.name || '',
           typeName: entry.typeName || typ?.name || ''
         };
-        const res = await dbService.updateDocument(
-          editingDoc.id,
-          preparedEntry,
-          entry.newFiles,
-          entry.removedFileIds,
-          user
-        );
+        const res = await dbService.updateDocument(editingDoc.id, preparedEntry);
         if (res.data) {
           setDocuments((prev) => prev.map((d) => (d.id === editingDoc.id ? res.data : d)));
           toast.success('Document updated successfully');
@@ -741,39 +689,32 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       return;
     }
 
-    const docTitles = docs.map((d, i) => `${docs.length > 1 ? `${i + 1}. ` : ''}${d.name} (${d.serial || 'No serial'})`).join('\n');
-    const fullText = [
-      message.trim() ? message.trim() : null,
-      message.trim() ? '' : null,
-      'Shared Documents from Drinqkart Portal:',
-      docTitles
-    ]
-      .filter((line) => line !== null)
-      .join('\n');
-
-    if (channel === 'email') {
-      const subject = docs.length === 1 ? `Drinqkart Document: ${docs[0].name}` : `${docs.length} Drinqkart Documents Shared`;
-      const mailtoUrl = `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(fullText)}`;
-      window.open(mailtoUrl, '_self');
-    } else {
-      const cleanPhone = recipient.replace(/\D/g, '');
-      const formattedPhone = cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;
-
-      // 1. Dispatch via automated WhatsApp gateway (Maytapi & chat history)
-      try {
-        await useChatStore.getState().sendSystemWhatsAppMessage({
-          phone: formattedPhone,
-          text: fullText,
-          contactName: docs[0]?.person_name || 'Document Recipient'
-        });
-      } catch (err) {
-        console.warn('[WhatsApp] Automated dispatch note:', err);
-      }
-
-      // 2. Open WhatsApp Web / App directly so user has immediate confirmation & send
-      const waUrl = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(fullText)}`;
-      window.open(waUrl, '_blank', 'noopener');
+    const phone = recipient.replace(/\D/g, '');
+    const formattedPhone = phone.length === 10 ? '91' + phone : phone;
+    if (channel === 'whatsapp' && (!/^\+?[\d ()-]+$/.test(recipient.trim()) || !/^[1-9]\d{7,14}$/.test(formattedPhone))) {
+      throw new Error('Enter a valid WhatsApp number including country code outside India');
     }
+    if (channel === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient.trim())) {
+      throw new Error('Enter a valid email address');
+    }
+    const lines = [message.trim(), 'Shared documents from Drinqkart'];
+    for (const doc of docs) {
+      lines.push([doc.name, doc.serial].filter(Boolean).join(' - '));
+      for (const file of doc.files || []) {
+        lines.push(file.name, await dbService.attachmentLink(file));
+      }
+    }
+    if (docs.some(doc => doc.files?.length)) lines.push('File links expire in one hour.');
+    const fullText = lines.filter(Boolean).join('\n');
+    if (channel === 'email') {
+      return 'mailto:' + encodeURIComponent(recipient.trim()) + '?subject=Drinqkart%20Documents&body=' + encodeURIComponent(fullText);
+    }
+    const result = await useChatStore.getState().sendSystemWhatsAppMessage({
+      phone: formattedPhone,
+      text: fullText,
+      contactName: 'Document Recipient'
+    });
+    if (!result?.success) throw new Error(result?.error || 'WhatsApp could not send the message');
 
     // Log in database
     const shareRecords = docs.map((d) => ({
@@ -792,10 +733,11 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       if (res.data) {
         setShares((prev) => [...res.data, ...prev]);
       }
-      toast.success('Document shared & logged in history');
+      toast.success('WhatsApp accepted the message');
       setShareModalState(null);
     } catch {
-      toast.error('Shared via app, but failed to record history');
+      setShareModalState(null);
+      toast.error('WhatsApp accepted the message, but history could not be saved');
     }
   };
 
@@ -810,6 +752,12 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
     <div className="min-w-0 text-[#1E293B] font-sans flex flex-col gap-5">
       {/* View-only banner when modify is denied */}
       {!canModify && canView && <ViewOnlyBanner />}
+
+      {dateSetupMissing && (
+        <p role="alert" className="rounded-lg bg-amber-50 text-amber-900 p-3 text-sm">
+          Supabase is missing document date fields. Apply the Document Manager migration and refresh to enable saving documents and date settings.
+        </p>
+      )}
 
       {/* 1. Header Card with Module Actions */}
       <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -830,10 +778,10 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
             ) : (
               <span
                 className="bg-slate-100 text-slate-600 font-medium text-xs px-2.5 py-0.5 rounded-full border border-slate-200 flex items-center gap-1"
-                title="Local / Offline Storage Mode active"
+                title="Document uploads require a connection to Supabase"
               >
                 <Clock size={12} />
-                Local Storage Mode
+                {loading ? 'Connecting to Supabase...' : 'Supabase unavailable - refresh to retry'}
               </span>
             )}
           </div>
@@ -1220,7 +1168,18 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                 {selectedDocIds.length} document{selectedDocIds.length > 1 ? 's' : ''} selected
               </span>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedDocIds.length === 1 && (
+                  <button type="button" className="px-3 py-1.5 bg-white rounded-md text-indigo-700 font-semibold"
+                    onClick={() => {
+                      const doc = documents.find(item => item.id === selectedDocIds[0]);
+                      if (!doc) return;
+                      setPreviewDoc(doc);
+                      setPreviewActiveFileId(doc.files?.[0]?.id || null);
+                    }}>
+                    Preview
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -1344,6 +1303,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                               </span>
                               <span>•</span>
                               <span>Added {formatDateDisplay(doc.created_at)}</span>
+                              {doc.document_date && <span>{dateSettings(doc.type_id).label} {formatDateDisplay(doc.document_date)}</span>}
                             </div>
                           </div>
                         </td>
@@ -1396,7 +1356,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
 
                             <button
                               type="button"
-                              onClick={() => setShareModalState({ docs: [doc], channel: 'email' })}
+                              onClick={() => setShareModalState({ docs: [doc], channel: 'whatsapp' })}
                               className="p-1.5 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded-md transition"
                               title="Share Document"
                             >
@@ -1519,7 +1479,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
               {canModify && (
                 <button
                   type="submit"
-                  disabled={savingForm}
+                  disabled={savingForm || loading || !isCloudSync || dateSetupMissing}
                   className="px-5 py-2 bg-[#4353FF] hover:bg-[#b8953d] text-white text-xs font-bold rounded-lg shadow-xs transition flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {savingForm ? <RefreshCw size={14} className="animate-spin" /> : <Check size={15} />}
@@ -1533,6 +1493,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
           <div className="space-y-4">
             {formEntries.map((entry, index) => {
               const err = formErrors[entry.tempId] || {};
+              const dateMaster = dateSettings(entry.typeId);
               return (
                 <div
                   key={entry.tempId}
@@ -1631,6 +1592,14 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                         className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#4353FF]"
                       />
                     </div>
+
+                    <label className="block text-xs font-semibold text-slate-700">
+                      {dateMaster.label}{dateMaster.required && ' *'}
+                      <input type="date" required={dateMaster.required} value={entry.documentDate}
+                        onChange={e => handleUpdateEntryField(entry.tempId, { documentDate: e.target.value })}
+                        className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                      {err.documentDate && <span className="text-rose-600">{err.documentDate}</span>}
+                    </label>
 
                     {/* Renewal Toggle & Expiry Date */}
                     <div>
@@ -1797,7 +1766,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
             </div>
 
             <span className="text-slate-400 text-[11px]">
-              Every email and WhatsApp dispatch is logged with timestamps
+              WhatsApp sends accepted by the gateway are logged with timestamps
             </span>
           </div>
 
@@ -1880,9 +1849,13 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                               <button
                                 type="button"
                                 onClick={async () => {
-                                  await dbService.deleteShareRecord(record.id);
-                                  setShares((prev) => prev.filter((s) => s.id !== record.id));
-                                  toast.success('Log record removed');
+                                  try {
+                                    await dbService.deleteShareRecord(record.id);
+                                    setShares((prev) => prev.filter((s) => s.id !== record.id));
+                                    toast.success('Log record removed');
+                                  } catch (error) {
+                                    toast.error(error.message || 'Could not remove share record');
+                                  }
                                 }}
                                 className="p-1 text-slate-400 hover:text-rose-600 rounded transition"
                                 title="Remove log"
@@ -1932,8 +1905,13 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
               >
                 Document Types ({documentTypes.length})
               </button>
+              <button type="button" onClick={() => setMasterTab('date')}
+                className={'px-3 py-1.5 rounded-lg text-xs font-bold ' + (masterTab === 'date' ? 'bg-slate-800 text-white' : 'bg-white border text-slate-700')}>
+                Date Master
+              </button>
             </div>
 
+            {masterTab !== 'date' && (
             <div className="flex items-center gap-2">
               <div className="relative min-w-[200px]">
                 <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -1962,9 +1940,21 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                 </button>
               )}
             </div>
+            )}
           </div>
 
-          {/* Master Table */}
+          {masterTab === 'date' ? (
+            <div className="divide-y divide-slate-200">
+              <p className="p-4 text-sm text-slate-600">
+                {documentTypes.length ? 'Set the date label and requirement for each document type. Renewal dates are separate.' : 'Add a document type to configure its date field.'}
+              </p>
+              {documentTypes.map(type => (
+                <DateMaster key={JSON.stringify([type.id, type.date_label, type.date_required])}
+                  type={type} canModify={canModify && !dateSetupMissing}
+                  onSave={saved => setDocumentTypes(prev => prev.map(item => item.id === saved.id ? saved : item))} />
+              ))}
+            </div>
+          ) : (
           <div className="overflow-x-auto min-w-full">
             <table className="w-full text-left text-xs text-slate-700 border-collapse">
               <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
@@ -2060,6 +2050,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       )}
 
@@ -2095,7 +2086,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                   onClick={() => {
                     const docToShare = previewDoc;
                     setPreviewDoc(null);
-                    setShareModalState({ docs: [docToShare], channel: 'email' });
+                    setShareModalState({ docs: [docToShare], channel: 'whatsapp' });
                   }}
                   className="px-3 py-1.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-lg flex items-center gap-1.5"
                 >
@@ -2114,7 +2105,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
 
             {/* Modal Body */}
             <div className="p-5 overflow-y-auto space-y-5 flex-1">
-              {/* Metadata Grid */}
+              <p className="text-xs text-slate-700">{dateSettings(previewDoc.type_id).label} {formatDateDisplay(previewDoc.document_date)}</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 text-xs">
                 <div>
                   <span className="text-[11px] text-slate-400 block">Document Type</span>
@@ -2168,99 +2159,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                     </div>
 
                     {/* Preview Box */}
-                    {previewActiveFileId && (
-                      <div className="border border-slate-200 rounded-xl bg-slate-50 overflow-hidden min-h-[300px] flex items-center justify-center p-4">
-                        {previewLoading ? (
-                          <div className="text-center py-12 text-slate-400 text-xs">
-                            Loading file data from storage...
-                          </div>
-                        ) : previewFileBlobUrl ? (
-                          (() => {
-                            const activeFile = previewDoc.files.find((f) => f.id === previewActiveFileId);
-                            const kind = activeFile ? getFileKind(activeFile) : 'other';
-
-                            if (kind === 'image') {
-                              return (
-                                <img
-                                  src={previewFileBlobUrl}
-                                  alt={activeFile?.name}
-                                  className="max-h-[500px] object-contain rounded shadow-xs"
-                                />
-                              );
-                            }
-                            if (kind === 'video') {
-                              return (
-                                <video
-                                  src={previewFileBlobUrl}
-                                  controls
-                                  className="max-h-[500px] max-w-full rounded"
-                                />
-                              );
-                            }
-                            if (kind === 'pdf') {
-                              return (
-                                <div className="w-full space-y-2">
-                                  <div className="flex justify-end gap-2">
-                                    <a
-                                      href={previewFileBlobUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-100 transition"
-                                    >
-                                      <ExternalLink size={13} />
-                                      <span>Open in New Tab</span>
-                                    </a>
-                                    <a
-                                      href={previewFileBlobUrl}
-                                      download={activeFile?.name || 'document.pdf'}
-                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#4353FF] text-white font-semibold text-xs rounded-lg hover:bg-[#3444e0] transition"
-                                    >
-                                      <Download size={13} />
-                                      <span>Download</span>
-                                    </a>
-                                  </div>
-                                  <iframe
-                                    src={previewFileBlobUrl}
-                                    title={activeFile?.name}
-                                    className="w-full h-[520px] rounded border border-slate-200 bg-white"
-                                  />
-                                </div>
-                              );
-                            }
-
-                            return (
-                              <div className="text-center py-10 space-y-3">
-                                <FileKindIcon file={activeFile} size={48} className="mx-auto" />
-                                <div>
-                                  <p className="text-sm font-semibold text-slate-800">{activeFile?.name}</p>
-                                  <p className="text-xs text-slate-400 mt-0.5">
-                                    Direct inline preview is not available for this format.
-                                  </p>
-                                </div>
-                                <a
-                                  href={previewFileBlobUrl}
-                                  download={activeFile?.name || 'document'}
-                                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#4353FF] text-white font-bold text-xs rounded-lg hover:bg-[#b8953d] transition"
-                                >
-                                  <Download size={14} />
-                                  <span>Download {activeFile?.name}</span>
-                                </a>
-                              </div>
-                            );
-                          })()
-                        ) : (
-                          <div className="text-center py-12 px-4 space-y-1.5">
-                            <AlertCircle size={24} className="mx-auto text-amber-500" />
-                            <p className="text-xs font-semibold text-slate-700">
-                              {previewError || 'File not available.'}
-                            </p>
-                            <p className="text-[11px] text-slate-400">
-                              Please edit this record and re-upload the attachment.
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    )}
+                    {previewFile && <AttachmentPreview key={previewFile.id} previewFile={previewFile} />}
                   </div>
                 )}
               </div>
@@ -2336,7 +2235,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                 onClick={() => {
                   const cb = confirmDialog.onConfirm;
                   setConfirmDialog(null);
-                  if (cb) cb();
+                  if (cb) cb().catch(error => toast.error(error.message || 'Could not delete record'));
                 }}
                 className={`px-4 py-2 text-xs font-bold rounded-lg transition text-white ${
                   confirmDialog.isDanger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#4353FF] text-white'
@@ -2396,9 +2295,25 @@ function ShareDialog({ shareConfig, onClose, onShare }) {
 
   const docs = shareConfig.docs || [];
 
+  const [sending, setSending] = useState(false);
+  const [draft, setDraft] = useState('');
+  const whatsapp = channel === 'whatsapp';
+  async function submit() {
+    setSending(true);
+    setDraft('');
+    try {
+      const url = await onShare({ docs, channel, recipient, message });
+      if (!whatsapp && url) setDraft(url);
+    } catch (error) {
+      toast.error(error.message || 'Could not prepare the documents');
+    } finally {
+      setSending(false);
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-5 space-y-4">
+      <fieldset disabled={sending} onChange={() => setDraft('')} className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-5 space-y-4 max-h-[90vh] overflow-auto">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
             <Share2 size={18} className="text-[#3544D9]" />
@@ -2427,7 +2342,7 @@ function ShareDialog({ shareConfig, onClose, onShare }) {
         <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
           <button
             type="button"
-            onClick={() => setChannel('email')}
+            onClick={() => { setDraft(''); setRecipient(''); setChannel('email'); }}
             className={`py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition cursor-pointer ${
               channel === 'email' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
@@ -2438,7 +2353,7 @@ function ShareDialog({ shareConfig, onClose, onShare }) {
 
           <button
             type="button"
-            onClick={() => setChannel('whatsapp')}
+            onClick={() => { setDraft(''); setRecipient(''); setChannel('whatsapp'); }}
             className={`py-2 text-xs font-bold rounded-lg flex items-center justify-center gap-2 transition cursor-pointer ${
               channel === 'whatsapp' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
@@ -2477,29 +2392,32 @@ function ShareDialog({ shareConfig, onClose, onShare }) {
           />
         </div>
 
-        {/* Modal Actions */}
-        <div className="flex items-center justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => onShare({ docs, channel, recipient, message })}
-            className={`px-4 py-2 text-xs font-bold rounded-lg text-white transition flex items-center gap-1.5 ${
-              channel === 'email'
-                ? 'bg-indigo-600 hover:bg-indigo-700'
-                : 'bg-emerald-600 hover:bg-emerald-700'
-            }`}
-          >
-            {channel === 'email' ? <Mail size={14} /> : <MessageSquare size={14} />}
-            <span>Send via {channel === 'email' ? 'Email' : 'WhatsApp'}</span>
-          </button>
+        {whatsapp && !dashboardWhatsAppConfigured ? (
+          <p role="alert" className="text-xs text-amber-800">
+            Dashboard WhatsApp is not configured in this deployment. Contact your administrator to enable sending.
+          </p>
+        ) : (
+          <p className="text-xs text-slate-600">
+            {whatsapp && 'Sends from Dashboard WhatsApp. '}Anyone with the file links can open them for one hour.
+          </p>
+        )}
+        <div className="flex justify-end text-xs font-bold">
+          {whatsapp ? (
+            <button type="button" onClick={submit} disabled={!dashboardWhatsAppConfigured || sending}
+              className="rounded-lg bg-emerald-600 text-white px-4 py-2 disabled:opacity-50">
+              {sending ? 'Sending...' : 'Send via Dashboard WhatsApp'}
+            </button>
+          ) : draft ? (
+            <a href={draft} className="rounded-lg bg-indigo-600 text-white px-4 py-2">
+              Open email to finish sending
+            </a>
+          ) : (
+            <button type="button" onClick={submit} className="rounded-lg bg-slate-100 px-4 py-2 text-slate-800">
+              {sending ? 'Please wait...' : 'Prepare email'}
+            </button>
+          )}
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }
@@ -2595,7 +2513,8 @@ function MasterItemDialog({ config, onClose, onSave }) {
   const [name, setName] = useState(item?.name || '');
   const [prefix, setPrefix] = useState(item?.prefix || '');
 
-  const handleSubmit = (e) => {
+  const [saving, setSaving] = useState(false);
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim()) {
       toast.error('Name is required');
@@ -2606,11 +2525,18 @@ function MasterItemDialog({ config, onClose, onSave }) {
       return;
     }
 
-    onSave({
-      ...(item || {}),
-      name: name.trim(),
-      ...(isCategory ? { prefix: prefix.trim().toUpperCase() } : {})
-    });
+    setSaving(true);
+    try {
+      await onSave({
+        ...(item || {}),
+        name: name.trim(),
+        ...(isCategory ? { prefix: prefix.trim().toUpperCase() } : {})
+      });
+    } catch (error) {
+      toast.error(error.message || 'Could not save master');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -2666,13 +2592,99 @@ function MasterItemDialog({ config, onClose, onSave }) {
             Cancel
           </button>
           <button
-            type="submit"
+            type="submit" disabled={saving}
             className="px-4 py-2 text-xs font-bold rounded-lg text-[#1E293B] bg-[#4353FF] hover:bg-[#b8953d] transition"
           >
             Save
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+function DateMaster({ type, canModify, onSave }) {
+  const [label, setLabel] = useState(type.date_label || 'Document Date');
+  const [required, setRequired] = useState(type.date_required ?? false);
+  const [saving, setSaving] = useState(false);
+  async function submit(event) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const { data, error } = await dbService.saveDateMaster(type.id, { label, required });
+      if (error) throw error;
+      onSave(data);
+      toast.success('Date settings saved');
+    } catch (error) {
+      toast.error(error.message || 'Could not save date settings');
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} className="p-5 text-sm text-slate-800">
+      <fieldset disabled={!canModify || saving} className="flex flex-wrap items-end gap-4">
+        <legend className="font-bold mb-2">{type.name}</legend>
+        <label className="block">Date field label
+          <input required maxLength={60} value={label} onChange={e => setLabel(e.target.value)}
+            className="block w-full mt-1 border rounded-lg px-3 py-2" />
+        </label>
+        <label className="block"><input type="checkbox" checked={required}
+          onChange={e => setRequired(e.target.checked)} /> Require a date when adding or editing</label>
+        {canModify && <button disabled={!label.trim()} className="rounded-lg bg-indigo-600 text-white px-4 py-2">
+          {saving ? 'Saving...' : 'Save settings'}
+        </button>}
+      </fieldset>
+    </form>
+  );
+}
+
+function AttachmentPreview({ previewFile }) {
+  const [previewFileBlobUrl, setPreviewFileBlobUrl] = useState(null);
+  const [previewError, setPreviewError] = useState('');
+  useEffect(() => {
+    let disposed = false;
+    let url;
+    dbService.readAttachment(previewFile).then(blob => {
+      if (disposed) return;
+      url = URL.createObjectURL(blob);
+      setPreviewFileBlobUrl(url);
+    }).catch(error => {
+      if (!disposed) setPreviewError(error.message || 'Preview unavailable');
+    });
+    return () => {
+      disposed = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [previewFile]);
+  const kind = getFileKind(previewFile);
+  return (
+    <div className="border rounded-xl bg-slate-50 min-h-48 p-3 text-center space-y-3 text-xs">
+      {!previewFileBlobUrl ? (
+        <p role="status">{previewError || 'Loading file...'}</p>
+      ) : (
+        <>
+          {kind === 'image' ? (
+            <img src={previewFileBlobUrl} alt={previewFile.name} className="mx-auto max-h-[500px] object-contain" />
+          ) : kind === 'video' ? (
+            <video controls src={previewFileBlobUrl} className="mx-auto max-h-[500px]" />
+          ) : kind === 'pdf' ? (
+            <iframe src={previewFileBlobUrl} title={previewFile.name} className="w-full h-[520px] bg-white" />
+          ) : (
+            <p>Download this file to view it.</p>
+          )}
+          {kind === 'pdf' && (
+            <a href={previewFileBlobUrl} target="_blank" rel="noopener noreferrer"
+              className="mr-3 text-indigo-700 font-semibold underline">
+              Open PDF in new tab
+            </a>
+          )}
+          <a href={previewFileBlobUrl} download={previewFile.name}
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 text-white px-4 py-2">
+            <Download size={14} /> Download {previewFile.name}
+          </a>
+        </>
+      )}
     </div>
   );
 }

@@ -2,6 +2,12 @@ import { readChatPages } from './readChatPages.js'
 import { create } from 'zustand'
 import { supabase } from '../lib/supabase'
 
+const PRODUCT_ID = import.meta.env.VITE_MAYTAPI_PRODUCT_ID;
+const PHONE_ID = import.meta.env.VITE_MAYTAPI_PHONE_ID;
+const TOKEN = import.meta.env.VITE_MAYTAPI_ACCESS_TOKEN || import.meta.env.VITE_MAYTAPI_TOKEN;
+
+export const dashboardWhatsAppConfigured = Boolean(PRODUCT_ID && PHONE_ID && TOKEN);
+
 const DEFAULT_BROADCAST_TEXT = ''
 
 const formatWhatsAppNumber = (rawPhone) => {
@@ -1039,10 +1045,6 @@ export const useChatStore = create((set, get) => ({
     const activeCid = get().selectedConversationId;
     if (!activeCid || (!text && !mediaUrl)) return false;
 
-    const PRODUCT_ID = import.meta.env.VITE_MAYTAPI_PRODUCT_ID;
-    const PHONE_ID = import.meta.env.VITE_MAYTAPI_PHONE_ID;
-    const TOKEN = import.meta.env.VITE_MAYTAPI_ACCESS_TOKEN;
-
     const { cleanPhone, cid } = formatWhatsAppNumber(activeCid);
     if (!cleanPhone || !cid) return false;
 
@@ -1259,10 +1261,6 @@ export const useChatStore = create((set, get) => ({
     const { cleanPhone, cid } = formatWhatsAppNumber(phone);
     if (!cleanPhone || !cid) return { success: false, error: 'Invalid phone number format' };
 
-    const PRODUCT_ID = import.meta.env.VITE_MAYTAPI_PRODUCT_ID;
-    const PHONE_ID = import.meta.env.VITE_MAYTAPI_PHONE_ID;
-    const TOKEN = import.meta.env.VITE_MAYTAPI_ACCESS_TOKEN || import.meta.env.VITE_MAYTAPI_TOKEN;
-
     const nowIso = new Date().toISOString();
     let messageId = `msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     let status = 'failed';
@@ -1364,6 +1362,10 @@ export const useChatStore = create((set, get) => ({
       };
 
       await supabase.from('whatsapp_messages').upsert(newMessageRow, { onConflict: 'id' });
+
+      if (get().selectedConversationId === cid && !get().whatsappMessages.some(m => m.id === messageId)) {
+        set(state => ({ whatsappMessages: [...state.whatsappMessages, newMessageRow] }));
+      }
 
       // 4. Log Error if failed
       if (status === 'failed' && errorMessage) {
