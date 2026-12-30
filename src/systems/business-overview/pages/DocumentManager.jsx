@@ -666,7 +666,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       }
     } catch (err) {
       console.error('Error saving document:', err);
-      toast.error(err.message || 'Failed to save document');
+      toast.error(err?.message || 'Failed to save document');
     } finally {
       setSavingForm(false);
     }
@@ -2657,6 +2657,12 @@ function AttachmentPreview({ previewFile }) {
             <iframe src={previewFileBlobUrl} title={previewFile.name} className="w-full h-[520px] bg-white" />
           ) : (
             <p>Download this file to view it.</p>
+          )}
+          {kind === 'pdf' && (
+            <a href={previewFileBlobUrl} target="_blank" rel="noopener noreferrer"
+              className="mr-3 text-indigo-700 font-semibold underline">
+              Open PDF in new tab
+            </a>
           )}
           <a href={previewFileBlobUrl} download={previewFile.name}
             className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 text-white px-4 py-2">

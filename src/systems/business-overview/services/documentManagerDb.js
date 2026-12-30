@@ -130,8 +130,13 @@ export function saveDateMaster(typeId, { label, required }) {
     .eq('id', typeId).select().single();
 }
 
-const storage = () => supabase.storage.from('business-documents');
-const objectName = file => file.path || file.id + '/' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+// Earlier cloud uploads used a separate bucket with storagePath metadata.
+const storage = file => supabase.storage.from(
+  file?.storagePath && (!file.storageBucket || file.storageBucket === 'bis_doc_manager')
+    ? 'bis_doc_manager'
+    : 'business-documents'
+);
+const objectName = file => file.storagePath || file.path || file.id + '/' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
 
 async function uploadAttachment(file) {
   const meta = {
@@ -146,15 +151,15 @@ async function uploadAttachment(file) {
 }
 
 export async function readAttachment(file) {
-  const { data, error } = await storage().download(objectName(file));
-  if (error || !data) throw new Error(file.cloud
+  const { data, error } = await storage(file).download(objectName(file));
+  if (error || !data) throw new Error(file.cloud || file.storagePath
     ? 'Unable to load ' + file.name + '. Check storage access and try again.'
     : file.name + ' has no accessible cloud copy. Edit the document to reattach the original file.');
   return data;
 }
 
 export async function attachmentLink(file) {
-  const { data, error } = await storage().createSignedUrl(objectName(file), 3600);
+  const { data, error } = await storage(file).createSignedUrl(objectName(file), 3600);
   if (error || !data?.signedUrl) throw new Error('Cannot share ' + file.name + '. Check storage access or reattach the file.');
   return data.signedUrl;
 }
