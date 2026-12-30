@@ -7,10 +7,66 @@ export const isUUID = (str) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str || '');
 
 // ============================================================================
-// IndexedDB for local binary attachments cache / fallback
+// Supabase Storage + IndexedDB fallback for binary attachments
 // ============================================================================
+const DOC_BUCKET = 'bis_doc_manager';
 const IDB_NAME = 'bis_doc_manager_storage';
 const IDB_STORE = 'files';
+
+export async function uploadFileToBucket(fileId, file) {
+  const safeName = (file.name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
+  const storagePath = `${fileId}_${safeName}`;
+  const { error } = await supabase.storage
+    .from(DOC_BUCKET)
+    .upload(storagePath, file, {
+      contentType: file.type || 'application/octet-stream',
+      upsert: true
+    });
+  if (error) {
+    console.error('[uploadFileToBucket] Supabase storage upload error:', error.message);
+    throw new Error(`File upload failed (${file.name}): ${error.message}`);
+  }
+  const { data: urlData } = supabase.storage.from(DOC_BUCKET).getPublicUrl(storagePath);
+  if (!urlData?.publicUrl) {
+    throw new Error(`Could not resolve public URL for ${file.name}`);
+  }
+  return {
+    storageBucket: DOC_BUCKET,
+    storagePath,
+    url: urlData.publicUrl
+  };
+}
+
+export async function deleteFileFromBucket(fileMeta) {
+  if (!fileMeta?.storagePath) return;
+  try {
+    await supabase.storage
+      .from(fileMeta.storageBucket || DOC_BUCKET)
+      .remove([fileMeta.storagePath]);
+  } catch (err) {
+    console.warn('[deleteFileFromBucket] Supabase storage delete error:', err);
+  }
+}
+
+export async function resolveFileUrl(fileMeta) {
+  if (!fileMeta) return { url: null, isObjectUrl: false };
+  if (fileMeta.url) {
+    return { url: fileMeta.url, isObjectUrl: false };
+  }
+  if (fileMeta.storagePath) {
+    const { data } = supabase.storage
+      .from(fileMeta.storageBucket || DOC_BUCKET)
+      .getPublicUrl(fileMeta.storagePath);
+    if (data?.publicUrl) {
+      return { url: data.publicUrl, isObjectUrl: false };
+    }
+  }
+  const blob = await getLocalFile(fileMeta.id);
+  if (blob) {
+    return { url: URL.createObjectURL(blob), isObjectUrl: true };
+  }
+  return { url: null, isObjectUrl: false };
+}
 
 function openDocDb() {
   return new Promise((resolve, reject) => {
@@ -313,157 +369,145 @@ export async function fetchDocuments() {
 
 /**
  * Save new documents (single or batch) into `bis_doc_manager`
+ * Strictly uploads all files to Supabase Storage first, then inserts into Supabase DB.
+ * Throws on any upload or DB failure so the UI never shows a false success.
  */
 export async function insertDocuments(docsArray, currentUser) {
   const userName = currentUser?.user_name || currentUser?.username || 'User';
   const now = new Date().toISOString();
 
-  // Process files: Save to IndexedDB and keep metadata
+  const uploadedInBatch = [];
   const preparedDocs = [];
-  for (const doc of docsArray) {
-    const fileMeta = [];
-    if (Array.isArray(doc.newFiles)) {
-      for (const f of doc.newFiles) {
-        const fileId = 'file_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
-        await saveLocalFile(fileId, f);
-        fileMeta.push({
-          id: fileId,
-          name: f.name,
-          size: f.size,
-          mime: f.type || 'application/octet-stream',
-          uploadedAt: now
-        });
-      }
-    }
-
-    preparedDocs.push({
-      name: doc.name.trim(),
-      serial: doc.serial || null,
-      type_id: isUUID(doc.typeId) ? doc.typeId : null,
-      type_name: doc.typeName || '',
-      category_id: isUUID(doc.categoryId) ? doc.categoryId : null,
-      category_name: doc.categoryName || '',
-      person_name: (doc.personName || '').trim(),
-      needs_renewal: !!doc.needsRenewal,
-      renewal_date: doc.needsRenewal && doc.renewalDate ? doc.renewalDate : null,
-      files: fileMeta,
-      status: 'active',
-      created_by: userName,
-      created_at: now,
-      updated_at: now
-    });
-  }
 
   try {
+    for (const doc of docsArray) {
+      const fileMeta = [];
+      if (Array.isArray(doc.newFiles)) {
+        for (const f of doc.newFiles) {
+          const fileId = 'file_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+          const uploaded = await uploadFileToBucket(fileId, f);
+          uploadedInBatch.push(uploaded);
+          fileMeta.push({
+            id: fileId,
+            name: f.name,
+            size: f.size,
+            mime: f.type || 'application/octet-stream',
+            uploadedAt: now,
+            ...uploaded
+          });
+        }
+      }
+
+      preparedDocs.push({
+        name: doc.name.trim(),
+        serial: doc.serial || null,
+        type_id: isUUID(doc.typeId) ? doc.typeId : null,
+        type_name: doc.typeName || '',
+        category_id: isUUID(doc.categoryId) ? doc.categoryId : null,
+        category_name: doc.categoryName || '',
+        person_name: (doc.personName || '').trim(),
+        needs_renewal: !!doc.needsRenewal,
+        renewal_date: doc.needsRenewal && doc.renewalDate ? doc.renewalDate : null,
+        files: fileMeta,
+        status: 'active',
+        created_by: userName,
+        created_at: now,
+        updated_at: now
+      });
+    }
+
     const { data, error } = await supabase
       .from('bis_doc_manager')
       .insert(preparedDocs)
       .select();
 
-    if (!error && data && data.length > 0) {
-      const existing = readLS(LS_DOCS_KEY, []);
-      writeLS(LS_DOCS_KEY, [...data, ...existing]);
-      return { data, fromCloud: true };
+    if (error || !data || data.length === 0) {
+      throw new Error(error?.message || 'Failed to save document record to Supabase.');
     }
-    if (error) {
-      console.error('[insertDocuments] Supabase insert error:', error.message);
-    }
-  } catch (err) {
-    console.error('[insertDocuments] Exception:', err);
-  }
 
-  // Local storage save
-  const existing = readLS(LS_DOCS_KEY, []);
-  const localInserted = preparedDocs.map((d, idx) => ({
-    ...d,
-    id: 'doc_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36),
-    category_id: docsArray[idx]?.categoryId || d.category_id,
-    type_id: docsArray[idx]?.typeId || d.type_id
-  }));
-  const updated = [...localInserted, ...existing];
-  writeLS(LS_DOCS_KEY, updated);
-  return { data: localInserted, fromCloud: false };
+    return { data, fromCloud: true };
+  } catch (err) {
+    // Roll back any files uploaded in this batch so no orphaned files remain
+    for (const uploaded of uploadedInBatch) {
+      await deleteFileFromBucket(uploaded);
+    }
+    throw err;
+  }
 }
 
 /**
  * Update an existing document in `bis_doc_manager`
+ * Strictly uploads new files to Supabase Storage first, then updates Supabase DB.
+ * Throws on any upload or DB failure so the UI never shows a false success.
  */
 export async function updateDocument(docId, docData, newFiles = [], removedFileIds = [], currentUser) {
-  const userName = currentUser?.user_name || currentUser?.username || 'User';
+  if (!isUUID(docId)) {
+    throw new Error('Invalid document ID. Cannot update record.');
+  }
+
   const now = new Date().toISOString();
+  const uploadedInBatch = [];
 
-  // Process any new files
-  const newFileMeta = [];
-  for (const f of newFiles) {
-    const fileId = 'file_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
-    await saveLocalFile(fileId, f);
-    newFileMeta.push({
-      id: fileId,
-      name: f.name,
-      size: f.size,
-      mime: f.type || 'application/octet-stream',
-      uploadedAt: now
-    });
-  }
+  try {
+    const newFileMeta = [];
+    for (const f of newFiles) {
+      const fileId = 'file_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+      const uploaded = await uploadFileToBucket(fileId, f);
+      uploadedInBatch.push(uploaded);
+      newFileMeta.push({
+        id: fileId,
+        name: f.name,
+        size: f.size,
+        mime: f.type || 'application/octet-stream',
+        uploadedAt: now,
+        ...uploaded
+      });
+    }
 
-  // Clean removed files from IndexedDB
-  for (const rId of removedFileIds) {
-    await deleteLocalFile(rId);
-  }
+    const existingFiles = (docData.existingFiles || []).filter(f => !removedFileIds.includes(f.id));
+    const finalFiles = [...existingFiles, ...newFileMeta];
 
-  const existingFiles = (docData.existingFiles || []).filter(f => !removedFileIds.includes(f.id));
-  const finalFiles = [...existingFiles, ...newFileMeta];
+    const payload = {
+      name: docData.name.trim(),
+      type_id: isUUID(docData.typeId) ? docData.typeId : null,
+      type_name: docData.typeName || '',
+      category_id: isUUID(docData.categoryId) ? docData.categoryId : null,
+      category_name: docData.categoryName || '',
+      person_name: (docData.personName || '').trim(),
+      needs_renewal: !!docData.needsRenewal,
+      renewal_date: docData.needsRenewal && docData.renewalDate ? docData.renewalDate : null,
+      files: finalFiles,
+      updated_at: now
+    };
 
-  const payload = {
-    name: docData.name.trim(),
-    type_id: isUUID(docData.typeId) ? docData.typeId : null,
-    type_name: docData.typeName || '',
-    category_id: isUUID(docData.categoryId) ? docData.categoryId : null,
-    category_name: docData.categoryName || '',
-    person_name: (docData.personName || '').trim(),
-    needs_renewal: !!docData.needsRenewal,
-    renewal_date: docData.needsRenewal && docData.renewalDate ? docData.renewalDate : null,
-    files: finalFiles,
-    updated_at: now
-  };
+    const { data, error } = await supabase
+      .from('bis_doc_manager')
+      .update(payload)
+      .eq('id', docId)
+      .select()
+      .single();
 
-  if (isUUID(docId)) {
-    try {
-      const { data, error } = await supabase
-        .from('bis_doc_manager')
-        .update(payload)
-        .eq('id', docId)
-        .select()
-        .single();
+    if (error || !data) {
+      throw new Error(error?.message || 'Failed to update document record in Supabase.');
+    }
 
-      if (!error && data) {
-        const allDocs = readLS(LS_DOCS_KEY, []).map(d => d.id === docId ? data : d);
-        writeLS(LS_DOCS_KEY, allDocs);
-        return { data, fromCloud: true };
+    // Only delete removed files after DB update succeeds
+    for (const rId of removedFileIds) {
+      const removedMeta = (docData.existingFiles || []).find(f => f.id === rId);
+      if (removedMeta) {
+        await deleteFileFromBucket(removedMeta);
       }
-      if (error) console.error('[updateDocument] Supabase update error:', error.message);
-    } catch (err) {
-      console.error('[updateDocument] Exception:', err);
+      await deleteLocalFile(rId);
     }
-  }
 
-  // Local fallback
-  const allDocs = readLS(LS_DOCS_KEY, []);
-  let localUpdated = null;
-  const updatedList = allDocs.map(d => {
-    if (d.id === docId) {
-      localUpdated = {
-        ...d,
-        ...payload,
-        category_id: docData.categoryId || payload.category_id,
-        type_id: docData.typeId || payload.type_id
-      };
-      return localUpdated;
+    return { data, fromCloud: true };
+  } catch (err) {
+    // Roll back newly uploaded files if DB update failed
+    for (const uploaded of uploadedInBatch) {
+      await deleteFileFromBucket(uploaded);
     }
-    return d;
-  });
-  writeLS(LS_DOCS_KEY, updatedList);
-  return { data: localUpdated, fromCloud: false };
+    throw err;
+  }
 }
 
 /**
@@ -513,12 +557,13 @@ export async function renewDocument(docId, newRenewalDate) {
  * Delete documents by IDs from `bis_doc_manager`
  */
 export async function deleteDocuments(docIds) {
-  // Clean attached files from IndexedDB
+  // Clean attached files from Supabase Storage and IndexedDB
   const allDocs = readLS(LS_DOCS_KEY, []);
   for (const id of docIds) {
     const doc = allDocs.find(d => d.id === id);
     if (doc && Array.isArray(doc.files)) {
       for (const f of doc.files) {
+        await deleteFileFromBucket(f);
         await deleteLocalFile(f.id);
       }
     }

@@ -232,6 +232,9 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
   const [previewDoc, setPreviewDoc] = useState(null);
   const [previewActiveFileId, setPreviewActiveFileId] = useState(null);
   const [previewFileBlobUrl, setPreviewFileBlobUrl] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState(null);
+  const previewObjectUrlRef = useRef(null);
 
   const [shareModalState, setShareModalState] = useState(null); // { docs: [], channel: 'email'|'whatsapp' }
   const [renewalModalDoc, setRenewalModalDoc] = useState(null);
@@ -283,34 +286,67 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
     loadAllData();
   }, [loadAllData]);
 
-  // Clean object blob URL on modal close
+  // Resolve preview URL from Supabase Storage (with IndexedDB fallback for legacy local files)
   useEffect(() => {
-    if (!previewActiveFileId) {
-      if (previewFileBlobUrl) {
-        URL.revokeObjectURL(previewFileBlobUrl);
-        setPreviewFileBlobUrl(null);
-      }
+    if (previewObjectUrlRef.current) {
+      URL.revokeObjectURL(previewObjectUrlRef.current);
+      previewObjectUrlRef.current = null;
+    }
+
+    if (!previewActiveFileId || !previewDoc) {
+      setPreviewFileBlobUrl(null);
+      setPreviewLoading(false);
+      setPreviewError(null);
+      return;
+    }
+
+    const activeFile = Array.isArray(previewDoc.files)
+      ? previewDoc.files.find((f) => f.id === previewActiveFileId)
+      : null;
+
+    if (!activeFile) {
+      setPreviewFileBlobUrl(null);
+      setPreviewLoading(false);
+      setPreviewError('Selected file metadata not found.');
       return;
     }
 
     let isMounted = true;
-    dbService.getLocalFile(previewActiveFileId).then((blob) => {
-      if (!isMounted) return;
-      if (blob) {
-        const url = URL.createObjectURL(blob);
+    setPreviewLoading(true);
+    setPreviewError(null);
+    setPreviewFileBlobUrl(null);
+
+    dbService.resolveFileUrl(activeFile).then(({ url, isObjectUrl }) => {
+      if (!isMounted) {
+        if (isObjectUrl && url) URL.revokeObjectURL(url);
+        return;
+      }
+      if (url) {
+        if (isObjectUrl) {
+          previewObjectUrlRef.current = url;
+        }
         setPreviewFileBlobUrl(url);
+        setPreviewError(null);
       } else {
         setPreviewFileBlobUrl(null);
+        setPreviewError('File not available.');
       }
+      setPreviewLoading(false);
+    }).catch(() => {
+      if (!isMounted) return;
+      setPreviewFileBlobUrl(null);
+      setPreviewError('Failed to load file from storage.');
+      setPreviewLoading(false);
     });
 
     return () => {
       isMounted = false;
-      if (previewFileBlobUrl) {
-        URL.revokeObjectURL(previewFileBlobUrl);
+      if (previewObjectUrlRef.current) {
+        URL.revokeObjectURL(previewObjectUrlRef.current);
+        previewObjectUrlRef.current = null;
       }
     };
-  }, [previewActiveFileId]);
+  }, [previewActiveFileId, previewDoc]);
 
   // --------------------------------------------------------------------------
   // Derived Statistics
@@ -689,7 +725,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       }
     } catch (err) {
       console.error('Error saving document:', err);
-      toast.error('Failed to save document');
+      toast.error(err?.message || 'Failed to save document');
     } finally {
       setSavingForm(false);
     }
@@ -2134,7 +2170,11 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                     {/* Preview Box */}
                     {previewActiveFileId && (
                       <div className="border border-slate-200 rounded-xl bg-slate-50 overflow-hidden min-h-[300px] flex items-center justify-center p-4">
-                        {previewFileBlobUrl ? (
+                        {previewLoading ? (
+                          <div className="text-center py-12 text-slate-400 text-xs">
+                            Loading file data from storage...
+                          </div>
+                        ) : previewFileBlobUrl ? (
                           (() => {
                             const activeFile = previewDoc.files.find((f) => f.id === previewActiveFileId);
                             const kind = activeFile ? getFileKind(activeFile) : 'other';
@@ -2159,11 +2199,32 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                             }
                             if (kind === 'pdf') {
                               return (
-                                <iframe
-                                  src={previewFileBlobUrl}
-                                  title={activeFile?.name}
-                                  className="w-full h-[520px] rounded border border-slate-200 bg-white"
-                                />
+                                <div className="w-full space-y-2">
+                                  <div className="flex justify-end gap-2">
+                                    <a
+                                      href={previewFileBlobUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-100 transition"
+                                    >
+                                      <ExternalLink size={13} />
+                                      <span>Open in New Tab</span>
+                                    </a>
+                                    <a
+                                      href={previewFileBlobUrl}
+                                      download={activeFile?.name || 'document.pdf'}
+                                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#4353FF] text-white font-semibold text-xs rounded-lg hover:bg-[#3444e0] transition"
+                                    >
+                                      <Download size={13} />
+                                      <span>Download</span>
+                                    </a>
+                                  </div>
+                                  <iframe
+                                    src={previewFileBlobUrl}
+                                    title={activeFile?.name}
+                                    className="w-full h-[520px] rounded border border-slate-200 bg-white"
+                                  />
+                                </div>
                               );
                             }
 
@@ -2188,8 +2249,14 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                             );
                           })()
                         ) : (
-                          <div className="text-center py-12 text-slate-400 text-xs">
-                            Loading file data from storage...
+                          <div className="text-center py-12 px-4 space-y-1.5">
+                            <AlertCircle size={24} className="mx-auto text-amber-500" />
+                            <p className="text-xs font-semibold text-slate-700">
+                              {previewError || 'File not available.'}
+                            </p>
+                            <p className="text-[11px] text-slate-400">
+                              Please edit this record and re-upload the attachment.
+                            </p>
                           </div>
                         )}
                       </div>
