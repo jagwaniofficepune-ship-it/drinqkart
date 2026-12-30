@@ -12,7 +12,6 @@ import GiftStockDashboard from './pages/GiftStockDashboard';
 import DocumentManager from './pages/DocumentManager';
 import MarginReport from './pages/MarginReport';
 import MasterMargin from './pages/MasterMargin';
-import { Toaster } from 'react-hot-toast';
 
 function BusinessOverviewApp({ onCollapseSidebar }) {
   return (
@@ -59,7 +58,6 @@ function BusinessOverviewApp({ onCollapseSidebar }) {
           </Routes>
         </main>
       </div>
-      <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
     </div>
   );
 }
