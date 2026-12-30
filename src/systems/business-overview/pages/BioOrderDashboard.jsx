@@ -1,7 +1,7 @@
 import { getShopPalette } from '../stock/shopPalette';
 
 
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, Fragment, useDeferredValue } from 'react';
 import {
   ClipboardList, Download, RefreshCw, Search, FileSpreadsheet,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCcw,
@@ -20,22 +20,24 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const SUB_COLS = [
   { key: 'sale', label: 'Sale Btl', shortLabel: 'Sale Btl', toggle: 'Sale Btl' },
-  { key: 'closing', label: 'Close Btl', shortLabel: 'Close Btl', toggle: 'Closing Btl' },
-  { key: 'ordBox', label: 'Box', shortLabel: 'Box', toggle: 'Box' },
   { key: 'saleBox', label: 'Sale Box', shortLabel: 'Sale Box', toggle: 'Sale Box' },
-  { key: 'closingBox', label: 'Close Box', shortLabel: 'Close Box', toggle: 'Closing Box' },
-  { key: 'ordBtl', label: 'Bottle', shortLabel: 'Bottle', toggle: 'Bottle' },
-  { key: 'perDay', label: '/Day', shortLabel: '/Day', toggle: 'Per Day' }
+  { key: 'closing', label: 'Close Btl', shortLabel: 'Close Btl', toggle: 'Closing Btl' },
+  { key: 'closingBox', label: 'Close box', shortLabel: 'Close box', toggle: 'Closing Box' },
+  { key: 'ordBox', label: 'Order box', shortLabel: 'Order box', toggle: 'Order Box' },
+  { key: 'ordBtl', label: 'Order Bottle', shortLabel: 'Order Bottle', toggle: 'Order Bottle' },
+  { key: 'perDay', label: 'Btl Sale', shortLabel: 'Btl Sale', toggle: 'Btl Sale' },
+  { key: 'perDayBox', label: 'Box Sale', shortLabel: 'Box Sale', toggle: 'Box Sale' }
 ];
-const BOX_KEYS = ['saleBox', 'closingBox', 'ordBox', 'inc', 'final'];
+const BOX_KEYS = ['saleBox', 'closingBox', 'ordBox', 'perDayBox', 'inc', 'final'];
 const LABELS = {
   sale: 'Sale Btl',
   saleBox: 'Sale Box',
-  perDay: '/Day',
+  perDay: 'Btl Sale',
+  perDayBox: 'Box Sale',
   closing: 'Close Btl',
-  closingBox: 'Close Box',
-  ordBtl: 'Bottle',
-  ordBox: 'Box',
+  closingBox: 'Close box',
+  ordBtl: 'Order Bottle',
+  ordBox: 'Order box',
   inc: 'Inc',
   final: 'Final'
 };
@@ -43,13 +45,17 @@ const LABELS = {
 const daysBetween = (fromISO, toISO) =>
   Math.round((new Date(`${toISO}T00:00:00`) - new Date(`${fromISO}T00:00:00`)) / DAY_MS);
 
-const fmtInt = (n) => Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
-const fmt1 = (n) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const INT_FMT = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+const DEC1_FMT = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const BOX_FMT = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const fmtInt = (n) => INT_FMT.format(Number(n || 0));
+const fmt1 = (n) => DEC1_FMT.format(Number(n || 0));
 const fmtBox = (n, roundUp = false) => {
   if (roundUp && n > 0) {
-    return Math.ceil(n).toLocaleString('en-IN');
+    return INT_FMT.format(Math.ceil(n));
   }
-  return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return BOX_FMT.format(Number(n || 0));
 };
 const fmtCell = (key, v) => (BOX_KEYS.includes(key) ? fmtBox(v) : key === 'perDay' ? fmt1(v) : fmtInt(v));
 
@@ -65,7 +71,7 @@ export default function BioOrderDashboard() {
   const [targetBoxes, setTargetBoxes] = useState('');
   const [selectedShops, setSelectedShops] = useState(null); // null = all
   const [hideNegative, setHideNegative] = useState(false);
-  const [colToggles, setColToggles] = useState({ sale: true, saleBox: true, perDay: false, closing: true, closingBox: true, ordBtl: true, ordBox: true });
+  const [colToggles, setColToggles] = useState({ sale: true, saleBox: true, closing: true, closingBox: true, ordBox: true, ordBtl: true, perDay: true, perDayBox: true });
   const [roundUpBoxes, setRoundUpBoxes] = useState(false); // Round cases up to full box
   const [sortField, setSortField] = useState('ordBox'); // 'ordBox', 'sale', 'name', 'bpc'
   const [sortAsc, setSortAsc] = useState(false);
@@ -74,6 +80,11 @@ export default function BioOrderDashboard() {
   const [supplier, setSupplier] = useState('');
   const [company, setCompany] = useState('');
   const [selectedBrands, setSelectedBrands] = useState(() => new Set());
+  const [selectedCategories, setSelectedCategories] = useState(() => new Set());
+  const [viewMode, setViewMode] = useState('item'); // 'item' | 'brand'
+  const deferredViewMode = useDeferredValue(viewMode);
+  const isViewUpdating = viewMode !== deferredViewMode;
+  const [expandedBrands, setExpandedBrands] = useState(() => new Set());
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -149,6 +160,7 @@ export default function BioOrderDashboard() {
           liquorType: r.liquor_type || '',
           biiBio: r.type5 || '',
           brand: r.brand_name || '',
+          category: r.subhead?.trim() || 'Unspecified',
           supplier: r.party_name || r.company_name || '',
           company: r.company_name || '',
           bpc: 0,
@@ -172,12 +184,29 @@ export default function BioOrderDashboard() {
     return [...byItem.values()];
   }, [rows]);
 
-  const uniq = (key) => [...new Set(baseItems.map((i) => i[key]).filter(Boolean))].sort();
-  const liquorTypes = useMemo(() => uniq('liquorType'), [baseItems]); // eslint-disable-line react-hooks/exhaustive-deps
-  const biiBioTypes = useMemo(() => uniq('biiBio'), [baseItems]); // eslint-disable-line react-hooks/exhaustive-deps
-  const suppliers = useMemo(() => uniq('supplier'), [baseItems]); // eslint-disable-line react-hooks/exhaustive-deps
-  const companies = useMemo(() => uniq('company'), [baseItems]); // eslint-disable-line react-hooks/exhaustive-deps
-  const brands = useMemo(() => uniq('brand'), [baseItems]); // eslint-disable-line react-hooks/exhaustive-deps
+  const filterOptions = useMemo(() => {
+    const matchAllExcept = (skipKey) =>
+      baseItems.filter((it) => {
+        if (skipKey !== 'liquorType' && liquorType && it.liquorType !== liquorType) return false;
+        if (skipKey !== 'biiBio' && biiBio && it.biiBio !== biiBio) return false;
+        if (skipKey !== 'supplier' && supplier && it.supplier !== supplier) return false;
+        if (skipKey !== 'company' && company && it.company !== company) return false;
+        if (skipKey !== 'brand' && selectedBrands.size && !selectedBrands.has(it.brand)) return false;
+        if (skipKey !== 'category' && selectedCategories.size && !selectedCategories.has(it.category)) return false;
+        return true;
+      });
+    const getUniq = (key) => [...new Set(matchAllExcept(key).map((i) => i[key]).filter(Boolean))].sort();
+    return {
+      liquorTypes: getUniq('liquorType'),
+      biiBioTypes: getUniq('biiBio'),
+      suppliers: getUniq('supplier'),
+      companies: getUniq('company'),
+      brands: getUniq('brand'),
+      categories: getUniq('category')
+    };
+  }, [baseItems, liquorType, biiBio, supplier, company, selectedBrands, selectedCategories]);
+
+  const { liquorTypes, biiBioTypes, suppliers, companies, brands, categories } = filterOptions;
 
   // Calculations + proportional allocation engine + dynamic sorting
   const calc = useMemo(() => {
@@ -188,6 +217,7 @@ export default function BioOrderDashboard() {
       .filter((it) => !supplier || it.supplier === supplier)
       .filter((it) => !company || it.company === company)
       .filter((it) => !selectedBrands.size || selectedBrands.has(it.brand))
+      .filter((it) => !selectedCategories.size || selectedCategories.has(it.category))
       .filter((it) => !term || `${it.name} ${it.itemId}`.toLowerCase().includes(term))
       .map((it) => {
         const cells = {};
@@ -196,10 +226,11 @@ export default function BioOrderDashboard() {
           if (!s) return;
           const perDay = s.sale / divisor;
           const saleBox = it.bpc > 0 ? s.sale / it.bpc : 0;
+          const perDayBox = saleBox / divisor;
           const closingBox = it.bpc > 0 ? s.closing / it.bpc : 0;
           const ordBtl = perDay * reqDays - s.closing;
           const ordBox = it.bpc > 0 ? ordBtl / it.bpc : 0;
-          cells[shop] = { sale: s.sale, saleBox, perDay, closing: s.closing, closingBox, ordBtl, ordBox, inc: 0, final: ordBox };
+          cells[shop] = { sale: s.sale, saleBox, perDay, perDayBox, closing: s.closing, closingBox, ordBtl, ordBox, inc: 0, final: ordBox };
         });
         return { ...it, cells };
       })
@@ -219,17 +250,20 @@ export default function BioOrderDashboard() {
     });
 
     items.forEach((it) => {
-      const tot = { perDay: 0, closing: 0, ordBtl: 0, ordBox: 0, inc: 0, final: 0, sale: 0 };
+      const tot = { sale: 0, saleBox: 0, closing: 0, closingBox: 0, ordBox: 0, ordBtl: 0, perDay: 0, perDayBox: 0, inc: 0, final: 0 };
       Object.entries(it.cells).forEach(([shop, c]) => {
         if (shortfall > 0 && c.ordBox > 0 && storeTotals[shop] > 0) {
           c.inc = c.ordBox * (storeInc[shop] / storeTotals[shop]);
           c.final = c.ordBox + c.inc;
         }
         tot.sale += c.sale;
-        tot.perDay += c.perDay;
+        tot.saleBox += c.saleBox;
         tot.closing += c.closing;
+        tot.closingBox += c.closingBox;
         tot.ordBtl += Math.max(0, c.ordBtl);
         tot.ordBox += Math.max(0, c.ordBox);
+        tot.perDay += c.perDay;
+        tot.perDayBox += c.perDayBox;
         tot.inc += c.inc;
         tot.final += Math.max(0, c.final);
       });
@@ -250,9 +284,9 @@ export default function BioOrderDashboard() {
     });
 
     // Footer sums
-    const footer = { shops: {}, total: { sale: 0, perDay: 0, closing: 0, ordBtl: 0, ordBox: 0, inc: 0, final: 0 } };
+    const footer = { shops: {}, total: { sale: 0, saleBox: 0, closing: 0, closingBox: 0, ordBox: 0, ordBtl: 0, perDay: 0, perDayBox: 0, inc: 0, final: 0 } };
     activeShops.forEach((s) => {
-      footer.shops[s] = { sale: 0, saleBox: 0, perDay: 0, closing: 0, closingBox: 0, ordBtl: 0, ordBox: 0, inc: 0, final: 0 };
+      footer.shops[s] = { sale: 0, saleBox: 0, perDay: 0, perDayBox: 0, closing: 0, closingBox: 0, ordBtl: 0, ordBox: 0, inc: 0, final: 0 };
     });
     sorted.forEach((it) => {
       Object.entries(it.cells).forEach(([shop, c]) => {
@@ -260,6 +294,7 @@ export default function BioOrderDashboard() {
         f.sale += c.sale;
         f.saleBox += c.saleBox;
         f.perDay += c.perDay;
+        f.perDayBox += c.perDayBox;
         f.closing += c.closing;
         f.closingBox += c.closingBox;
         f.ordBtl += Math.max(0, c.ordBtl);
@@ -270,10 +305,57 @@ export default function BioOrderDashboard() {
       Object.keys(footer.total).forEach((k) => { footer.total[k] += it.total[k]; });
     });
 
-    return { visible: sorted, footer, grand, shortfall, storeTotals };
-  }, [baseItems, activeShops, divisor, reqDays, target, targetActive, hideNegative, liquorType, biiBio, supplier, company, selectedBrands, search, sortField, sortAsc]);
+    // Group by Brand for Brand Wise view
+    const brandMap = new Map();
+    sorted.forEach((it) => {
+      const bName = it.brand || 'Unbranded';
+      let b = brandMap.get(bName);
+      if (!b) {
+        b = {
+          name: bName,
+          itemId: bName,
+          bpc: null,
+          cells: {},
+          total: { sale: 0, saleBox: 0, closing: 0, closingBox: 0, ordBox: 0, ordBtl: 0, perDay: 0, perDayBox: 0, inc: 0, final: 0 },
+          items: []
+        };
+        brandMap.set(bName, b);
+      }
+      b.items.push(it);
+      Object.entries(it.cells).forEach(([shop, c]) => {
+        if (!b.cells[shop]) {
+          b.cells[shop] = { sale: 0, saleBox: 0, closing: 0, closingBox: 0, ordBox: 0, ordBtl: 0, perDay: 0, perDayBox: 0, inc: 0, final: 0 };
+        }
+        const bc = b.cells[shop];
+        bc.sale += c.sale;
+        bc.saleBox += c.saleBox;
+        bc.closing += c.closing;
+        bc.closingBox += c.closingBox;
+        bc.ordBtl += Math.max(0, c.ordBtl);
+        bc.ordBox += Math.max(0, c.ordBox);
+        bc.perDay += c.perDay;
+        bc.perDayBox += c.perDayBox;
+        bc.inc += c.inc;
+        bc.final += Math.max(0, c.final);
+      });
+      Object.keys(b.total).forEach((k) => {
+        b.total[k] += it.total[k] || 0;
+      });
+    });
 
-  const { visible, footer, grand, shortfall, storeTotals } = calc;
+    const brandRows = [...brandMap.values()].sort((a, b) => {
+      let diff = 0;
+      if (sortField === 'ordBox') diff = a.total.ordBox - b.total.ordBox;
+      else if (sortField === 'sale') diff = a.total.sale - b.total.sale;
+      else if (sortField === 'name') diff = a.name.localeCompare(b.name);
+      else diff = a.total.ordBox - b.total.ordBox;
+      return sortAsc ? diff : -diff;
+    });
+
+    return { visible: sorted, brandRows, footer, grand, shortfall, storeTotals };
+  }, [baseItems, activeShops, divisor, reqDays, target, targetActive, hideNegative, liquorType, biiBio, supplier, company, selectedBrands, selectedCategories, search, sortField, sortAsc]);
+
+  const { visible, brandRows, footer, grand, shortfall, storeTotals } = calc;
 
   const shopCols = useMemo(() => {
     const keys = SUB_COLS.filter((c) => colToggles[c.key]).map((c) => c.key);
@@ -282,14 +364,45 @@ export default function BioOrderDashboard() {
   }, [colToggles, targetActive]);
 
   const totalCols = useMemo(() => {
-    const keys = ['perDay', 'closing', 'ordBtl', 'ordBox'];
+    const keys = ['sale', 'saleBox', 'closing', 'closingBox', 'ordBox', 'ordBtl', 'perDay', 'perDayBox'];
     if (targetActive) keys.push('inc', 'final');
     return keys;
   }, [targetActive]);
 
-  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const displayRows = deferredViewMode === 'brand' ? brandRows : visible;
+  const totalPages = Math.max(1, Math.ceil(displayRows.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const pageItems = visible.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageItems = displayRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  // Render rows in progressive batches so switching views never blocks the main thread
+  const [renderLimit, setRenderLimit] = useState(25);
+  useEffect(() => {
+    setRenderLimit(25);
+    if (pageItems.length <= 25) return;
+    let rafId = 0;
+    const step = () => {
+      setRenderLimit((prev) => {
+        const next = prev + 25;
+        if (next < pageItems.length) {
+          rafId = requestAnimationFrame(step);
+        }
+        return next;
+      });
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [deferredViewMode, safePage, pageItems.length]);
+
+  const renderedItems = pageItems.slice(0, renderLimit);
+
+  const toggleBrand = (brandName) => {
+    setExpandedBrands((prev) => {
+      const next = new Set(prev);
+      if (next.has(brandName)) next.delete(brandName);
+      else next.add(brandName);
+      return next;
+    });
+  };
 
   const handleSort = (field) => {
     if (sortField === field) {
@@ -307,7 +420,7 @@ export default function BioOrderDashboard() {
     setTargetBoxes('');
     setSelectedShops(null);
     setHideNegative(false);
-    setColToggles({ sale: true, saleBox: true, perDay: false, closing: true, closingBox: true, ordBtl: true, ordBox: true });
+    setColToggles({ sale: true, saleBox: true, closing: true, closingBox: true, ordBox: true, ordBtl: true, perDay: true, perDayBox: true });
     setRoundUpBoxes(false);
     setSortField('ordBox');
     setSortAsc(false);
@@ -316,6 +429,9 @@ export default function BioOrderDashboard() {
     setSupplier('');
     setCompany('');
     setSelectedBrands(new Set());
+    setSelectedCategories(new Set());
+    setViewMode('item');
+    setExpandedBrands(new Set());
     setSearchInput('');
     setSearch('');
     setPage(1);
@@ -352,15 +468,38 @@ export default function BioOrderDashboard() {
       return Math.round(v || 0);
     };
 
-    const body = visible.map((it) => {
-      const line = [it.name, it.itemId, it.bpc || ''];
-      activeShops.forEach((shop) => {
-        const c = it.cells[shop];
-        shopCols.forEach((k) => line.push(c ? num(k, c[k]) : ''));
+    const body = [];
+    if (viewMode === 'brand') {
+      brandRows.forEach((b) => {
+        const bLine = [`[BRAND] ${b.name} (${b.items.length} items)`, '', ''];
+        activeShops.forEach((shop) => {
+          const c = b.cells[shop];
+          shopCols.forEach((k) => bLine.push(c ? num(k, c[k]) : ''));
+        });
+        totalCols.forEach((k) => bLine.push(num(k, b.total[k])));
+        body.push(bLine);
+
+        b.items.forEach((it) => {
+          const iLine = [`  ${it.name}`, it.itemId, it.bpc || ''];
+          activeShops.forEach((shop) => {
+            const c = it.cells[shop];
+            shopCols.forEach((k) => iLine.push(c ? num(k, c[k]) : ''));
+          });
+          totalCols.forEach((k) => iLine.push(num(k, it.total[k])));
+          body.push(iLine);
+        });
       });
-      totalCols.forEach((k) => line.push(num(k, it.total[k])));
-      return line;
-    });
+    } else {
+      visible.forEach((it) => {
+        const line = [it.name, it.itemId, it.bpc || ''];
+        activeShops.forEach((shop) => {
+          const c = it.cells[shop];
+          shopCols.forEach((k) => line.push(c ? num(k, c[k]) : ''));
+        });
+        totalCols.forEach((k) => line.push(num(k, it.total[k])));
+        body.push(line);
+      });
+    }
 
     const foot = ['TOTAL', '', ''];
     activeShops.forEach((shop) => shopCols.forEach((k) => foot.push(num(k, footer.shops[shop][k]))));
@@ -421,8 +560,7 @@ export default function BioOrderDashboard() {
 
   const orderCls = (k, v) => {
     if (k === 'inc') return v > 0 ? 'text-indigo-600 font-bold' : 'text-slate-400';
-    if (k === 'final' || k === 'ordBox') return v > 0 ? 'text-emerald-700 font-bold' : 'text-slate-400 font-normal';
-    if (k === 'ordBtl') return v > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-400 font-normal';
+    if (k === 'final' || k === 'ordBox' || k === 'ordBtl') return v > 0 ? 'text-emerald-700 font-bold' : 'text-slate-400 font-normal';
     return 'text-slate-700 font-medium';
   };
 
@@ -570,10 +708,10 @@ export default function BioOrderDashboard() {
         </div>
 
         {/* Row 2: Secondary Filters & Layout Toggles */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#badbf4]/60">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-[#badbf4]/60">
+          <div className="flex flex-wrap items-center gap-1.5">
             {/* Negative Filter */}
-            <label className="flex items-center gap-1 bg-white border border-[#badbf4] px-2 py-1 rounded-lg text-xs font-bold text-slate-700 cursor-pointer shadow-2xs">
+            <label className="flex items-center gap-1 bg-white border border-[#badbf4] px-2 h-7 rounded-lg text-xs font-bold text-slate-700 cursor-pointer shadow-2xs whitespace-nowrap">
               <input
                 type="checkbox"
                 checked={hideNegative}
@@ -587,7 +725,7 @@ export default function BioOrderDashboard() {
             <div className="relative" ref={shopsDropdownRef}>
               <button
                 onClick={() => setShowShopsDropdown((p) => !p)}
-                className="flex items-center gap-1.5 bg-white border border-[#badbf4] px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 shadow-2xs cursor-pointer hover:bg-slate-50"
+                className="flex items-center gap-1 bg-white border border-[#badbf4] px-2 h-7 rounded-lg text-xs font-bold text-slate-700 shadow-2xs cursor-pointer hover:bg-slate-50 whitespace-nowrap"
               >
                 <Store size={12} className="text-indigo-600" />
                 <span>Shops ({activeShops.length}/{allShops.length})</span>
@@ -630,7 +768,7 @@ export default function BioOrderDashboard() {
             <div className="relative" ref={colsDropdownRef}>
               <button
                 onClick={() => setShowColsDropdown((p) => !p)}
-                className="flex items-center gap-1.5 bg-white border border-[#badbf4] px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 shadow-2xs cursor-pointer hover:bg-slate-50"
+                className="flex items-center gap-1 bg-white border border-[#badbf4] px-2 h-7 rounded-lg text-xs font-bold text-slate-700 shadow-2xs cursor-pointer hover:bg-slate-50 whitespace-nowrap"
               >
                 <SlidersHorizontal size={12} className="text-indigo-600" />
                 <span>Columns</span>
@@ -653,14 +791,27 @@ export default function BioOrderDashboard() {
                 </div>
               )}
             </div>
+
+            {/* View Selector (Item Wise / Brand Wise) */}
+            <div className="flex items-center bg-white border border-[#badbf4] focus-within:border-indigo-500 rounded-lg px-1.5 shadow-2xs gap-1 h-7 whitespace-nowrap">
+              <span className="text-[10px] font-bold text-slate-500 uppercase">View</span>
+              <select
+                value={viewMode}
+                onChange={(e) => { setViewMode(e.target.value); setPage(1); }}
+                className="bg-transparent text-xs font-bold text-slate-700 outline-none focus:outline-none focus:ring-0 rounded-md cursor-pointer"
+              >
+                <option value="item">Item Wise</option>
+                <option value="brand">Brand Wise</option>
+              </select>
+            </div>
           </div>
 
           {/* Dimension Dropdowns */}
-          <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto">
+          <div className="flex flex-wrap items-center justify-end gap-1">
             <select
               value={liquorType}
               onChange={(e) => { setLiquorType(e.target.value); setPage(1); }}
-              className="h-7 px-2 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer"
+              className="h-7 px-1.5 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer max-w-[95px] truncate"
             >
               <option value="">All Liquor</option>
               {liquorTypes.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -668,7 +819,7 @@ export default function BioOrderDashboard() {
             <select
               value={biiBio}
               onChange={(e) => { setBiiBio(e.target.value); setPage(1); }}
-              className="h-7 px-2 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer"
+              className="h-7 px-1.5 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer max-w-[95px] truncate"
             >
               <option value="">All BII/BIO</option>
               {biiBioTypes.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -676,7 +827,7 @@ export default function BioOrderDashboard() {
             <select
               value={supplier}
               onChange={(e) => { setSupplier(e.target.value); setPage(1); }}
-              className="h-7 px-2 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer max-w-[115px] truncate"
+              className="h-7 px-1.5 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer max-w-[100px] truncate"
             >
               <option value="">All Suppliers</option>
               {suppliers.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -684,12 +835,12 @@ export default function BioOrderDashboard() {
             <select
               value={company}
               onChange={(e) => { setCompany(e.target.value); setPage(1); }}
-              className="h-7 px-2 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer max-w-[115px] truncate"
+              className="h-7 px-1.5 bg-white border border-[#badbf4] rounded-lg text-xs font-semibold text-slate-700 shadow-2xs outline-none cursor-pointer max-w-[100px] truncate"
             >
               <option value="">All Companies</option>
               {companies.map((o) => <option key={o} value={o}>{o}</option>)}
             </select>
-            <div className="w-36">
+            <div className="w-32">
               <MultiSelectDropdown
                 compact
                 alignEnd
@@ -697,6 +848,16 @@ export default function BioOrderDashboard() {
                 options={brands}
                 selected={selectedBrands}
                 onChange={(next) => { setSelectedBrands(next); setPage(1); }}
+              />
+            </div>
+            <div className="w-32">
+              <MultiSelectDropdown
+                compact
+                alignEnd
+                label="categories"
+                options={categories}
+                selected={selectedCategories}
+                onChange={(next) => { setSelectedCategories(next); setPage(1); }}
               />
             </div>
           </div>
@@ -814,7 +975,7 @@ export default function BioOrderDashboard() {
                     title="Click to sort by Item Name"
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span>Item Name</span>
+                      <span>{deferredViewMode === 'brand' ? 'Brand / Item' : 'Item Name'}</span>
                       {sortField === 'name' ? (sortAsc ? <ArrowUp size={12} /> : <ArrowDown size={12} />) : <ArrowUpDown size={11} className="opacity-40" />}
                     </div>
                   </th>
@@ -862,7 +1023,7 @@ export default function BioOrderDashboard() {
                     return shopCols.map((k, colIdx) => (
                       <th
                         key={`${shop}-${k}`}
-                        className={`py-1 px-1.5 text-right whitespace-nowrap ${pal.subHeader} ${colIdx === shopCols.length - 1 ? 'border-r-2 border-slate-900/50' : 'border-r border-white/10'} ${k === 'ordBox' ? 'text-emerald-300 font-extrabold' : k === 'inc' ? 'text-indigo-200' : 'text-slate-300'}`}
+                        className={`py-1 px-1.5 text-right whitespace-nowrap ${pal.subHeader} ${colIdx === shopCols.length - 1 ? 'border-r-2 border-slate-900/50' : 'border-r border-white/10'} ${k === 'ordBox' || k === 'ordBtl' ? 'text-emerald-300 font-extrabold' : k === 'inc' ? 'text-indigo-200' : 'text-slate-300'}`}
                         style={{ minWidth: 48 }}
                       >
                         {LABELS[k]}
@@ -882,57 +1043,165 @@ export default function BioOrderDashboard() {
               </thead>
 
               {/* TABLE BODY */}
-              <tbody className="divide-y divide-slate-100 text-slate-800">
-                {pageItems.map((it, idx) => (
-                  <tr
-                    key={it.itemId}
-                    className={`hover:bg-indigo-50/50 transition-colors group ${idx % 2 === 0 ? 'bg-white' : 'bg-[#fcfdff]'}`}
-                  >
-                    {/* Item Description */}
-                    <td
-                      className="py-1.5 px-3 font-semibold text-slate-900 border-r border-slate-200 min-w-[220px] max-w-[280px]"
-                      title={it.name}
-                    >
-                      <div className="truncate text-xs font-bold text-slate-900 group-hover:text-indigo-950">{it.name}</div>
-                      <div className="text-[10px] text-slate-400 font-medium truncate">{it.itemId}</div>
-                    </td>
-
-                    {/* Bottles per case */}
-                    <td
-                      className="py-1.5 px-2 text-right font-bold text-slate-600 border-r border-slate-200 min-w-[52px] tabular-nums"
-                    >
-                      {it.bpc || '—'}
-                    </td>
-
-                    {/* Shop Columns with whole column colored by shop */}
-                    {activeShops.map((shop, i) => {
-                      const pal = getShopPalette(i);
-                      const isLastCol = (colIdx) => colIdx === shopCols.length - 1;
-                      return shopCols.map((k, colIdx) => {
-                        const c = it.cells[shop];
-                        const val = c ? c[k] : 0;
-                        return (
+              <tbody className={`divide-y divide-slate-100 text-slate-800 transition-opacity ${isViewUpdating ? 'opacity-60' : 'opacity-100'}`}>
+                {deferredViewMode === 'brand' ? (
+                  renderedItems.map((brand, idx) => {
+                    const isExpanded = expandedBrands.has(brand.name);
+                    return (
+                      <Fragment key={`brand-${brand.name}`}>
+                        <tr
+                          onClick={() => toggleBrand(brand.name)}
+                          className={`hover:bg-indigo-50/70 transition-colors group cursor-pointer ${idx % 2 === 0 ? 'bg-white' : 'bg-[#fcfdff]'}`}
+                        >
+                          {/* Brand Name + Expand Chevron */}
                           <td
-                            key={`${shop}-${k}`}
-                            className={`py-1.5 px-1.5 text-right tabular-nums text-xs transition-colors ${pal.cellBg} ${isLastCol(colIdx) ? pal.borderR : 'border-r border-slate-300/40'} ${orderCls(k, val)}`}
+                            className="py-1.5 px-3 font-semibold text-slate-900 border-r border-slate-200 min-w-[220px] max-w-[280px]"
+                            title={brand.name}
                           >
-                            {c ? formatValue(k, val) : '—'}
+                            <div className="flex items-center gap-1.5">
+                              <ChevronRight
+                                size={14}
+                                className={`shrink-0 text-indigo-600 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
+                              />
+                              <span className="truncate text-xs font-extrabold text-slate-900 group-hover:text-indigo-950">
+                                {brand.name}
+                              </span>
+                              <span className="text-[10px] font-bold text-slate-400 shrink-0">
+                                ({brand.items.length})
+                              </span>
+                            </div>
                           </td>
-                        );
-                      });
-                    })}
 
-                    {/* Total Columns with distinct emerald tint */}
-                    {totalCols.map((k, colIdx) => (
+                          {/* B/CS */}
+                          <td className="py-1.5 px-2 text-right font-bold text-slate-400 border-r border-slate-200 min-w-[52px] tabular-nums">
+                            —
+                          </td>
+
+                          {/* Shop Columns */}
+                          {activeShops.map((shop, i) => {
+                            const pal = getShopPalette(i);
+                            const isLastCol = (colIdx) => colIdx === shopCols.length - 1;
+                            return shopCols.map((k, colIdx) => {
+                              const c = brand.cells[shop];
+                              const val = c ? c[k] : 0;
+                              return (
+                                <td
+                                  key={`${shop}-${k}`}
+                                  className={`py-1.5 px-1.5 text-right tabular-nums text-xs transition-colors ${pal.cellBg} ${isLastCol(colIdx) ? pal.borderR : 'border-r border-slate-300/40'} ${orderCls(k, val)}`}
+                                >
+                                  {c ? formatValue(k, val) : '—'}
+                                </td>
+                              );
+                            });
+                          })}
+
+                          {/* Total Columns */}
+                          {totalCols.map((k, colIdx) => (
+                            <td
+                              key={`t-${k}`}
+                              className={`py-1.5 px-1.5 text-right tabular-nums text-xs bg-[#ecfdf5]/70 group-hover:bg-[#d1fae5] transition-colors ${colIdx === totalCols.length - 1 ? '' : 'border-r border-emerald-200/50'} ${orderCls(k, brand.total[k])}`}
+                            >
+                              {formatValue(k, brand.total[k])}
+                            </td>
+                          ))}
+                        </tr>
+
+                        {isExpanded && brand.items.map((it) => (
+                          <tr
+                            key={`brand-${brand.name}-item-${it.itemId}`}
+                            className="bg-slate-50/70 hover:bg-indigo-50/40 transition-colors group"
+                          >
+                            <td
+                              className="py-1.5 pl-8 pr-3 font-medium text-slate-800 border-r border-slate-200 min-w-[220px] max-w-[280px]"
+                              title={it.name}
+                            >
+                              <div className="truncate text-xs font-semibold text-slate-800">{it.name}</div>
+                              <div className="text-[10px] text-slate-400 font-medium truncate">{it.itemId}</div>
+                            </td>
+                            <td className="py-1.5 px-2 text-right font-bold text-slate-600 border-r border-slate-200 min-w-[52px] tabular-nums">
+                              {it.bpc || '—'}
+                            </td>
+                            {activeShops.map((shop, i) => {
+                              const pal = getShopPalette(i);
+                              const isLastCol = (colIdx) => colIdx === shopCols.length - 1;
+                              return shopCols.map((k, colIdx) => {
+                                const c = it.cells[shop];
+                                const val = c ? c[k] : 0;
+                                return (
+                                  <td
+                                    key={`${shop}-${k}`}
+                                    className={`py-1.5 px-1.5 text-right tabular-nums text-xs transition-colors ${pal.cellBg} ${isLastCol(colIdx) ? pal.borderR : 'border-r border-slate-300/40'} ${orderCls(k, val)}`}
+                                  >
+                                    {c ? formatValue(k, val) : '—'}
+                                  </td>
+                                );
+                              });
+                            })}
+                            {totalCols.map((k, colIdx) => (
+                              <td
+                                key={`t-${k}`}
+                                className={`py-1.5 px-1.5 text-right tabular-nums text-xs bg-[#ecfdf5]/70 group-hover:bg-[#d1fae5] transition-colors ${colIdx === totalCols.length - 1 ? '' : 'border-r border-emerald-200/50'} ${orderCls(k, it.total[k])}`}
+                              >
+                                {formatValue(k, it.total[k])}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </Fragment>
+                    );
+                  })
+                ) : (
+                  renderedItems.map((it, idx) => (
+                    <tr
+                      key={it.itemId}
+                      className={`hover:bg-indigo-50/50 transition-colors group ${idx % 2 === 0 ? 'bg-white' : 'bg-[#fcfdff]'}`}
+                    >
+                      {/* Item Description */}
                       <td
-                        key={`t-${k}`}
-                        className={`py-1.5 px-1.5 text-right tabular-nums text-xs bg-[#ecfdf5]/70 group-hover:bg-[#d1fae5] transition-colors ${colIdx === totalCols.length - 1 ? '' : 'border-r border-emerald-200/50'} ${orderCls(k, it.total[k])}`}
+                        className="py-1.5 px-3 font-semibold text-slate-900 border-r border-slate-200 min-w-[220px] max-w-[280px]"
+                        title={it.name}
                       >
-                        {formatValue(k, it.total[k])}
+                        <div className="truncate text-xs font-bold text-slate-900 group-hover:text-indigo-950">{it.name}</div>
+                        <div className="text-[10px] text-slate-400 font-medium truncate">{it.itemId}</div>
                       </td>
-                    ))}
-                  </tr>
-                ))}
+
+                      {/* Bottles per case */}
+                      <td
+                        className="py-1.5 px-2 text-right font-bold text-slate-600 border-r border-slate-200 min-w-[52px] tabular-nums"
+                      >
+                        {it.bpc || '—'}
+                      </td>
+
+                      {/* Shop Columns with whole column colored by shop */}
+                      {activeShops.map((shop, i) => {
+                        const pal = getShopPalette(i);
+                        const isLastCol = (colIdx) => colIdx === shopCols.length - 1;
+                        return shopCols.map((k, colIdx) => {
+                          const c = it.cells[shop];
+                          const val = c ? c[k] : 0;
+                          return (
+                            <td
+                              key={`${shop}-${k}`}
+                              className={`py-1.5 px-1.5 text-right tabular-nums text-xs transition-colors ${pal.cellBg} ${isLastCol(colIdx) ? pal.borderR : 'border-r border-slate-300/40'} ${orderCls(k, val)}`}
+                            >
+                              {c ? formatValue(k, val) : '—'}
+                            </td>
+                          );
+                        });
+                      })}
+
+                      {/* Total Columns with distinct emerald tint */}
+                      {totalCols.map((k, colIdx) => (
+                        <td
+                          key={`t-${k}`}
+                          className={`py-1.5 px-1.5 text-right tabular-nums text-xs bg-[#ecfdf5]/70 group-hover:bg-[#d1fae5] transition-colors ${colIdx === totalCols.length - 1 ? '' : 'border-r border-emerald-200/50'} ${orderCls(k, it.total[k])}`}
+                        >
+                          {formatValue(k, it.total[k])}
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                )}
               </tbody>
 
               {/* FOOTER TOTALS */}
@@ -941,7 +1210,7 @@ export default function BioOrderDashboard() {
                   <td
                     className="py-2 px-3 bg-[#180e5b] text-white border-r border-indigo-900/60 min-w-[220px] max-w-[280px]"
                   >
-                    TOTAL ({visible.length} items)
+                    TOTAL ({deferredViewMode === 'brand' ? `${brandRows.length} brands • ${visible.length} items` : `${visible.length} items`})
                   </td>
                   <td
                     className="py-2 px-2 bg-[#180e5b] text-white border-r border-indigo-900/60 min-w-[52px]"
@@ -972,9 +1241,9 @@ export default function BioOrderDashboard() {
         )}
 
         {/* PAGINATION */}
-        {visible.length > PAGE_SIZE && (
+        {displayRows.length > PAGE_SIZE && (
           <div className="flex items-center justify-between px-3 py-2 border-t border-slate-200 text-xs font-semibold text-slate-600 bg-slate-50">
-            <span>Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, visible.length)} of {visible.length} items</span>
+            <span>Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, displayRows.length)} of {displayRows.length} {deferredViewMode === 'brand' ? 'brands' : 'items'}</span>
             <div className="flex items-center gap-1">
               <button
                 onClick={() => setPage(1)}
