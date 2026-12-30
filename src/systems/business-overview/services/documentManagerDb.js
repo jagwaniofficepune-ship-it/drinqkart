@@ -125,6 +125,18 @@ export async function logShares(shareRecords, currentUser) {
   return checked(supabase.from(shares).insert(prepared).select());
 }
 
+// Check even empty tables before users upload files for a save that would fail.
+export async function checkDateColumns() {
+  const results = await Promise.all([
+    supabase.from(documents).select('document_date').limit(0),
+    supabase.from(types).select('date_label,date_required').limit(0)
+  ]);
+  for (const { error } of results) {
+    if (error && error.code !== '42703') throw error;
+  }
+  return results.every(result => !result.error);
+}
+
 export function saveDateMaster(typeId, { label, required }) {
   return supabase.from(types).update({ date_label: label.trim(), date_required: required })
     .eq('id', typeId).select().single();

@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { getPagePermission, ViewOnlyBanner } from '../../../utils/permissionUtils';
 import * as dbService from '../services/documentManagerDb';
-import { useChatStore } from '../../../store/useChatStore';
+import { useChatStore, dashboardWhatsAppConfigured } from '../../../store/useChatStore';
 import toast from 'react-hot-toast';
 import {
   LayoutDashboard,
@@ -214,6 +214,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
   const [documentTypes, setDocumentTypes] = useState([]);
   const [shares, setShares] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dateSetupMissing, setDateSetupMissing] = useState(false);
   const [isCloudSync, setIsCloudSync] = useState(false);
 
   // Filters State for All Documents
@@ -259,11 +260,12 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
   const loadAllData = useCallback(async () => {
     setLoading(true);
     try {
-      const [catsRes, typesRes, docsRes, sharesRes] = await Promise.all([
+      const [catsRes, typesRes, docsRes, sharesRes, dateReady] = await Promise.all([
         dbService.fetchCategories(),
         dbService.fetchDocumentTypes(),
         dbService.fetchDocuments(),
-        dbService.fetchShares()
+        dbService.fetchShares(),
+        dbService.checkDateColumns()
       ]);
 
       setCategories(catsRes.data || []);
@@ -271,6 +273,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       setDocuments(docsRes.data || []);
       setShares(sharesRes.data || []);
 
+      setDateSetupMissing(!dateReady);
       setIsCloudSync(true);
     } catch (err) {
       setIsCloudSync(false);
@@ -604,6 +607,10 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       toast.error('View-only access. Modification restricted.');
       return;
     }
+    if (dateSetupMissing) {
+      toast.error('Apply the Document Manager migration in Supabase before saving.');
+      return;
+    }
     if (loading || !isCloudSync) {
       toast.error('Connect to Supabase and refresh before saving documents.');
       return;
@@ -702,9 +709,6 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
     if (channel === 'email') {
       return 'mailto:' + encodeURIComponent(recipient.trim()) + '?subject=Drinqkart%20Documents&body=' + encodeURIComponent(fullText);
     }
-    if (shareConfig.manual) {
-      return 'https://wa.me/' + formattedPhone + '?text=' + encodeURIComponent(fullText);
-    }
     const result = await useChatStore.getState().sendSystemWhatsAppMessage({
       phone: formattedPhone,
       text: fullText,
@@ -748,6 +752,12 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
     <div className="min-w-0 text-[#1E293B] font-sans flex flex-col gap-5">
       {/* View-only banner when modify is denied */}
       {!canModify && canView && <ViewOnlyBanner />}
+
+      {dateSetupMissing && (
+        <p role="alert" className="rounded-lg bg-amber-50 text-amber-900 p-3 text-sm">
+          Supabase is missing document date fields. Apply the Document Manager migration and refresh to enable saving documents and date settings.
+        </p>
+      )}
 
       {/* 1. Header Card with Module Actions */}
       <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -1469,7 +1479,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
               {canModify && (
                 <button
                   type="submit"
-                  disabled={savingForm || loading || !isCloudSync}
+                  disabled={savingForm || loading || !isCloudSync || dateSetupMissing}
                   className="px-5 py-2 bg-[#4353FF] hover:bg-[#b8953d] text-white text-xs font-bold rounded-lg shadow-xs transition flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {savingForm ? <RefreshCw size={14} className="animate-spin" /> : <Check size={15} />}
@@ -1756,7 +1766,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
             </div>
 
             <span className="text-slate-400 text-[11px]">
-              Every email and WhatsApp dispatch is logged with timestamps
+              WhatsApp sends accepted by the gateway are logged with timestamps
             </span>
           </div>
 
@@ -1940,7 +1950,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
               </p>
               {documentTypes.map(type => (
                 <DateMaster key={JSON.stringify([type.id, type.date_label, type.date_required])}
-                  type={type} canModify={canModify}
+                  type={type} canModify={canModify && !dateSetupMissing}
                   onSave={saved => setDocumentTypes(prev => prev.map(item => item.id === saved.id ? saved : item))} />
               ))}
             </div>
@@ -2287,14 +2297,13 @@ function ShareDialog({ shareConfig, onClose, onShare }) {
 
   const [sending, setSending] = useState(false);
   const [draft, setDraft] = useState('');
-  const configured = Boolean(import.meta.env.VITE_MAYTAPI_PRODUCT_ID && import.meta.env.VITE_MAYTAPI_PHONE_ID &&
-    (import.meta.env.VITE_MAYTAPI_ACCESS_TOKEN || import.meta.env.VITE_MAYTAPI_TOKEN));
-  async function submit(manual) {
+  const whatsapp = channel === 'whatsapp';
+  async function submit() {
     setSending(true);
     setDraft('');
     try {
-      const url = await onShare({ docs, channel, recipient, message, manual });
-      if (url) setDraft(url);
+      const url = await onShare({ docs, channel, recipient, message });
+      if (!whatsapp && url) setDraft(url);
     } catch (error) {
       toast.error(error.message || 'Could not prepare the documents');
     } finally {
@@ -2383,23 +2392,29 @@ function ShareDialog({ shareConfig, onClose, onShare }) {
           />
         </div>
 
-        <p className="text-xs text-slate-600">Anyone with the file links can open them for one hour. Only gateway sends appear in Shared History.</p>
-        <div className="flex flex-wrap items-center justify-end gap-3 text-xs font-bold">
-          {draft ? (
-            <a href={draft} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-indigo-600 text-white px-4 py-2">
-              Open {channel === 'email' ? 'email' : 'WhatsApp'} to finish sending
+        {whatsapp && !dashboardWhatsAppConfigured ? (
+          <p role="alert" className="text-xs text-amber-800">
+            Dashboard WhatsApp is not configured in this deployment. Contact your administrator to enable sending.
+          </p>
+        ) : (
+          <p className="text-xs text-slate-600">
+            {whatsapp && 'Sends from Dashboard WhatsApp. '}Anyone with the file links can open them for one hour.
+          </p>
+        )}
+        <div className="flex justify-end text-xs font-bold">
+          {whatsapp ? (
+            <button type="button" onClick={submit} disabled={!dashboardWhatsAppConfigured || sending}
+              className="rounded-lg bg-emerald-600 text-white px-4 py-2 disabled:opacity-50">
+              {sending ? 'Sending...' : 'Send via Dashboard WhatsApp'}
+            </button>
+          ) : draft ? (
+            <a href={draft} className="rounded-lg bg-indigo-600 text-white px-4 py-2">
+              Open email to finish sending
             </a>
           ) : (
-            <>
-              <button type="button" onClick={() => submit(true)} className="rounded-lg bg-slate-100 px-4 py-2 text-slate-800">
-                {sending ? 'Please wait...' : channel === 'email' ? 'Prepare email' : 'Prepare WhatsApp draft'}
-              </button>
-              {channel === 'whatsapp' && configured && (
-                <button type="button" onClick={() => submit(false)} className="rounded-lg bg-emerald-600 text-white px-4 py-2">
-                  Send via WhatsApp
-                </button>
-              )}
-            </>
+            <button type="button" onClick={submit} className="rounded-lg bg-slate-100 px-4 py-2 text-slate-800">
+              {sending ? 'Please wait...' : 'Prepare email'}
+            </button>
           )}
         </div>
       </fieldset>
