@@ -138,7 +138,7 @@ const makeBlankEntry = () => ({
   categoryId: '',
   categoryName: '',
   personName: '',
-  documentDate: '',
+  financialYear: '',
   needsRenewal: false,
   renewalDate: addDaysToDateStr(365),
   newFiles: [],
@@ -214,7 +214,9 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
   const [documentTypes, setDocumentTypes] = useState([]);
   const [shares, setShares] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [dateSetupMissing, setDateSetupMissing] = useState(false);
+  const [financialYears, setFinancialYears] = useState([]);
+  const [yearSetupMissing, setYearSetupMissing] = useState(false);
+  const [filterYear, setFilterYear] = useState('');
   const [isCloudSync, setIsCloudSync] = useState(false);
 
   // Filters State for All Documents
@@ -241,10 +243,6 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
   const [confirmDialog, setConfirmDialog] = useState(null);
 
   // Masters Management state
-  const dateSettings = typeId => {
-    const type = documentTypes.find(item => item.id === typeId);
-    return { label: type?.date_label || 'Document Date', required: type?.date_required ?? false };
-  };
   const [masterTab, setMasterTab] = useState('categories');
   const [masterSearch, setMasterSearch] = useState('');
   const [masterModalState, setMasterModalState] = useState(null); // { type: 'category'|'type', item: null }
@@ -260,12 +258,12 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
   const loadAllData = useCallback(async () => {
     setLoading(true);
     try {
-      const [catsRes, typesRes, docsRes, sharesRes, dateReady] = await Promise.all([
+      const [catsRes, typesRes, docsRes, sharesRes, years] = await Promise.all([
         dbService.fetchCategories(),
         dbService.fetchDocumentTypes(),
         dbService.fetchDocuments(),
         dbService.fetchShares(),
-        dbService.checkDateColumns()
+        dbService.fetchFinancialYears()
       ]);
 
       setCategories(catsRes.data || []);
@@ -273,7 +271,8 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       setDocuments(docsRes.data || []);
       setShares(sharesRes.data || []);
 
-      setDateSetupMissing(!dateReady);
+      setYearSetupMissing(years === null);
+      setFinancialYears(years ?? []);
       setIsCloudSync(true);
     } catch (err) {
       setIsCloudSync(false);
@@ -357,6 +356,9 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       if (filterCategory && doc.category_id !== filterCategory) return false;
       if (filterType && doc.type_id !== filterType) return false;
 
+      if (filterYear === 'none' ? doc.financial_year != null :
+        filterYear && Number(filterYear) !== doc.financial_year) return false;
+
       if (filterRenewal) {
         const rStatus = getRenewalStatus(doc);
         if (filterRenewal === 'needs' && !doc.needs_renewal) return false;
@@ -380,7 +382,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
 
       return searchableStrings.some((s) => s.includes(query));
     });
-  }, [documents, searchQuery, filterCategory, filterType, filterRenewal]);
+  }, [documents, searchQuery, filterCategory, filterType, filterYear, filterRenewal]);
 
   // Paginated documents
   const totalPages = Math.max(1, Math.ceil(filteredDocuments.length / pageSize));
@@ -391,7 +393,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, filterCategory, filterType, filterRenewal]);
+  }, [searchQuery, filterCategory, filterType, filterYear, filterRenewal]);
 
   // --------------------------------------------------------------------------
   // Document Operations Handlers
@@ -489,7 +491,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
         categoryId: doc.category_id || '',
         categoryName: doc.category_name || '',
         personName: doc.person_name || '',
-        documentDate: doc.document_date || '',
+        financialYear: doc.financial_year || '',
         needsRenewal: !!doc.needs_renewal,
         renewalDate: doc.renewal_date ? doc.renewal_date.slice(0, 10) : addDaysToDateStr(365),
         newFiles: [],
@@ -586,7 +588,6 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       if (!editingDoc && entry.newFiles.length === 0 && entry.existingFiles.length === 0) {
         eErr.files = 'Please attach at least one file';
       }
-      if (dateSettings(entry.typeId).required && !entry.documentDate) eErr.documentDate = 'Please select a date';
       if (entry.needsRenewal && !entry.renewalDate) {
         eErr.renewalDate = 'Please select renewal date';
       }
@@ -607,8 +608,8 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       toast.error('View-only access. Modification restricted.');
       return;
     }
-    if (dateSetupMissing) {
-      toast.error('Apply the Document Manager migration in Supabase before saving.');
+    if (yearSetupMissing) {
+      toast.error('Apply the financial year migration in Supabase before saving.');
       return;
     }
     if (loading || !isCloudSync) {
@@ -753,9 +754,9 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
       {/* View-only banner when modify is denied */}
       {!canModify && canView && <ViewOnlyBanner />}
 
-      {dateSetupMissing && (
+      {yearSetupMissing && (
         <p role="alert" className="rounded-lg bg-amber-50 text-amber-900 p-3 text-sm">
-          Supabase is missing document date fields. Apply the Document Manager migration and refresh to enable saving documents and date settings.
+          Apply the financial year migration in Supabase and refresh to enable saving documents and adding years.
         </p>
       )}
 
@@ -1127,6 +1128,13 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                 ))}
               </select>
 
+              <select aria-label="Filter by financial year" value={filterYear} onChange={e => setFilterYear(e.target.value)}
+                className="bg-white border border-slate-300 rounded-lg text-xs px-3 py-2 text-slate-700">
+                <option value="">All Financial Years</option>
+                <option value="none">Unassigned</option>
+                {financialYears.map(year => <option key={year} value={year}>{formatYear(year)}</option>)}
+              </select>
+
               {/* Renewal Status Filter */}
               <select
                 value={filterRenewal}
@@ -1140,13 +1148,14 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                 <option value="upcoming">Upcoming Expiries</option>
               </select>
 
-              {(searchQuery || filterCategory || filterType || filterRenewal) && (
+              {(searchQuery || filterCategory || filterType || filterYear || filterRenewal) && (
                 <button
                   type="button"
                   onClick={() => {
                     setSearchQuery('');
                     setFilterCategory('');
                     setFilterType('');
+                    setFilterYear('');
                     setFilterRenewal('');
                   }}
                   className="text-xs text-rose-600 hover:text-rose-800 font-semibold cursor-pointer"
@@ -1252,6 +1261,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                     </th>
                     <th className="py-3 px-3">Serial No</th>
                     <th className="py-3 px-4">Document Details</th>
+                    <th scope="col" className="py-3 px-3 whitespace-nowrap">Financial Year</th>
                     <th className="py-3 px-3">Type</th>
                     <th className="py-3 px-3">Category</th>
                     <th className="py-3 px-3">Person / Entity</th>
@@ -1303,9 +1313,15 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                               </span>
                               <span>•</span>
                               <span>Added {formatDateDisplay(doc.created_at)}</span>
-                              {doc.document_date && <span>{dateSettings(doc.type_id).label} {formatDateDisplay(doc.document_date)}</span>}
                             </div>
                           </div>
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          {doc.financial_year ? (
+                            <span className="font-semibold text-slate-800">{formatYear(doc.financial_year)}</span>
+                          ) : (
+                            <span className="text-slate-500">—</span>
+                          )}
                         </td>
                         <td className="py-3 px-3">
                           <span className="text-slate-700">{doc.type_name || '—'}</span>
@@ -1479,7 +1495,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
               {canModify && (
                 <button
                   type="submit"
-                  disabled={savingForm || loading || !isCloudSync || dateSetupMissing}
+                  disabled={savingForm || loading || !isCloudSync || yearSetupMissing}
                   className="px-5 py-2 bg-[#4353FF] hover:bg-[#b8953d] text-white text-xs font-bold rounded-lg shadow-xs transition flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {savingForm ? <RefreshCw size={14} className="animate-spin" /> : <Check size={15} />}
@@ -1493,7 +1509,6 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
           <div className="space-y-4">
             {formEntries.map((entry, index) => {
               const err = formErrors[entry.tempId] || {};
-              const dateMaster = dateSettings(entry.typeId);
               return (
                 <div
                   key={entry.tempId}
@@ -1594,11 +1609,16 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
                     </div>
 
                     <label className="block text-xs font-semibold text-slate-700">
-                      {dateMaster.label}{dateMaster.required && ' *'}
-                      <input type="date" required={dateMaster.required} value={entry.documentDate}
-                        onChange={e => handleUpdateEntryField(entry.tempId, { documentDate: e.target.value })}
-                        className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg" />
-                      {err.documentDate && <span className="text-rose-600">{err.documentDate}</span>}
+                      Financial Year
+                      <select value={entry.financialYear} disabled={yearSetupMissing}
+                        onChange={e => handleUpdateEntryField(entry.tempId, { financialYear: e.target.value })}
+                        className="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                        <option value="">Select financial year (optional)</option>
+                        {financialYears.map(year => <option key={year} value={year}>{formatYear(year)}</option>)}
+                      </select>
+                      {!financialYears.length && !loading && !yearSetupMissing && (
+                        <span className="text-slate-500">Add a year in Masters &amp; Setup.</span>
+                      )}
                     </label>
 
                     {/* Renewal Toggle & Expiry Date */}
@@ -1882,7 +1902,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
         <div className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
           {/* Masters Subtabs Bar */}
           <div className="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setMasterTab('categories')}
@@ -1905,13 +1925,13 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
               >
                 Document Types ({documentTypes.length})
               </button>
-              <button type="button" onClick={() => setMasterTab('date')}
-                className={'px-3 py-1.5 rounded-lg text-xs font-bold ' + (masterTab === 'date' ? 'bg-slate-800 text-white' : 'bg-white border text-slate-700')}>
-                Date Master
+              <button type="button" onClick={() => setMasterTab('years')}
+                className={'px-3 py-1.5 rounded-lg text-xs font-bold ' + (masterTab === 'years' ? 'bg-slate-800 text-white' : 'bg-white border text-slate-700')}>
+                Financial Years ({financialYears.length})
               </button>
             </div>
 
-            {masterTab !== 'date' && (
+            {masterTab !== 'years' && (
             <div className="flex items-center gap-2">
               <div className="relative min-w-[200px]">
                 <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -1943,17 +1963,9 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
             )}
           </div>
 
-          {masterTab === 'date' ? (
-            <div className="divide-y divide-slate-200">
-              <p className="p-4 text-sm text-slate-600">
-                {documentTypes.length ? 'Set the date label and requirement for each document type. Renewal dates are separate.' : 'Add a document type to configure its date field.'}
-              </p>
-              {documentTypes.map(type => (
-                <DateMaster key={JSON.stringify([type.id, type.date_label, type.date_required])}
-                  type={type} canModify={canModify && !dateSetupMissing}
-                  onSave={saved => setDocumentTypes(prev => prev.map(item => item.id === saved.id ? saved : item))} />
-              ))}
-            </div>
+          {masterTab === 'years' ? (
+            <FinancialYearMaster years={financialYears} canModify={canModify && isCloudSync && !yearSetupMissing}
+              onAdd={year => setFinancialYears(prev => [...new Set([...prev, year])].sort((a, b) => b - a))} />
           ) : (
           <div className="overflow-x-auto min-w-full">
             <table className="w-full text-left text-xs text-slate-700 border-collapse">
@@ -2105,7 +2117,7 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
 
             {/* Modal Body */}
             <div className="p-5 overflow-y-auto space-y-5 flex-1">
-              <p className="text-xs text-slate-700">{dateSettings(previewDoc.type_id).label} {formatDateDisplay(previewDoc.document_date)}</p>
+              <p className="text-xs text-slate-700">Financial Year {previewDoc.financial_year ? formatYear(previewDoc.financial_year) : 'Unassigned'}</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 text-xs">
                 <div>
                   <span className="text-[11px] text-slate-400 block">Document Type</span>
@@ -2603,39 +2615,65 @@ function MasterItemDialog({ config, onClose, onSave }) {
   );
 }
 
-function DateMaster({ type, canModify, onSave }) {
-  const [label, setLabel] = useState(type.date_label || 'Document Date');
-  const [required, setRequired] = useState(type.date_required ?? false);
+function formatYear(year) {
+  return 'FY ' + year + '-' + String(Number(year) + 1).slice(-2);
+}
+
+function FinancialYearMaster({ years, canModify, onAdd }) {
+  const [input, setInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const year = Number(input);
+  const valid = Number.isInteger(year) && year >= 1000 && year <= 9998;
+  const duplicate = years.includes(year);
+
   async function submit(event) {
     event.preventDefault();
+    if (!valid || saving || duplicate || !canModify) return;
     setSaving(true);
     try {
-      const { data, error } = await dbService.saveDateMaster(type.id, { label, required });
-      if (error) throw error;
-      onSave(data);
-      toast.success('Date settings saved');
+      const saved = await dbService.addFinancialYear(year);
+      onAdd(saved);
+      setInput('');
+      toast.success(formatYear(saved) + ' added');
     } catch (error) {
-      toast.error(error.message || 'Could not save date settings');
+      if (error.code === '23505') {
+        onAdd(year);
+        toast.error('This financial year already exists.');
+      } else {
+        toast.error(error.code === '42501' ? 'You do not have permission to add financial years.' : error.message);
+      }
     } finally {
       setSaving(false);
     }
   }
+
   return (
-    <form onSubmit={submit} className="p-5 text-sm text-slate-800">
-      <fieldset disabled={!canModify || saving} className="flex flex-wrap items-end gap-4">
-        <legend className="font-bold mb-2">{type.name}</legend>
-        <label className="block">Date field label
-          <input required maxLength={60} value={label} onChange={e => setLabel(e.target.value)}
-            className="block w-full mt-1 border rounded-lg px-3 py-2" />
-        </label>
-        <label className="block"><input type="checkbox" checked={required}
-          onChange={e => setRequired(e.target.checked)} /> Require a date when adding or editing</label>
-        {canModify && <button disabled={!label.trim()} className="rounded-lg bg-indigo-600 text-white px-4 py-2">
-          {saving ? 'Saving...' : 'Save settings'}
-        </button>}
-      </fieldset>
-    </form>
+    <div className="p-5 space-y-4 text-sm text-slate-800">
+      {canModify && (
+        <form onSubmit={submit} className="flex flex-wrap gap-3 items-end">
+          <label className="text-xs font-semibold">Starting year
+            <input required type="number" min="1000" max="9998" placeholder="2026" value={input}
+              onChange={e => setInput(e.target.value)} disabled={saving}
+              className="block mt-1 w-36 border border-slate-300 rounded-lg px-3 py-2" />
+          </label>
+          <button type="submit" disabled={!valid || duplicate || saving}
+            className="bg-[#4353FF] text-white rounded-lg text-xs font-bold px-4 py-2 disabled:opacity-50">
+            {saving ? 'Saving...' : 'Add Financial Year'}
+          </button>
+          <span aria-live="polite" className="text-xs text-slate-600 py-2">
+            {duplicate ? 'Already listed' : valid ? formatYear(year) : 'Enter the four-digit year that starts in April.'}
+          </span>
+        </form>
+      )}
+      <ul className="divide-y divide-slate-100">
+        {years.map(start => (
+          <li key={start} className="flex flex-wrap items-center gap-x-6 py-3">
+            <strong>{formatYear(start)}</strong>
+            <span className="text-xs text-slate-500">1 April {start} to 31 March {start + 1}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

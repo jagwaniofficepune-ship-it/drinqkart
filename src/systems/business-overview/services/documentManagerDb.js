@@ -67,7 +67,7 @@ async function documentPayload(doc) {
     category_id: doc.categoryId || null,
     category_name: doc.categoryName || '',
     person_name: (doc.personName || '').trim(),
-    document_date: doc.documentDate || null,
+    financial_year: doc.financialYear ? Number(doc.financialYear) : null,
     needs_renewal: !!doc.needsRenewal,
     renewal_date: doc.needsRenewal && doc.renewalDate ? doc.renewalDate : null,
     files,
@@ -125,21 +125,25 @@ export async function logShares(shareRecords, currentUser) {
   return checked(supabase.from(shares).insert(prepared).select());
 }
 
-// Check even empty tables before users upload files for a save that would fail.
-export async function checkDateColumns() {
-  const results = await Promise.all([
-    supabase.from(documents).select('document_date').limit(0),
-    supabase.from(types).select('date_label,date_required').limit(0)
+const years = 'bis_doc_financial_years';
+
+export async function fetchFinancialYears() {
+  const [options, column] = await Promise.all([
+    supabase.from(years).select('start_year').order('start_year', { ascending: false }),
+    supabase.from(documents).select('financial_year').limit(0)
   ]);
-  for (const { error } of results) {
-    if (error && error.code !== '42703') throw error;
+  for (const { error } of [options, column]) {
+    if (error && !['42703', '42P01', 'PGRST205'].includes(error.code)) throw error;
   }
-  return results.every(result => !result.error);
+  // Keep the document list readable while the migration is pending.
+  if (options.error || column.error) return null;
+  return options.data.map(row => row.start_year);
 }
 
-export function saveDateMaster(typeId, { label, required }) {
-  return supabase.from(types).update({ date_label: label.trim(), date_required: required })
-    .eq('id', typeId).select().single();
+export async function addFinancialYear(startYear) {
+  const { data } = await checked(supabase.from(years).insert({ start_year: startYear })
+    .select('start_year').single());
+  return data.start_year;
 }
 
 // Earlier cloud uploads used a separate bucket with storagePath metadata.
