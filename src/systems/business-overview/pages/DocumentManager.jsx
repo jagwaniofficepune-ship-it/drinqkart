@@ -1964,8 +1964,22 @@ export default function DocumentManager({ defaultTab = 'dashboard' }) {
           </div>
 
           {masterTab === 'years' ? (
-            <FinancialYearMaster years={financialYears} canModify={canModify && isCloudSync && !yearSetupMissing}
-              onAdd={year => setFinancialYears(prev => [...new Set([...prev, year])].sort((a, b) => b - a))} />
+            <FinancialYearMaster years={financialYears} documents={documents}
+              canModify={canModify && isCloudSync && !yearSetupMissing && !loading}
+              confirm={setConfirmDialog} refresh={loadAllData}
+              onChange={(previous, next) => {
+                setFinancialYears(prev => {
+                  const updated = new Set(prev);
+                  updated.delete(previous);
+                  if (next != null) updated.add(next);
+                  return [...updated].sort((a, b) => b - a);
+                });
+                if (previous != null) {
+                  setFilterYear(value => Number(value) === previous ? String(next ?? '') : value);
+                  setFormEntries(entries => entries.map(entry => Number(entry.financialYear) === previous
+                    ? { ...entry, financialYear: next ?? '' } : entry));
+                }
+              }} />
           ) : (
           <div className="overflow-x-auto min-w-full">
             <table className="w-full text-left text-xs text-slate-700 border-collapse">
@@ -2619,57 +2633,125 @@ function formatYear(year) {
   return 'FY ' + year + '-' + String(Number(year) + 1).slice(-2);
 }
 
-function FinancialYearMaster({ years, canModify, onAdd }) {
+function FinancialYearMaster({ years, documents, canModify, onChange, confirm, refresh }) {
   const [input, setInput] = useState('');
+  const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const counts = useMemo(() => {
+    const result = new Map();
+    for (const doc of documents) {
+      const key = Number(doc.financial_year);
+      result.set(key, (result.get(key) || 0) + 1);
+    }
+    return result;
+  }, [documents]);
   const year = Number(input);
   const valid = Number.isInteger(year) && year >= 1000 && year <= 9998;
   const duplicate = years.includes(year);
+  const locked = editing != null && (counts.has(editing) || !years.includes(editing));
+
+  function reset() {
+    setEditing(null);
+    setInput('');
+  }
+
+  function handleError(error) {
+    if (error.code === '23503') {
+      toast.error('A document now uses this year. It cannot be edited or deleted.');
+      reset();
+      refresh();
+    } else if (error.code === '23505') {
+      toast.error('This financial year already exists.');
+      refresh();
+    } else if (error.code === '42501' || error.code === 'PGRST116') {
+      toast.error('Year unavailable or permission denied. Check access and refresh.');
+      refresh();
+    } else {
+      toast.error(error.message || 'Could not update financial years.');
+    }
+  }
 
   async function submit(event) {
     event.preventDefault();
-    if (!valid || saving || duplicate || !canModify) return;
+    if (!valid || saving || duplicate || locked || !canModify) return;
     setSaving(true);
     try {
-      const saved = await dbService.addFinancialYear(year);
-      onAdd(saved);
-      setInput('');
-      toast.success(formatYear(saved) + ' added');
+      const saved = editing == null
+        ? await dbService.addFinancialYear(year)
+        : await dbService.updateFinancialYear(editing, year);
+      onChange(editing, saved);
+      reset();
+      toast.success(formatYear(saved) + (editing == null ? ' added' : ' updated'));
     } catch (error) {
-      if (error.code === '23505') {
-        onAdd(year);
-        toast.error('This financial year already exists.');
-      } else {
-        toast.error(error.code === '42501' ? 'You do not have permission to add financial years.' : error.message);
-      }
+      handleError(error);
     } finally {
       setSaving(false);
     }
+  }
+
+  function requestDelete(start) {
+    if (!canModify || saving || counts.has(start)) return;
+    confirm({
+      title: 'Delete ' + formatYear(start) + '?',
+      message: 'This will remove the unused year from the document dropdown.',
+      confirmLabel: 'Delete',
+      isDanger: true,
+      onConfirm: async () => {
+        setSaving(true);
+        try {
+          await dbService.deleteFinancialYear(start);
+          onChange(start, null);
+          toast.success(formatYear(start) + ' deleted');
+        } catch (error) {
+          handleError(error);
+        } finally {
+          setSaving(false);
+        }
+      }
+    });
   }
 
   return (
     <div className="p-5 space-y-4 text-sm text-slate-800">
       {canModify && (
         <form onSubmit={submit} className="flex flex-wrap gap-3 items-end">
-          <label className="text-xs font-semibold">Starting year
+          <label className="text-xs font-semibold">{editing == null ? 'Starting year' : 'Edit ' + formatYear(editing)}
             <input required type="number" min="1000" max="9998" placeholder="2026" value={input}
               onChange={e => setInput(e.target.value)} disabled={saving}
               className="block mt-1 w-36 border border-slate-300 rounded-lg px-3 py-2" />
           </label>
-          <button type="submit" disabled={!valid || duplicate || saving}
+          <button type="submit" disabled={!valid || duplicate || saving || locked}
             className="bg-[#4353FF] text-white rounded-lg text-xs font-bold px-4 py-2 disabled:opacity-50">
-            {saving ? 'Saving...' : 'Add Financial Year'}
+            {saving ? 'Please wait...' : editing == null ? 'Add Financial Year' : 'Save Changes'}
           </button>
+          {editing != null && (
+            <button type="button" disabled={saving} onClick={reset} className="px-3 py-2 text-xs font-bold">Cancel</button>
+          )}
           <span aria-live="polite" className="text-xs text-slate-600 py-2">
-            {duplicate ? 'Already listed' : valid ? formatYear(year) : 'Enter the four-digit year that starts in April.'}
+            {locked ? 'Year no longer available for editing.' : year === editing ? 'Enter a new starting year.' :
+              duplicate ? 'Already listed' : valid ? formatYear(year) : 'Enter the four-digit year that starts in April.'}
           </span>
         </form>
       )}
+      <p className="text-xs text-slate-500">Only years with zero documents can be edited or deleted.</p>
       <ul className="divide-y divide-slate-100">
         {years.map(start => (
           <li key={start} className="flex flex-wrap items-center gap-x-6 py-3">
             <strong>{formatYear(start)}</strong>
             <span className="text-xs text-slate-500">1 April {start} to 31 March {start + 1}</span>
+            <span className="ml-auto text-xs">{counts.get(start) || 0} {counts.get(start) === 1 ? 'document' : 'documents'}</span>
+            {canModify && (
+              <div className="flex gap-3 text-xs font-semibold">
+                <button type="button" aria-label={'Edit ' + formatYear(start)}
+                  disabled={saving || editing != null || counts.has(start)}
+                  onClick={() => { setEditing(start); setInput(String(start)); }}
+                  className="text-indigo-700 disabled:text-slate-400 disabled:cursor-not-allowed">Edit</button>
+                <button type="button" aria-label={'Delete ' + formatYear(start)}
+                  disabled={saving || editing != null || counts.has(start)}
+                  onClick={() => requestDelete(start)}
+                  className="text-rose-700 disabled:text-slate-400 disabled:cursor-not-allowed">Delete</button>
+              </div>
+            )}
           </li>
         ))}
       </ul>

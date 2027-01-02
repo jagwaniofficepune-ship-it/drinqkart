@@ -146,6 +146,17 @@ export async function addFinancialYear(startYear) {
   return data.start_year;
 }
 
+export async function updateFinancialYear(previousYear, startYear) {
+  const { data } = await checked(supabase.from(years).update({ start_year: startYear })
+    .eq('start_year', previousYear).select('start_year').single());
+  return data.start_year;
+}
+
+export async function deleteFinancialYear(startYear) {
+  await checked(supabase.from(years).delete().eq('start_year', startYear)
+    .select('start_year').single());
+}
+
 // Earlier cloud uploads used a separate bucket with storagePath metadata.
 const storage = file => supabase.storage.from(
   file?.storagePath && (!file.storageBucket || file.storageBucket === 'bis_doc_manager')

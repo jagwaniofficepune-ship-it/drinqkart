@@ -200,7 +200,7 @@ export default function Dashboard() {
                     .select('*'),
                 supabase
                     .from('hr_attendance')
-                    .select('*')
+                    .select('*, shop(shop_name)')
                     .eq('attendance_date', todayStrForQuery),
                 supabase
                     .from('shop')
@@ -367,14 +367,23 @@ export default function Dashboard() {
             })
 
             // 3. Use today's attendance logs fetched in parallel above
-            const { data: attendanceLogs, error: attError } = attRes
+            const { data: rawLogs, error: attError } = attRes
             if (attError) throw attError
+
+            // hr_attendance links to shop via store_id. Scope both passes before
+            // indexing so another shop's punch cannot replace an authorized one.
+            const attendanceLogs = (rawLogs || []).map(log => ({
+                ...log,
+                store_name: log.shop?.shop_name?.trim() || ''
+            }))
+            const canViewLog = log => isUnrestrictedAdmin || !authShops ||
+                authShops.has(log.store_name.toUpperCase())
 
             const hrById = indexAttendanceEmployees(hrData)
             const logsMap = new Map()
             attendanceLogs?.forEach(log => {
                 const id = attendanceId(log.employee_id)
-                if (id) logsMap.set(id, log)
+                if (id && (!logsMap.has(id) || canViewLog(log))) logsMap.set(id, log)
             })
 
             const presentList = []
@@ -389,11 +398,7 @@ export default function Dashboard() {
                 processedEmpIds.add(cleanId)
                 const log = logsMap.get(cleanId)
                 if (log) {
-                    const logStoreRaw = (log.store_name || log.joining_place || log.shop_name || '').toString().trim().toUpperCase();
-                    const logStoreMapped = resolveLocationToShop(logStoreRaw, useShopStore.getState().shopsDetails) || logStoreRaw;
-                    const isLogStoreAuth = !authShops || authShops.size === 0 || isUnrestrictedAdmin || authShops.has(logStoreRaw) || authShops.has(logStoreMapped);
-
-                    if (isLogStoreAuth) {
+                    if (canViewLog(log)) {
                         const status = log.status || (log.half_day ? 'Half Day' : log.is_late ? 'Late' : 'Present')
                         
                         const isBefore9AM = (timeStr) => {
@@ -466,9 +471,7 @@ export default function Dashboard() {
                             ? emp.designation
                             : ((log.designation && log.designation !== '-') ? log.designation : '-');
 
-                        const resolvedStore = (emp.joining_place && emp.joining_place !== '-')
-                            ? emp.joining_place
-                            : ((log.store_name && log.store_name.trim()) ? log.store_name : '-');
+                        const resolvedStore = log.store_name || emp.joining_place || '-';
 
                         const empWithLog = {
                             ...emp,
@@ -508,21 +511,15 @@ export default function Dashboard() {
                 }
             })
 
-            // Process any additional logs from hr_management_attendance_logs not in active map
+            // Include authorized punches outside the active employee list.
             attendanceLogs?.forEach(log => {
                 const logEmpId = log.employee_id ? String(log.employee_id).trim() : null
                 const logEmpName = hrById.get(logEmpId)?.name_as_per_aadhar?.trim().toLowerCase() || ''
-                const logStore = (log.store_name || log.joining_place || log.shop_name || '').toString().trim().toUpperCase();
                 
                 // Exclude if already processed, if user/employee is inactive, or if store is not authorized for current user
                 const isLogInactive = (logEmpId && inactiveUsersMap.has(logEmpId.toLowerCase())) || (logEmpName && inactiveUsersMap.has(`name-${logEmpName}`));
                 
-                let isStoreAuth = true;
-                if (authShops && authShops.size > 0 && !isUnrestrictedAdmin) {
-                    isStoreAuth = Boolean(logStore && authShops.has(logStore));
-                }
-                
-                if (logEmpId && !processedEmpIds.has(logEmpId) && !isLogInactive && isStoreAuth) {
+                if (logEmpId && !processedEmpIds.has(logEmpId) && !isLogInactive && canViewLog(log)) {
                     processedEmpIds.add(logEmpId)
                     const status = log.status || (log.half_day ? 'Half Day' : log.is_late ? 'Late' : 'Present')
                     
